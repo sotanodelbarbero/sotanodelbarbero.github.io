@@ -244,6 +244,7 @@
     const fmt = (iso, op) => aFecha(iso).toLocaleDateString("es-MX", { timeZone: "UTC", ...op });
     const fechaLarga = (iso) => fmt(iso, { weekday: "long", day: "numeric", month: "long" });
     const mayus = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
+    const sumarMinutos = (hhmm, n) => { const [h, m] = hhmm.split(":").map(Number), t = h * 60 + m + n; return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
     const hora12 = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
 
     const ICONOS = [
@@ -615,6 +616,7 @@
           <div class="cuando">${esc(fechaLarga(d.fecha))}</div>
           <div class="turno-num">${hora12(d.hora).replace(/ (am|pm)$/, "")}<span style="font-size:.3em;margin-left:.15em">${hora12(d.hora).slice(-2)}</span></div>
           ${filas}
+          ${d.retraso_min ? `<div class="aviso-llegada"><b>Vamos unos ${Number(d.retraso_min)} min atrasados.</b> Una disculpa: tu cita empezaría cerca de las ${esc(hora12(sumarMinutos(d.hora, Number(d.retraso_min))))}. Si prefieres otro horario, cancela aquí y agenda otra.</div>` : ""}
           ${avisoLlegada}
           ${recienAgendada && num ? `<div class="ultimo-paso"><b>Último paso:</b> manda tus datos por WhatsApp para que la barbería los tenga.</div>` : ""}
           <p class="muted small" style="margin:16px 0 0">Llega 5 minutos antes. Si no puedes venir, cancela aquí para liberar el lugar.</p>`;

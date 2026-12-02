@@ -5,7 +5,8 @@
 //  (ver supabase/15_notificaciones.sql), cada 10 minutos para los
 //  recordatorios a clientes (16_recordatorios.sql), cuando hay una promo
 //  propuesta para un día flojo (18_promos.sql, aviso al administrador), y el panel para
-//  «Activar avisos» y «Probar».
+//  «Activar avisos», «Probar» y los avisos de retraso a clientes (20_retrasos.sql),
+//  y cada 5 minutos el «¿Ya terminaste?» a los barberos (21_automatico.sql).
 //
 //  Cómo instalarla (una sola vez, después de ejecutar 15_notificaciones.sql):
 //  Supabase → Edge Functions → Deploy a new function → Via Editor,
@@ -199,6 +200,38 @@ Deno.serve(async (req) => {
         return responder({ ok: true, revisadas, enviados, fallidos });
       }
 
+      // ----- «¿Ya terminaste?»: cliente que lleva en la silla más de lo que dura su servicio + 10 min -----
+      if (cuerpo.tipo === "pendientes") {
+        const { data: lista, error: eL } = await sb.from("visitas")
+          .select("id,turno,cliente_nombre,barbero_id,servicio_id,atendido_en")
+          .eq("estado", "atendiendo").eq("fecha", hoyLocal()).is("aviso_cobro_en", null).not("atendido_en", "is", null);
+        if (eL) return responder({ error: eL.message.includes("aviso_cobro_en") ? "Falta ejecutar 21_automatico.sql en Supabase." : eL.message }, 500);
+        const [{ data: servs }, { data: perfiles }] = await Promise.all([
+          sb.from("servicios").select("id,nombre,duracion_min"),
+          sb.from("perfiles").select("user_id,rol,barbero_id").not("rol", "is", null),
+        ]);
+        let enviados = 0, fallidos = 0, revisadas = 0;
+        for (const v of lista || []) {
+          const s = servs?.find((x) => x.id === v.servicio_id);
+          const min = Math.round((Date.now() - Date.parse(v.atendido_en)) / 60000);
+          if (min < (s?.duracion_min || 30) + 10) continue;
+          // Al barbero de ese cliente; si no tiene cuenta (o no hay barbero), a los administradores
+          let usuarios = (perfiles || []).filter((p) => v.barbero_id != null && p.barbero_id === v.barbero_id).map((p) => p.user_id);
+          if (!usuarios.length) usuarios = (perfiles || []).filter((p) => p.rol === "admin").map((p) => p.user_id);
+          await sb.from("visitas").update({ aviso_cobro_en: new Date().toISOString() }).eq("id", v.id);   // una sola vez
+          revisadas++;
+          if (!usuarios.length) continue;
+          const { data: subs } = await sb.from("push_suscripciones").select("*").in("user_id", usuarios);
+          const r = await mandar(subs || [], {
+            title: `¿Ya terminaste con ${String(v.cliente_nombre).split(" ")[0]}?`,
+            body: `Lleva ${min} min en la silla (${s?.nombre || "servicio"}). En 5 min se cobra solo, en efectivo y sin propina. Si pagó con tarjeta o dejó propina, toca para cobrarle bien.`,
+            tag: `cobro-${v.id}`, url: `${PANEL}?cobrar=${v.id}#hoy`,
+          });
+          enviados += r.enviados; fallidos += r.fallidos;
+        }
+        return responder({ ok: true, revisadas, enviados, fallidos });
+      }
+
       // ----- Promo propuesta para un día flojo: aviso a los administradores -----
       if (cuerpo.tipo === "promo") {
         const ids = (cuerpo.promos || []).map(Number).filter(Boolean);
@@ -299,6 +332,40 @@ Deno.serve(async (req) => {
       if (!subs?.length) return responder({ error: "Este celular no tiene los avisos activados." }, 400);
       const r = await mandar(subs, { title: "¡Avisos activados! ✂️", body: "Así te llegará cada cita nueva, cancelada o movida.", tag: "prueba", url: PANEL });
       return responder(r);
+    }
+    // ----- Retraso por culpa de la barbería: aviso al celular de los clientes de esas citas -----
+    // cuerpo.citas = [{ id, minutos }]. Solo citas de hoy, todavía apartadas. Para no molestar,
+    // a una misma cita solo se le vuelve a avisar si el retraso creció 10 minutos o más.
+    if (cuerpo.accion === "retraso") {
+      const { data: yoPerfil } = await sb.from("perfiles").select("rol,barbero_id").eq("user_id", yo.id).maybeSingle();
+      const pedidas = (Array.isArray(cuerpo.citas) ? cuerpo.citas : []).slice(0, 30)
+        .map((x) => ({ id: Number(x?.id), minutos: Math.round(Number(x?.minutos)) }))
+        .filter((x) => x.id > 0 && x.minutos >= 5 && x.minutos <= 240);
+      if (!pedidas.length) return responder({ ok: true, enviados: 0, avisadas: 0 });
+      const { data: lista, error: eL } = await sb.from("citas")
+        .select("id,fecha,hora,token,barbero_id,estado,retraso_min,cita_push(*)")
+        .in("id", pedidas.map((x) => x.id)).eq("fecha", hoyLocal()).eq("estado", "agendada");
+      if (eL) return responder({ error: eL.message.includes("retraso_min") ? "Falta ejecutar 20_retrasos.sql en Supabase." : eL.message }, 500);
+      let enviados = 0, fallidos = 0, avisadas = 0;
+      for (const c of lista || []) {
+        // Un barbero solo avisa de sus citas (o de las de «cualquier barbero»)
+        if (yoPerfil?.rol !== "admin" && c.barbero_id != null && c.barbero_id !== yoPerfil?.barbero_id) continue;
+        const min = pedidas.find((x) => x.id === c.id).minutos;
+        if (c.retraso_min != null && min < c.retraso_min + 10) continue;
+        const hh = String(c.hora).slice(0, 5), [h, m] = hh.split(":").map(Number), t = h * 60 + m + min;
+        const nueva = `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+        await sb.from("citas").update({ retraso_min: min, retraso_en: new Date().toISOString() }).eq("id", c.id);
+        avisadas++;
+        const subs = c.cita_push || [];
+        if (!subs.length) continue;
+        const r = await mandar(subs, {
+          title: `Vamos unos ${min} min atrasados 🙏`,
+          body: `Una disculpa: tu cita de las ${hh} empezaría cerca de las ${nueva}. Si prefieres otro horario, toca aquí.`,
+          tag: `retraso-${c.id}`, url: `${SITIO}/cita.html?c=${c.token}`,
+        }, "cita_push");
+        enviados += r.enviados; fallidos += r.fallidos;
+      }
+      return responder({ ok: true, avisadas, enviados, fallidos });
     }
     return responder({ error: "Acción desconocida" }, 400);
   } catch (e) {

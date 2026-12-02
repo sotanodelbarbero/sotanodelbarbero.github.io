@@ -100,6 +100,13 @@
     .ag-cita.llego { background: rgba(60,207,110,.16); border-color: rgba(60,207,110,.5); }
     .ag-cita.cancelada, .ag-cita.no_vino { background: color-mix(in srgb, var(--text) 4%, transparent); border-style: dashed; border-color: var(--line); color: var(--muted); text-decoration: line-through; }
     .ag-cita.tarde { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad) inset; }
+    /* Turnos (llegaron sin cita) en la agenda: verdes y con borde punteado */
+    .ag-cita.turno { background: color-mix(in srgb, var(--ok) 14%, transparent); border: 1px dashed color-mix(in srgb, var(--ok) 60%, transparent); z-index: 1; }
+    .ag-cita.turno .hh { color: color-mix(in srgb, var(--ok) 80%, var(--text)); }
+    .ag-cita.turno .tn { font-size: .6875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .ag-cita.turno.cobrado { opacity: .75; }
+    .sem-cita.turno { border-style: dashed; border-left-style: solid; background: color-mix(in srgb, var(--ok) 12%, var(--surface)); }
+    .sem-cita.turno.cobrado { opacity: .7; }
     .ag-bloqueo { position: absolute; left: 0; right: 0; z-index: 1; cursor: default; display: flex; align-items: flex-start; padding: 6px 8px;
       background: repeating-linear-gradient(-45deg, rgba(143,29,29,.28) 0 8px, rgba(143,29,29,.14) 8px 16px); border-block: 1px solid rgba(143,29,29,.6);
       color: color-mix(in srgb, var(--bad) 75%, var(--text)); font-size: .75rem; font-weight: 600; }
@@ -108,6 +115,16 @@
     .ag-cerrado { padding: 28px; text-align: center; color: var(--muted); }
 
     /* ===== Semana: una columna por día, horas hacia abajo, citas del color de su barbero ===== */
+    /* Resumen arriba de Semana y Día: citas, turnos y cada barbero */
+    .cita-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+    .cita-res .kpi { padding: 10px 12px; }
+    .cita-res .kpi .v { font-size: 1.5rem; }
+    .cita-res .kpi .delta { margin-top: 4px; min-height: 0; }
+    .cita-res .por-barbero { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+    .cita-res .por-barbero span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); font-size: .8125rem; }
+    .cita-res .por-barbero i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
+    .cita-res .por-barbero b { font-variant-numeric: tabular-nums; }
+    @media (max-width: 520px) { .cita-res { grid-template-columns: 1fr 1fr; } .cita-res .kpi:first-child { grid-column: 1 / -1; } }
     .sem-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 10px; font-size: .8125rem; color: var(--muted); }
     .sem-leyenda span { display: inline-flex; align-items: center; gap: 6px; }
     .sem-leyenda i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
@@ -789,7 +806,7 @@
           <span class="lbl"><span class="largo">Fila de hoy</span><span class="corto">Hoy</span></span><b class="cuenta hidden" id="cuentaHoy" aria-label="pendientes"></b></button>
         <button role="tab" data-tab="citas" aria-selected="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14.5h3"/></svg>
-          <span class="lbl">Citas</span><b class="cuenta hidden" id="cuentaCitas" aria-label="pendientes"></b></button>
+          <span class="lbl">Agenda</span><b class="cuenta hidden" id="cuentaCitas" aria-label="pendientes"></b></button>
         <button role="tab" data-tab="corte" aria-selected="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>
           <span class="lbl"><span class="solo-admin">Caja</span><span class="solo-barbero">Mis ventas</span></span></button>
@@ -913,6 +930,7 @@
         <h2>Clientes de hoy</h2>
         <div class="fila" style="flex:0 0 auto">
           <label class="small muted" style="margin:0;font-weight:500"><input type="checkbox" id="verTodos" style="width:auto"> Ver cobrados/cancelados</label>
+          <button id="btnRetraso" title="Avisar por WhatsApp a las siguientes citas que vamos atrasados">Voy atrasado</button>
           <button id="btnVenta">+ Venta</button>
           <button class="primary" id="btnAgregar">+ Cliente</button>
         </div>
@@ -928,7 +946,7 @@
     <!-- Citas agendadas -->
     <section id="tab-citas" class="hidden">
       <div class="topbar" style="margin-top:12px">
-        <h1 class="page-title" style="margin:0">Citas</h1>
+        <h1 class="page-title" style="margin:0">Agenda</h1>
         <div class="fila" style="flex:0 0 auto">
           <button id="btnRecordar" title="Mandar los recordatorios de las citas de mañana">Recordar mañana</button>
           <button id="btnBloquear">Bloquear horario</button>
@@ -950,6 +968,7 @@
         </div>
       </div>
       <p class="muted small" id="citaResumen" style="margin:0 0 10px"></p>
+      <div id="citaRes" class="cita-res hidden"></div>
       <div id="semanaBox">
         <div id="semLeyenda" class="sem-leyenda"></div>
         <div id="semana" class="agenda-wrap"></div>
@@ -967,7 +986,7 @@
         <label class="small muted" style="margin:0 0 8px;font-weight:500"><input type="checkbox" id="citaVerTodas" style="width:auto"> Ver canceladas</label>
         <div id="listaCitas" class="cola"></div>
       </div>
-      <p class="footnote">Cada color es un barbero. Toca un espacio libre para apartar una cita ahí. Toca una cita para ver sus datos, marcar que llegó, moverla o cancelarla.</p>
+      <p class="footnote">Cada color es un barbero. Los cuadros verdes punteados son <b>turnos</b> (clientes que llegaron sin cita), a la hora en que pasaron a la silla. Toca un espacio libre para apartar una cita ahí. Toca una cita para ver sus datos, marcar que llegó, moverla o cancelarla.</p>
 
       <div class="topbar"><h2>Bloqueos próximos</h2></div>
       <div id="listaBloqueos" class="cola"></div>
@@ -983,6 +1002,7 @@
           <button id="imprimir" class="solo-admin">Imprimir</button>
         </div>
       </div>
+      <div id="autoRevisar" class="no-print"></div>
       <div class="kpis solo-admin">
         <div class="kpi" style="border-color:var(--accent)"><div class="v" id="cEfectivo">$0</div><div class="l"><span class="solo-admin">Efectivo cobrado</span><span class="solo-barbero">Efectivo que cobré</span></div></div>
         <div class="kpi"><div class="v" id="cTarjeta">$0</div><div class="l">Tarjeta</div></div>
@@ -1504,6 +1524,7 @@
       await cargarCitasHoy();
       cargarInicio();
       abrirTabInicial();
+      abrirCobroDeEnlace();
       arrancarAyuda();
       if (esAdmin()) { pintarAvisoPublicar(); setTimeout(prepararHoy, 1500); }
       suscribir();
@@ -2033,6 +2054,17 @@
     history.replaceState({ tab: t }, "", "#" + (TABS.includes(t) ? t : "inicio"));
   }
 
+  // Aviso «¿Ya terminaste?» → panel.html?cobrar=ID#hoy: abre el cobro de ese cliente
+  function abrirCobroDeEnlace() {
+    const u = new URL(location.href), id = Number(u.searchParams.get("cobrar"));
+    if (!id) return;
+    u.searchParams.delete("cobrar"); history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    const v = visitas.find((x) => x.id === id);
+    if (!v) return toast("Ese cliente ya no está en la fila de hoy");
+    if (v.estado === "cobrado" && !porRevisar(v)) return toast(`${v.cliente_nombre.split(" ")[0]} ya está cobrado ✓`);
+    irTab("hoy"); abrirCobro(v);
+  }
+
   // ---------- «Más» (celular): el resto de las secciones, agrupadas y explicadas ----------
   const DESC_TAB = {
     clientes: "Quién viene y quién ya no regresa", reportes: "Ventas y ganancia de la semana o el mes", productos: "Pomadas, ceras e inventario", fotos: "Tus mejores cortes para la página",
@@ -2085,6 +2117,7 @@
     visitas = data;
     ventasHoy = vp.data || [];
     pintarHoy();
+    pronto("retrasos", revisarRetrasos, 1500);
     if (visible("inicio")) cargarInicio();
     if (visible("equipo")) { pintarTarjetas(); if ($("dlgPerfil").open) pintarPerfil(); }
   }
@@ -2119,13 +2152,14 @@
       const acc = {
         espera: `<button data-a="atender" data-id="${v.id}">Atender</button><button class="primary" data-a="cobrar" data-id="${v.id}">Cobrar</button><button class="ghost danger" data-a="cancelar" data-id="${v.id}" title="Cancelar turno" aria-label="Cancelar turno">✕</button>`,
         atendiendo: `<button class="primary" data-a="cobrar" data-id="${v.id}">Cobrar</button><button class="ghost danger" data-a="cancelar" data-id="${v.id}" title="Cancelar turno" aria-label="Cancelar turno">✕</button>`,
-        cobrado: esAdmin() ? `<button class="ghost" data-a="cobrar" data-id="${v.id}">Editar</button><button class="ghost danger" data-a="borrar" data-id="${v.id}">Borrar</button>` : "",
+        cobrado: (porRevisar(v) ? `<button data-a="auto-ok" data-id="${v.id}" title="El cobro automático está bien">Bien ✓</button><button class="primary" data-a="cobrar" data-id="${v.id}">Corregir</button>` : "")
+          + (esAdmin() ? `${porRevisar(v) ? "" : `<button class="ghost" data-a="cobrar" data-id="${v.id}">Editar</button>`}<button class="ghost danger" data-a="borrar" data-id="${v.id}">Borrar</button>` : ""),
         cancelado: `<button class="ghost" data-a="reabrir" data-id="${v.id}">Reabrir</button>`,
       }[v.estado];
       return `<div class="visita ${v.estado}">
         <div class="t">${v.turno}</div>
         <div>
-          <div><b>${esc(v.cliente_nombre)}</b> <span class="badge ${v.estado}">${v.estado}</span>${v.hora_cita && v.estado === "espera" ? ` <span class="badge atendiendo">cita ${String(v.hora_cita).slice(0, 5)}</span>` : ""}</div>
+          <div><b>${esc(v.cliente_nombre)}</b> <span class="badge ${v.estado}">${v.estado}</span>${v.cobro_auto ? ` <span class="badge ${v.cobro_revisado_en ? "cobrado" : "atendiendo"}" title="Lo cobró el sistema al pasar el tiempo del servicio">${v.cobro_revisado_en ? "automático ✓" : "automático · revisar"}</span>` : ""}${v.hora_cita && v.estado === "espera" ? ` <span class="badge atendiendo">cita ${String(v.hora_cita).slice(0, 5)}</span>` : ""}</div>
           <div class="muted small">${det} · ${esperaTxt(v)}${v.telefono ? " · " + esc(v.telefono) : ""}</div>
         </div>
         <div class="acciones">${acc}</div>
@@ -2135,6 +2169,10 @@
   $("verTodos").onchange = pintarHoy;
   // «espera 25 min» (en color si ya es mucho); para los demás, la hora de llegada
   function esperaTxt(v) {
+    if (v.estado === "atendiendo" && v.atendido_en) {
+      const m = enSilla(v);
+      return pasadoSilla(v) ? `<b style="color:var(--warn)">${m} min en la silla · ¿ya terminó? Cóbralo</b>` : `en la silla ${m} min`;
+    }
     if (v.estado !== "espera") return "llegó " + hora(v.creado_en);
     const m = Math.max(0, Math.round((Date.now() - new Date(v.creado_en)) / 60000));
     const t = m < 1 ? "acaba de llegar" : m < 60 ? `espera ${m} min` : `espera ${Math.floor(m / 60)} h ${m % 60} min`;
@@ -2149,6 +2187,7 @@
     if (a === "cobrar") abrirCobro(v);
     if (a === "atender") abrirAtender(v);
     if (a === "borrar") borrarCorte(v);
+    if (a === "auto-ok") marcarRevisado(v);
     if (a === "cancelar") {
       const antes = v.estado;
       if (await actualizar(v.id, { estado: "cancelado" }))
@@ -2212,7 +2251,7 @@
     if (canal) return;
     const t = (tabla, fn) => ["postgres_changes", { event: "*", schema: "public", table: tabla }, fn];
     const escuchas = [
-      t("visitas", () => { pronto("hoy", cargarHoy); if (visible("citas") && vistaCitas === "mes") pronto("mes", cargarMes); }),
+      t("visitas", () => { pronto("hoy", cargarHoy); if (visible("citas")) pronto("citas", cargarCitas); }),
       t("ventas_productos", () => pronto("hoy", cargarHoy)),
       t("citas", (pl) => {
         avisarLlegada(pl);
@@ -2451,6 +2490,7 @@
       servicio_id: Number($("cobroServicio").value),
       monto, propina, metodo_pago: metodo,
       ...(canjeAplicado && monto === 0 ? { canje_lealtad: true } : {}),   // corte gratis de la tarjeta de lealtad
+      ...(v.cobro_auto ? { cobro_revisado_en: new Date().toISOString() } : {}),   // corregir un cobro automático lo deja revisado
       // quién y cuándo cobró lo registra la base de datos automáticamente
     });
     if (!ok) { $("cobroGuardar").disabled = false; $("cobroError").textContent = "No se pudo guardar el cobro."; return; }
@@ -2459,8 +2499,38 @@
     $("cobroGuardar").disabled = false;
     await Promise.all([cargarHoy(), cargarCatalogos()]);
     if (err) { $("cobroError").textContent = "El corte se cobró, pero los productos no se guardaron: " + err; return; }
-    $("dlgCobro").close(); toast(`Cobrado ${peso(monto + propina + sumaVentas(items))} · ${v.cliente_nombre.split(" ")[0]}`);
+    $("dlgCobro").close();
+    if (visible("corte")) cargarCorte();
+    const cobradoTxt = `Cobrado ${peso(monto + propina + sumaVentas(items))} · ${v.cliente_nombre.split(" ")[0]}`;
+    const sig = v.estado !== "cobrado" ? siguienteDe(barberoId) : null;   // al editar un cobro viejo no se mueve a nadie
+    if (!sig) return toast(cobradoTxt);
+    if (await actualizar(sig.id, { estado: "atendiendo", barbero_id: barberoId }))
+      toast(`${cobradoTxt}. ${sig.cliente_nombre.split(" ")[0]} pasó a la silla de ${barbero(barberoId)?.nombre || "su barbero"}`, {
+        deshacer: async () => { if (await actualizar(sig.id, { estado: "espera", barbero_id: sig.barbero_id })) toast(`${sig.cliente_nombre.split(" ")[0]} regresó a la fila`); } });
+    else toast(cobradoTxt);
   });
+  // Al cobrar, el que sigue pasa solo a la silla de ese barbero (así nadie tiene que acordarse de «Atender»):
+  // primero los clientes con cita que ya llegaron, luego los de la fila que lo esperan a él, luego los que aceptan a cualquiera.
+  function siguienteDe(barberoId) {
+    if (visitas.some((x) => x.estado === "atendiendo" && x.barbero_id === barberoId)) return null;   // ya tiene a alguien
+    const fila = visitas.filter((x) => x.estado === "espera" && (x.barbero_id === barberoId || x.barbero_id == null))
+      .sort((a, b) => (a.hora_cita ? 0 : 1) - (b.hora_cita ? 0 : 1) || String(a.hora_cita || "").localeCompare(String(b.hora_cita || ""))
+        || (a.barbero_id === barberoId ? 0 : 1) - (b.barbero_id === barberoId ? 0 : 1) || a.turno - b.turno);
+    return fila[0] || null;
+  }
+  // Cobros que hizo el sistema solo (21_automatico.sql): se confirman o se corrigen
+  const porRevisar = (v) => !!v && v.estado === "cobrado" && v.cobro_auto && !v.cobro_revisado_en && (esAdmin() || v.fecha === hoyISO());
+  async function marcarRevisado(v) {
+    if (!v) return;
+    const { data, error } = await db.from("visitas").update({ cobro_revisado_en: new Date().toISOString() }).eq("id", v.id).select("id");
+    if (error || !data?.length) return toast(error ? "Error: " + error.message : "No tienes permiso para este cambio", { tipo: "error" });
+    toast(`Cobro de ${v.cliente_nombre.split(" ")[0]} revisado ✓`);
+    await cargarHoy();
+    if (visible("corte")) cargarCorte();
+  }
+  // Minutos en la silla y si ya se pasó (lo que dura su servicio + 10 min): «¿ya terminó?»
+  const enSilla = (v) => v.estado === "atendiendo" && v.atendido_en ? Math.max(0, Math.round((Date.now() - new Date(v.atendido_en)) / 60000)) : 0;
+  const pasadoSilla = (v) => v.estado === "atendiendo" && v.atendido_en && enSilla(v) >= (servicio(v.servicio_id)?.duracion_min || 30) + 10;
 
   // ---------- Utilidades de cálculo (corte y reportes) ----------
   function agrupar(rows, key, nombreDe) {
@@ -2505,6 +2575,17 @@
   const fechaCorta = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" });
 
   // ---------- Corte de caja ----------
+  let corteAutos = [];
+  $("autoRevisar").addEventListener("click", async (e) => {
+    const ok = e.target.closest("[data-auto-ok]"), fix = e.target.closest("[data-auto-fix]");
+    if (ok) return marcarRevisado(corteAutos.find((v) => v.id === Number(ok.dataset.autoOk)));
+    if (fix) { const v = corteAutos.find((x) => x.id === Number(fix.dataset.autoFix)); if (v) abrirCobro(v); return; }
+    if (e.target.closest("[data-auto-todos]")) {
+      const { error } = await db.from("visitas").update({ cobro_revisado_en: new Date().toISOString() }).in("id", corteAutos.map((v) => v.id));
+      if (error) return toast("Error: " + error.message, { tipo: "error" });
+      toast("Cobros automáticos revisados ✓"); cargarCorte(); cargarHoy();
+    }
+  });
   $("fechaCorte").value = hoyISO();
   $("fechaCorte").onchange = cargarCorte;
   $("imprimir").onclick = () => window.print();
@@ -2531,6 +2612,17 @@
     const canc = data.filter((v) => v.estado === "cancelado").length;
     $("cResumen").textContent = `${cob.length} clientes cobrados · servicios ${peso(tot(cob) - prop)} + productos ${peso(totProd)} + propinas ${peso(prop)}`
       + (canc ? ` · ${canc} cancelados` : "") + (pend ? ` · ⚠ ${pend} sin cobrar todavía` : "");
+
+    // Cobros que hizo el sistema solo: revisarlos contra el dinero de la caja
+    const autos = cob.filter(porRevisar);
+    corteAutos = autos;
+    $("autoRevisar").innerHTML = autos.length ? `<div class="card" style="border-color:var(--warn);margin-bottom:12px">
+        <div class="card-t"><h2>${cuantos(autos.length, "cobro automático por revisar", "cobros automáticos por revisar")}</h2></div>
+        <p class="muted small" style="margin:0 0 8px">El sistema los cobró solo, en efectivo y sin propina, porque nadie tocó «Cobrar». Revisa contra la caja: si fue con tarjeta, transferencia o dejó propina, corrígelo.</p>
+        ${autos.map((v) => `<div class="rec-fila"><div class="h">${hora(v.cobrado_en)}</div><div class="q"><b>${esc(v.cliente_nombre)}</b><span class="muted small">${esc(servicio(v.servicio_id)?.nombre || "")} · ${esc(barbero(v.barbero_id)?.nombre || "Sin barbero")} · ${peso(Number(v.monto) + Number(v.propina))} ${METODOS[v.metodo_pago]}</span></div>
+          <div class="fila" style="flex:0 0 auto;gap:6px"><button data-auto-ok="${v.id}">Bien ✓</button><button class="primary" data-auto-fix="${v.id}">Corregir</button></div></div>`).join("")}
+        ${autos.length > 1 ? `<button class="ghost" data-auto-todos style="margin-top:8px">Todos están bien</button>` : ""}
+      </div>` : "";
 
     // Productos vendidos ese día (el admin puede borrar una venta equivocada: regresa al inventario)
     const turnoDe = (id) => data.find((v) => v.id === id)?.turno;
@@ -3680,6 +3772,124 @@
     </div>`;
   }
 
+  // ---------- Retrasos por culpa de la barbería: avisar a las siguientes citas ----------
+  // Por barbero: termina con quien está en la silla, luego atiende a los clientes con cita que ya esperan,
+  // y de ahí se ve a qué hora empezaría cada cita que sigue. Si es 10 min o más tarde, el retraso es nuestro.
+  // (Si el que no ha llegado es el cliente, eso es «retrasada» y no cuenta aquí.)
+  const UMBRAL_RETRASO = 10;
+  const miCita = (c) => esAdmin() || !c.barbero_id || c.barbero_id === miBarbero;
+  function calcularRetrasos() {
+    const ahora = ahoraMin(), out = [];
+    const dur = (v) => servicio(v.servicio_id)?.duracion_min || 30;
+    for (const b of barberos) {
+      let libre = ahora;
+      for (const v of visitas.filter((v) => v.estado === "atendiendo" && v.barbero_id === b.id)) {
+        const fin = v.atendido_en ? minMx(v.atendido_en) + dur(v) : ahora;
+        libre = Math.max(libre, fin, ahora + 5);   // si ya se pasó de su tiempo, al menos 5 min más
+      }
+      for (const v of visitas.filter((v) => v.estado === "espera" && v.hora_cita && v.barbero_id === b.id))
+        libre += dur(v);
+      for (const c of citasHoy.filter((c) => c.barbero_id === b.id && c.estado === "agendada" && !minutosTarde(c)).sort((x, y) => aMin(x.hora) - aMin(y.hora))) {
+        const inicio = Math.max(aMin(c.hora), libre), min = inicio - aMin(c.hora);
+        libre = inicio + c.duracion_min;
+        if (min >= UMBRAL_RETRASO) out.push({ c, min: Math.ceil(min / 5) * 5 });
+      }
+    }
+    return out;
+  }
+  // Ya se le avisó por ese medio un retraso parecido (se vuelve a avisar si creció 10 min o más)
+  const yaAvisado = (nivel, min) => nivel != null && min < nivel + 10;
+
+  function waRetraso(c, min) {
+    const nombre = c.cliente_nombre.split(" ")[0];
+    const txt = `Hola ${nombre}, te escribimos de ${cfg.nombre}. Una disculpa 🙏 vamos con unos ${min} minutos de retraso, así que tu cita de las ${hhmm(c.hora)} empezaría cerca de las ${deMin(aMin(c.hora) + min)}.`
+      + (c.token ? `\n\nSi te queda mejor otro horario, dinos por aquí o cámbiala aquí 👉 ${new URL("cita.html?c=" + c.token, location.href).href}` : " Si te queda mejor otro horario, dinos por aquí.")
+      + "\n\n¡Gracias por la paciencia!";
+    return `https://wa.me/${telWa(c.telefono)}?text=${encodeURIComponent(txt)}`;
+  }
+
+  // Aviso solo al celular de quien lo activó: el panel lo manda en cuanto detecta el retraso
+  const retrasoPushAqui = new Map();   // cita → minutos ya pedidos desde este panel
+  async function revisarRetrasos() {
+    const lista = calcularRetrasos().filter(({ c, min }) => c.aviso_celular && miCita(c) && !yaAvisado(c.retraso_min, min) && !yaAvisado(retrasoPushAqui.get(c.id), min));
+    if (lista.length) {
+      lista.forEach(({ c, min }) => retrasoPushAqui.set(c.id, min));
+      const r = await llamarAvisos({ accion: "retraso", citas: lista.map(({ c, min }) => ({ id: c.id, minutos: min })) });
+      if (!r.error) {
+        lista.forEach(({ c, min }) => (c.retraso_min = min));
+        if (r.data?.enviados) toast(`Avisé en su celular a ${cuantos(lista.length, "cliente", "clientes")} que vamos atrasados`);
+      }
+    }
+    if (visible("inicio")) pintarAlertaRetraso();
+    if ($("dlgCita").open && $("dcCuerpo").dataset.vista === "retrasos") pintarRetrasos();
+  }
+  // Los que todavía no saben (ni por WhatsApp ni por su celular)
+  const pendientesRetraso = () => calcularRetrasos().filter(({ c, min }) => miCita(c) && !yaAvisado(c.retraso_wa_min, min) && !yaAvisado(c.retraso_min, min));
+
+  // Alerta en Inicio
+  function pintarAlertaRetraso() {
+    const caja = $("alertas"); if (!caja) return;
+    caja.querySelector('[data-ir="retrasos"]')?.remove();
+    const p = pendientesRetraso(); if (!p.length) return;
+    const max = Math.max(...p.map((x) => x.min));
+    caja.insertAdjacentHTML("afterbegin", `<button class="alerta roja" data-ir="retrasos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span><b>Vamos atrasados (hasta ${max} min).</b> ${p.length === 1 ? "Un cliente con cita no sabe" : `${p.length} clientes con cita no saben`}: ${p.slice(0, 3).map(({ c }) => `${esc(c.cliente_nombre.split(" ")[0])} (${hhmm(c.hora)})`).join(", ")}${p.length > 3 ? "…" : ""}. Mándales la disculpa por WhatsApp.</span></button>`);
+  }
+
+  // Ventana «Voy atrasado»: el retraso calculado (o el que tú digas) y un WhatsApp por cliente
+  const retrasoVista = { barbero: null, manual: 0 };
+  function abrirRetrasos() {
+    retrasoVista.barbero = esAdmin() ? null : miBarbero;
+    retrasoVista.manual = 0;
+    $("dcTitulo").textContent = "Avisar que vamos atrasados";
+    $("dcCuerpo").dataset.vista = "retrasos";
+    pintarRetrasos();
+    if (!$("dlgCita").open) $("dlgCita").showModal();
+  }
+  function pintarRetrasos() {
+    const ahora = ahoraMin(), calc = new Map(calcularRetrasos().map((x) => [x.c.id, x.min]));
+    const filtro = (c) => retrasoVista.barbero == null ? miCita(c) : c.barbero_id === retrasoVista.barbero;
+    const proximas = citasHoy.filter((c) => c.estado === "agendada" && !minutosTarde(c) && aMin(c.hora) >= ahora - 10 && filtro(c)).sort((a, b) => aMin(a.hora) - aMin(b.hora));
+    const minDe = (c) => retrasoVista.manual || calc.get(c.id) || 0;
+    const fila = (c) => {
+      const min = minDe(c), b = barbero(c.barbero_id);
+      const cel = c.aviso_celular ? (c.retraso_min ? ` · 🔔 avisado (${c.retraso_min} min)` : " · 🔔 tiene avisos") : "";
+      const estado = !min ? `<span class="muted small">A tiempo</span>`
+        : yaAvisado(c.retraso_wa_min, min) ? `<span class="ok" style="color:var(--muted)">Enviado</span> <a class="boton" href="${waRetraso(c, min)}" target="_blank" rel="noopener" data-ret="${c.id}" style="padding:4px 10px">Otra vez</a>`
+        : `<a class="boton primary" href="${waRetraso(c, min)}" target="_blank" rel="noopener" data-ret="${c.id}">WhatsApp</a>`;
+      return `<div class="rec-fila"><div class="h">${hhmm(c.hora)}</div><div class="q"><b>${esc(c.cliente_nombre)}</b><span class="muted small">${min ? `+${min} min · empezaría ~${deMin(aMin(c.hora) + min)}` : "Va a tiempo"} · ${b ? esc(b.nombre) : "Cualquiera"}${cel}</span></div><div>${estado}</div></div>`;
+    };
+    const conCitas = barberos.filter((b) => citasHoy.some((c) => c.barbero_id === b.id && c.estado === "agendada"));
+    const seg = (items, attr, actual) => `<div class="seg" style="margin:0 0 10px;flex-wrap:wrap">${items.map(([v, t]) => `<button type="button" ${attr}="${v}" aria-pressed="${String(v) === String(actual)}">${t}</button>`).join("")}</div>`;
+    const celPend = proximas.filter((c) => c.aviso_celular && minDe(c) && !yaAvisado(c.retraso_min, minDe(c)));
+    $("dcCuerpo").innerHTML = `
+      <p class="muted small" style="margin:4px 0 10px">El retraso se calcula con quien está en la silla y los clientes con cita que ya esperan. Si tú lo sabes mejor, elige los minutos. A quien activó avisos en su celular le llega solo.</p>
+      ${esAdmin() && conCitas.length > 1 ? seg([["", "Todos"], ...conCitas.map((b) => [b.id, esc(b.nombre)])], "data-ret-b", retrasoVista.barbero ?? "") : ""}
+      ${seg([[0, "Calculado"], [10, "10 min"], [15, "15"], [20, "20"], [30, "30"], [45, "45"], [60, "1 h"]], "data-ret-m", retrasoVista.manual)}
+      ${proximas.length ? `<div>${proximas.map(fila).join("")}</div>` : `<p class="muted" style="margin:8px 0">No hay más citas hoy${retrasoVista.barbero ? " de este barbero" : ""}.</p>`}`;
+    $("dcAcciones").innerHTML = celPend.length ? `<button class="boton ancho" id="retCel">🔔 Avisar en su celular a ${cuantos(celPend.length, "cliente", "clientes")}</button>` : "";
+    if ($("retCel")) $("retCel").onclick = async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      const r = await llamarAvisos({ accion: "retraso", citas: celPend.map((c) => ({ id: c.id, minutos: minDe(c) })) });
+      if (r.error) { toast(r.error, { tipo: "error" }); btn.disabled = false; return; }
+      celPend.forEach((c) => (c.retraso_min = minDe(c)));
+      toast(r.data?.enviados ? "Aviso enviado a su celular" : "No se pudo entregar en su celular: mándales WhatsApp");
+      pintarRetrasos();
+    };
+    $("dcCuerpo").onclick = async (e) => {
+      const bb = e.target.closest("[data-ret-b]"); if (bb) { retrasoVista.barbero = bb.dataset.retB ? Number(bb.dataset.retB) : null; return pintarRetrasos(); }
+      const bm = e.target.closest("[data-ret-m]"); if (bm) { retrasoVista.manual = Number(bm.dataset.retM); return pintarRetrasos(); }
+      const a = e.target.closest("[data-ret]"); if (!a) return;
+      const c = citasHoy.find((x) => x.id === Number(a.dataset.ret)); if (!c) return;
+      c.retraso_wa_min = minDe(c);
+      setTimeout(pintarRetrasos, 50);   // el WhatsApp ya se abrió en otra pestaña
+      const { error } = await db.from("citas").update({ retraso_wa_min: c.retraso_wa_min }).eq("id", c.id);
+      if (error) toast(/retraso/.test(error.message) ? "Falta ejecutar 20_retrasos.sql en Supabase para recordar a quién ya avisaste." : "No se guardó el aviso: " + error.message, { tipo: "error" });
+      if (visible("inicio")) pintarAlertaRetraso();
+    };
+  }
+  $("btnRetraso").onclick = abrirRetrasos;
+  $("dlgCita").addEventListener("close", () => { delete $("dcCuerpo").dataset.vista; });
+
   // ---------- Aviso cuando un cliente con cita llega solo (desde su celular o con el QR) ----------
   const marcadasAqui = new Set();
   let audioPanel = null;
@@ -3720,35 +3930,95 @@
     $("bloqueCitasHoy").classList.toggle("hidden", !citasHoy.length);
     $("citasHoy").innerHTML = citasHoy.map((c) => filaCita(c)).join("");
     $("cuentaCitas").textContent = citasHoy.length; $("cuentaCitas").classList.toggle("hidden", !citasHoy.length);
+    pronto("retrasos", revisarRetrasos, 1500);
   }
 
-  // ---------- Pestaña Citas ----------
+  // ---------- Turnos (clientes sin cita) dentro de la agenda ----------
+  // Se dibujan a la hora en que pasaron a la silla (o, si siguen esperando, a la que llegaron).
+  const minMx = (ts) => aMin(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ts)));
+  const ESTADO_TURNO = { espera: "en espera", atendiendo: "atendiendo", cobrado: "atendido" };
+  const comoTurno = (v) => ({ esTurno: true, id: v.id, turno: v.turno, fecha: v.fecha, hora: deMin(minMx(v.atendido_en || v.creado_en)),
+    duracion_min: servicio(v.servicio_id)?.duracion_min || 30, cliente_nombre: v.cliente_nombre, servicio_id: v.servicio_id, barbero_id: v.barbero_id, estado: v.estado });
+  // Solo los que llegaron sin cita (hora_cita vacía): el cliente con cita ya sale como cita
+  const traerTurnos = async (ini, fin) => {
+    const r = await traerTodo(() => db.from("visitas").select("id,turno,fecha,creado_en,atendido_en,cliente_nombre,servicio_id,barbero_id,estado")
+      .gte("fecha", ini).lte("fecha", fin).neq("estado", "cancelado").is("hora_cita", null).order("id"));
+    return r.error ? [] : r.data.map(comoTurno);
+  };
+  const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  function filaTurno(t) {
+    const s = servicio(t.servicio_id), b = barbero(t.barbero_id);
+    return `<div class="visita ${t.estado}">
+      <div class="t" style="font-size:.8125rem;width:52px;border-radius:12px">${hhmm(t.hora)}</div>
+      <div>
+        <div><b>${esc(t.cliente_nombre)}</b> <span class="badge ${t.estado}">turno #${t.turno} · ${ESTADO_TURNO[t.estado] || t.estado}</span></div>
+        <div class="muted small">${esc(s?.nombre || "Servicio")} · ${b ? esc(b.nombre) : "Sin barbero"} · llegó sin cita</div>
+      </div>
+      <div class="acciones"></div>
+    </div>`;
+  }
+  // Al tocar un turno: si es de hoy, a la fila; si no, su resumen
+  function tocarTurno(t) {
+    if (!t) return;
+    if (t.fecha === hoyISO()) return irA("hoy");
+    const s = servicio(t.servicio_id), b = barbero(t.barbero_id);
+    toast(`Turno #${t.turno} · ${t.cliente_nombre} · ${s?.nombre || "servicio"}${b ? " con " + b.nombre : ""} · ${ESTADO_TURNO[t.estado] || t.estado}`);
+  }
+
+  // ---------- Resumen arriba de Semana y Día: cuántas citas, cuántos turnos y de qué barbero ----------
+  function pintarResumenCitas(lista, turnos, titulo) {
+    const caja = $("citaRes");
+    const vivas = lista.filter((c) => c.estado !== "cancelada");
+    const pend = vivas.filter((c) => c.estado === "agendada").length, llego = vivas.filter((c) => c.estado === "llego").length, noVino = vivas.filter((c) => c.estado === "no_vino").length;
+    const atendidos = turnos.filter((t) => t.estado === "cobrado").length, enSilla = turnos.filter((t) => t.estado === "atendiendo").length, espera = turnos.filter((t) => t.estado === "espera").length;
+    const total = vivas.length - noVino + turnos.length;
+    const det = (partes) => partes.filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(" · ") || "—";
+    const ids = new Set([...vivas.map((c) => c.barbero_id ?? null), ...turnos.map((t) => t.barbero_id ?? null)]);
+    const chips = [...barberos].sort((a, b) => a.id - b.id).filter((b) => ids.has(b.id)).map((b) => ({ id: b.id, nombre: b.nombre }));
+    if (ids.has(null)) chips.push({ id: null, nombre: "Sin barbero" });
+    const porBarbero = chips.map((k) => {
+      const c = vivas.filter((x) => (x.barbero_id ?? null) === k.id && x.estado !== "no_vino").length, t = turnos.filter((x) => (x.barbero_id ?? null) === k.id).length;
+      return `<span><i style="--c:${colorBarbero(k.id)}"></i>${esc(k.nombre)} <b>${c + t}</b><span class="muted">${[c ? cuantos(c, "cita", "citas") : "", t ? cuantos(t, "turno", "turnos") : ""].filter(Boolean).join(" · ")}</span></span>`;
+    }).join("");
+    caja.innerHTML = `
+      <div class="kpi"><div class="l">${esc(titulo)}</div><div class="v">${total}</div><div class="delta">${cuantos(total, "cliente", "clientes")} entre citas y turnos</div></div>
+      <div class="kpi"><div class="l">Citas</div><div class="v">${vivas.length - noVino}</div><div class="delta">${det([[pend, pend === 1 ? "pendiente" : "pendientes"], [llego, llego === 1 ? "llegó" : "llegaron"], [noVino, "no vino"]])}</div></div>
+      <div class="kpi"><div class="l">Turnos sin cita</div><div class="v">${turnos.length}</div><div class="delta">${det([[atendidos, atendidos === 1 ? "atendido" : "atendidos"], [enSilla, "en la silla"], [espera, "esperando"]])}</div></div>
+      ${porBarbero ? `<div class="por-barbero">${porBarbero}</div>` : ""}`;
+    caja.classList.remove("hidden");
+  }
+
+  // ---------- Pestaña Agenda (citas y turnos) ----------
   let vistaCitas = "semana";
+  let turnosAg = [];
   async function cargarCitas() {
     if (!$("citaFecha").value) $("citaFecha").value = hoyISO();
     const fecha = $("citaFecha").value;
-    const [rc, rb, rh, rhe] = await Promise.all([
+    const [rc, rb, rh, rhe, rt] = await Promise.all([
       db.from("citas").select("*").eq("fecha", fecha).order("hora"),
       db.from("bloqueos").select("*").lte("fecha_ini", fecha).gte("fecha_fin", fecha),
       horarioSemana.length ? Promise.resolve({ data: horarioSemana }) : db.from("horario").select("*"),
       db.from("horario_especial").select("*").eq("fecha", fecha).maybeSingle(),
+      traerTurnos(fecha, fecha),
     ]);
+    turnosAg = rt;
     especialDia = rhe?.error ? null : rhe?.data || null;
     if (rc.error) {
       $("agenda").innerHTML = `<div class="ag-cerrado">Falta activar las citas: ejecuta <b>supabase/07_citas.sql</b> en Supabase.</div>`;
-      $("citaResumen").textContent = ""; return;
+      $("citaResumen").textContent = ""; $("citaRes").classList.add("hidden"); return;
     }
     citas = rc.data || [];
     bloqueosDia = rb.error ? [] : (rb.data || []);
     horarioSemana = rh.data || [];
     const pendientes = citas.filter((c) => c.estado === "agendada").length;
     const conf = citas.filter((c) => c.estado === "llego").length;
-    $("citaResumen").textContent = `${mayus(fechaLarga(fecha))} · ${pendientes} ${pendientes === 1 ? "pendiente" : "pendientes"}${conf ? ` · ${conf} ya llegaron` : ""}${rb.error ? " · (ejecuta 08_panel.sql para ver bloqueos)" : ""}`;
+    $("citaResumen").textContent = `${mayus(fechaLarga(fecha))} · ${cuantos(pendientes, "cita pendiente", "citas pendientes")}${conf ? ` · ${conf} ya llegaron` : ""} · ${cuantos(turnosAg.length, "turno sin cita", "turnos sin cita")}${rb.error ? " · (ejecuta 08_panel.sql para ver bloqueos)" : ""}`;
+    if (vistaCitas === "agenda" || vistaCitas === "lista") pintarResumenCitas(citas, turnosAg, "Este día");
     pintarAgenda(fecha);
     const verTodas = $("citaVerTodas").checked;
-    const lista = citas.filter((c) => verTodas || c.estado !== "cancelada");
-    $("listaCitas").innerHTML = lista.length ? lista.map((c) => filaCita(c)).join("")
-      : `<div class="card muted" style="text-align:center">No hay citas este día.</div>`;
+    const lista = [...citas.filter((c) => verTodas || c.estado !== "cancelada"), ...turnosAg].sort((a, b) => aMin(a.hora) - aMin(b.hora));
+    $("listaCitas").innerHTML = lista.length ? lista.map((c) => c.esTurno ? filaTurno(c) : filaCita(c)).join("")
+      : `<div class="card muted" style="text-align:center">No hay citas ni turnos este día.</div>`;
     cargarBloqueos();
     if (vistaCitas === "semana") cargarSemana();
     if (vistaCitas === "mes") cargarMes();
@@ -3800,7 +4070,7 @@
   });
 
   // ---------- Semana: una columna por día, horas hacia abajo, cada cita del color de su barbero ----------
-  let citasSemana = [];
+  let citasSemana = [], turnosSemana = [];
   const PXS = 0.9;   // semana más compacta: 27 px cada media hora (la vista Día usa 48)
   const PALETA_SEM = ["azul", "verde", "naranja", "morado", "rosa", "cian", "amarillo", "indigo", "rojo", "menta"];
   const colorBarbero = (id) => {
@@ -3812,14 +4082,16 @@
   const lunesDe = (iso) => { const [y, m, d] = iso.split("-").map(Number); const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return sumarDia(iso, -((dow + 6) % 7)); };
   async function cargarSemana() {
     const lunes = lunesDe($("citaFecha").value || hoyISO()), domingo = sumarDia(lunes, 6);
-    const [rc, rb, rh, rhe] = await Promise.all([
+    const [rc, rb, rh, rhe, rt] = await Promise.all([
       db.from("citas").select("*").gte("fecha", lunes).lte("fecha", domingo).neq("estado", "cancelada").order("fecha").order("hora"),
       db.from("bloqueos").select("*").lte("fecha_ini", domingo).gte("fecha_fin", lunes),
       horarioSemana.length ? Promise.resolve({ data: horarioSemana }) : db.from("horario").select("*"),
       db.from("horario_especial").select("*").gte("fecha", lunes).lte("fecha", domingo),
+      traerTurnos(lunes, domingo),
     ]);
     if (rc.error) { $("semana").innerHTML = `<div class="ag-cerrado">No se pudieron cargar las citas: ${esc(rc.error.message)}</div>`; return; }
     citasSemana = rc.data || [];
+    turnosSemana = rt;
     horarioSemana = rh.data || horarioSemana;
     pintarSemana(lunes, rb.error ? [] : (rb.data || []), rhe.error ? [] : (rhe.data || []));
   }
@@ -3830,14 +4102,14 @@
       const e = especiales.find((x) => x.fecha === f);
       if (e) h = e.abierto ? { abierto: true, abre: e.abre, cierra: e.cierra } : { abierto: false };
       const bloqueoTotal = bloqueos.find((b) => !b.barbero_id && !b.hora_ini && b.fecha_ini <= f && b.fecha_fin >= f);
-      const lista = citasSemana.filter((c) => c.fecha === f);
-      return { f, d, dow, h, bloqueoTotal, lista, cerrado: (!h || !h.abierto || !!bloqueoTotal) && !lista.length };
+      const lista = citasSemana.filter((c) => c.fecha === f), turnos = turnosSemana.filter((t) => t.fecha === f);
+      return { f, d, dow, h, bloqueoTotal, lista, turnos, cerrado: (!h || !h.abierto || !!bloqueoTotal) && !lista.length && !turnos.length };
     });
     // Rango de horas: de la hora más temprana que se abre a la más tarde que se cierra en la semana
     let ini = Infinity, fin = -Infinity;
     for (const x of dias) {
       if (x.h?.abierto) { ini = Math.min(ini, aMin(x.h.abre)); fin = Math.max(fin, aMin(x.h.cierra)); }
-      for (const c of x.lista) { ini = Math.min(ini, aMin(c.hora)); fin = Math.max(fin, aMin(c.hora) + c.duracion_min); }
+      for (const c of [...x.lista, ...x.turnos]) { ini = Math.min(ini, aMin(c.hora)); fin = Math.max(fin, aMin(c.hora) + c.duracion_min); }
     }
     if (!isFinite(ini)) { ini = 600; fin = 1200; }
     ini = Math.floor(ini / 30) * 30; fin = Math.ceil(fin / 30) * 30;
@@ -3857,6 +4129,9 @@
       if (grupo.length) cerrar();
       return out.map(({ c, k, n }) => {
         const s = servicio(c.servicio_id), b = barbero(c.barbero_id), top = (aMin(c.hora) - ini) * PXS, hgt = Math.max(c.duracion_min * PXS - 2, 22);
+        if (c.esTurno) return `<button type="button" class="sem-cita turno ${c.estado}" data-sem-turno="${c.id}" title="${esc(`${hhmm(c.hora)} · Turno #${c.turno} · ${c.cliente_nombre} · ${s?.nombre || ""} · ${b ? b.nombre : "Sin barbero"} · ${ESTADO_TURNO[c.estado] || c.estado}`)}"
+          style="--c:${colorBarbero(c.barbero_id)};top:${top + 1}px;height:${hgt}px;left:calc(${(k / n) * 100}% + 3px);width:calc(${100 / n}% - 6px)">
+          <span class="hh">${hhmm(c.hora)}</span> <b>${esc(c.cliente_nombre.split(" ")[0])}</b>${hgt > 44 ? `<span class="sv">Turno #${c.turno}</span>` : ""}</button>`;
         const cls = [c.estado, minutosTarde(c) ? "tarde" : ""].join(" ");
         return `<button type="button" class="sem-cita ${cls}" data-sem-cita="${c.id}" title="${esc(`${hhmm(c.hora)} · ${c.cliente_nombre} · ${s?.nombre || ""} · ${b ? b.nombre : "Cualquier barbero"}`)}"
           style="--c:${colorBarbero(c.barbero_id)};top:${top + 1}px;height:${hgt}px;left:calc(${(k / n) * 100}% + 3px);width:calc(${100 / n}% - 6px)">
@@ -3871,17 +4146,19 @@
     $("semLeyenda").innerHTML = ley.join("");
 
     const pend = citasSemana.filter((c) => c.estado === "agendada").length;
-    $("citaResumen").textContent = `Semana del ${fechaLarga(lunes, { day: "numeric", month: "long" })} al ${fechaLarga(sumarDia(lunes, 6), { day: "numeric", month: "long" })} · ${pend} ${pend === 1 ? "cita pendiente" : "citas pendientes"}`;
+    $("citaResumen").textContent = `Semana del ${fechaLarga(lunes, { day: "numeric", month: "long" })} al ${fechaLarga(sumarDia(lunes, 6), { day: "numeric", month: "long" })} · ${cuantos(pend, "cita pendiente", "citas pendientes")} · ${cuantos(turnosSemana.length, "turno sin cita", "turnos sin cita")}`;
+    if (vistaCitas === "semana") pintarResumenCitas(citasSemana, turnosSemana, "Esta semana");
     $("semana").innerHTML = `<div class="agenda" style="grid-template-columns:52px repeat(7, minmax(108px, 1fr))">
         <div class="sem-cab"></div>
-        ${dias.map((x) => { const n = x.lista.filter((c) => c.estado === "agendada").length;
-          return `<div class="sem-cab${x.f === hoy ? " hoy" : ""}"><div class="d">${NOMBRES[x.dow]}</div><div class="n">${x.d}</div><small>${x.cerrado ? "Cerrado" : n ? (n === 1 ? "1 cita" : n + " citas") : "Libre"}</small></div>`; }).join("")}
+        ${dias.map((x) => { const n = x.lista.filter((c) => c.estado === "agendada").length, t = x.turnos.length;
+          const txt = [n ? cuantos(n, "cita", "citas") : "", t ? cuantos(t, "turno", "turnos") : ""].filter(Boolean).join(" · ");
+          return `<div class="sem-cab${x.f === hoy ? " hoy" : ""}"><div class="d">${NOMBRES[x.dow]}</div><div class="n">${x.d}</div><small>${x.cerrado ? "Cerrado" : txt || "Libre"}</small></div>`; }).join("")}
         <div class="ag-horas" style="height:${alto}px">${horas.join("")}</div>
         ${dias.map((x) => {
           let linea = "";
           if (x.f === hoy) { const a = ahoraMin(); if (a >= ini && a <= fin) linea = `<div class="ag-ahora" style="top:${(a - ini) * PXS}px"></div>`; }
           const motivo = x.bloqueoTotal ? (x.bloqueoTotal.motivo || "Bloqueado") : "Cerrado";
-          return `<div class="sem-col${x.cerrado ? " cerrado" : ""}" data-fecha="${x.f}" data-ini="${ini}" data-motivo="${esc(motivo)}" style="height:${alto}px">${bloquesDia(x.lista)}${linea}</div>`;
+          return `<div class="sem-col${x.cerrado ? " cerrado" : ""}" data-fecha="${x.f}" data-ini="${ini}" data-motivo="${esc(motivo)}" style="height:${alto}px">${bloquesDia([...x.lista, ...x.turnos])}${linea}</div>`;
         }).join("")}
       </div>`;
     // En el celular (cuando no caben los 7 días), arrancar en el día de hoy
@@ -3891,6 +4168,8 @@
   $("semana").addEventListener("click", (e) => {
     const cb = e.target.closest("[data-sem-cita]");
     if (cb) return abrirDetalleCita(citasSemana.find((c) => c.id === Number(cb.dataset.semCita)));
+    const tb = e.target.closest("[data-sem-turno]");
+    if (tb) return tocarTurno(turnosSemana.find((t) => t.id === Number(tb.dataset.semTurno)));
     const col = e.target.closest(".sem-col"); if (!col || col.classList.contains("cerrado")) return;
     const y = e.clientY - col.getBoundingClientRect().top;
     abrirNuevaCita({ fecha: col.dataset.fecha, hora: deMin(Number(col.dataset.ini) + Math.floor(y / PXS / 30) * 30), barbero: null });
@@ -3903,15 +4182,17 @@
     let h = horarioSemana.find((x) => x.dia === new Date(Date.UTC(y, m - 1, d)).getUTCDay());
     if (especialDia) h = especialDia.abierto ? { abierto: true, abre: especialDia.abre, cierra: especialDia.cierra } : { abierto: false, abre: h?.abre || "10:00", cierra: h?.cierra || "20:00" };
     const visibles = citas.filter((c) => c.estado !== "cancelada");
+    const turnos = turnosAg.filter((t) => t.fecha === fecha);
     let ini = h ? aMin(h.abre) : 600, fin = h ? aMin(h.cierra) : 1200;
-    for (const c of visibles) { ini = Math.min(ini, aMin(c.hora)); fin = Math.max(fin, aMin(c.hora) + c.duracion_min); }
+    for (const c of [...visibles, ...turnos]) { ini = Math.min(ini, aMin(c.hora)); fin = Math.max(fin, aMin(c.hora) + c.duracion_min); }
     ini = Math.floor(ini / 30) * 30; fin = Math.ceil(fin / 30) * 30;
     const cerradoDia = (!h || !h.abierto);
     const todoBloqueado = bloqueosDia.some((b) => !b.barbero_id && !b.hora_ini);
 
     // Columnas: barberos activos, más los que tengan citas aunque estén inactivos, más "Por asignar"
-    const cols = barberos.filter((b) => b.activo || visibles.some((c) => c.barbero_id === b.id)).map((b) => ({ id: b.id, nombre: b.nombre }));
-    if (!cols.length || visibles.some((c) => !c.barbero_id)) cols.push({ id: null, nombre: "Por asignar", sub: "Cualquier barbero" });
+    const todos = [...visibles, ...turnos];
+    const cols = barberos.filter((b) => b.activo || todos.some((c) => c.barbero_id === b.id)).map((b) => ({ id: b.id, nombre: b.nombre }));
+    if (!cols.length || todos.some((c) => !c.barbero_id)) cols.push({ id: null, nombre: "Por asignar", sub: "Cualquier barbero" });
 
     const alto = (fin - ini) * PX;
     const horas = [];
@@ -3935,16 +4216,21 @@
       const cls = [c.estado, minutosTarde(c) ? "tarde" : ""].join(" ");
       return `<button type="button" class="ag-cita ${cls}" data-cita="${c.id}" style="top:${top + 1}px;height:${hgt}px">
         <span class="hh">${hhmm(c.hora)}</span> ${c.estado === "llego" ? "✓" : c.confirmada_en ? '<i class="conf" title="Confirmó que viene">✓</i>' : ""}<b>${esc(c.cliente_nombre)}</b>${hgt > 50 ? `<span class="muted">${esc(s?.nombre || "")}</span>` : ""}</button>`;
+    }).join("") + turnos.filter((t) => (t.barbero_id ?? null) === colId || (colId === null && t.barbero_id && !cols.some((k) => k.id === t.barbero_id))).map((t) => {
+      const s = servicio(t.servicio_id), top = (aMin(t.hora) - ini) * PX, hgt = Math.max(t.duracion_min * PX - 3, 22);
+      return `<button type="button" class="ag-cita turno ${t.estado}" data-turno="${t.id}" style="top:${top + 1}px;height:${hgt}px" title="Turno #${t.turno} · llegó sin cita · ${esc(ESTADO_TURNO[t.estado] || t.estado)}">
+        <span class="hh">${hhmm(t.hora)}</span> <span class="tn">#${t.turno}</span><b>${esc(t.cliente_nombre)}</b>${hgt > 50 ? `<span class="muted">${esc(s?.nombre || "")} · ${esc(ESTADO_TURNO[t.estado] || t.estado)}</span>` : ""}</button>`;
     }).join("");
     let linea = "";
     if (fecha === hoyISO()) { const a = ahoraMin(); if (a >= ini && a <= fin) linea = `<div class="ag-ahora" style="top:${(a - ini) * PX}px"></div>`; }
 
-    $("agenda").innerHTML = (cerradoDia && !visibles.length)
+    $("agenda").innerHTML = (cerradoDia && !todos.length)
       ? `<div class="ag-cerrado">La barbería no abre este día (pestaña Horario).</div>`
       : `${todoBloqueado ? `<div class="ag-cerrado" style="padding:12px;border-bottom:1px solid var(--line)">Día bloqueado: ${esc(bloqueosDia.find((b) => !b.barbero_id && !b.hora_ini).motivo || "cerrado")}. Nadie puede agendar.</div>` : ""}
         <div class="agenda" style="grid-template-columns:56px repeat(${cols.length}, minmax(150px, 1fr))">
           <div class="ag-cab"></div>
-          ${cols.map((k) => `<div class="ag-cab">${esc(k.nombre)}<small>${k.sub || ((n) => n === 1 ? "1 cita" : n + " citas")(visibles.filter((c) => c.barbero_id === k.id && c.estado === "agendada").length) + subTurno(k)}</small></div>`).join("")}
+          ${cols.map((k) => { const t = turnos.filter((x) => x.barbero_id === k.id).length;
+            return `<div class="ag-cab">${esc(k.nombre)}<small>${k.sub || cuantos(visibles.filter((c) => c.barbero_id === k.id && c.estado === "agendada").length, "cita", "citas") + (t ? " · " + cuantos(t, "turno", "turnos") : "") + subTurno(k)}</small></div>`; }).join("")}
           <div class="ag-horas" style="height:${alto}px">${horas.join("")}</div>
           ${cols.map((k) => `<div class="ag-col" data-col="${k.id ?? ""}" data-ini="${ini}" style="height:${alto}px">${bloquesDe(k.id)}${citasDe(k.id)}${linea}</div>`).join("")}
         </div>`;
@@ -3953,6 +4239,8 @@
   $("agenda").addEventListener("click", (e) => {
     const cb = e.target.closest("[data-cita]");
     if (cb) return abrirDetalleCita(citas.find((c) => c.id === Number(cb.dataset.cita)));
+    const tb = e.target.closest("[data-turno]");
+    if (tb) return tocarTurno(turnosAg.find((t) => t.id === Number(tb.dataset.turno)));
     if (e.target.closest(".ag-bloqueo")) return;
     const col = e.target.closest(".ag-col"); if (!col) return;
     const y = e.clientY - col.getBoundingClientRect().top;
@@ -3975,6 +4263,7 @@
     $("listaCitasBox").classList.toggle("hidden", vistaCitas !== "lista");
     $("semanaBox").classList.toggle("hidden", vistaCitas !== "semana");
     $("mesBox").classList.toggle("hidden", vistaCitas !== "mes");
+    if (vistaCitas === "mes") $("citaRes").classList.add("hidden");
     const paso = { mes: "Mes", semana: "Semana" }[vistaCitas] || "Día";
     $("citaAntes").setAttribute("aria-label", `${paso} anterior`);
     $("citaDespues").setAttribute("aria-label", `${paso} siguiente`);
@@ -4281,6 +4570,10 @@
     const al = [];
     const tarde = citasHoyPend.filter((c) => minutosTarde(c));
     if (tarde.length) al.push(["roja", icoAlerta, `<b>${tarde.length} ${tarde.length === 1 ? "cita retrasada" : "citas retrasadas"}:</b> ${tarde.map((c) => `${esc(c.cliente_nombre.split(" ")[0])} (${hhmm(c.hora)})`).join(", ")}. Escríbeles o márcalas como no vino.`, "citas"]);
+    const autosHoy = visitas.filter((v) => porRevisar(v) && (esAdmin() || v.barbero_id === miBarbero));
+    if (autosHoy.length) al.push(["", icoAlerta, `<b>${cuantos(autosHoy.length, "cobro automático por revisar", "cobros automáticos por revisar")}.</b> El sistema los cobró en efectivo porque nadie tocó «Cobrar». Si fue con tarjeta o dejaron propina, corrígelo.`, esAdmin() ? "corte" : "hoy"]);
+    const olvidados = visitas.filter((v) => pasadoSilla(v) && (esAdmin() || v.barbero_id === miBarbero));
+    if (olvidados.length) al.push(["roja", icoAlerta, `<b>¿Ya terminaron?</b> ${olvidados.map((v) => `${esc(v.cliente_nombre.split(" ")[0])} lleva ${enSilla(v)} min en la silla${v.barbero_id && esAdmin() ? " con " + esc(barbero(v.barbero_id)?.nombre || "") : ""}`).join(", ")}. Si ya se fue, cóbralo para que cuadre la caja.`, "hoy"]);
     const bajos = productos.filter((p) => p.activo && p.existencias <= p.minimo);
     if (bajos.length) al.push(["", icoAlerta, `<b>${bajos.length} ${bajos.length === 1 ? "producto por agotarse" : "productos por agotarse"}:</b> ${bajos.slice(0, 4).map((p) => `${esc(p.nombre)} (${p.existencias})`).join(", ")}${bajos.length > 4 ? "…" : ""}`, "productos"]);
     if (esAdmin() && atendidos(ayer) && !rk.data?.cerrado_en) al.push(["", icoAlerta, `<b>El corte de caja de ayer no se cerró.</b> Revisa el efectivo y ciérralo.`, "corte"]);
@@ -4300,12 +4593,13 @@
     }
     cargarPromos();
     $("alertas").innerHTML = al.map(([cls, ico, txt, tab]) => `<button class="alerta ${cls}" data-ir="${tab}">${ico}<span>${txt}</span></button>`).join("");
+    pintarAlertaRetraso();
   }
 
   // Botones de Inicio: ir a otra pestaña o abrir una acción
   $("tab-inicio").addEventListener("click", (e) => {
     const ir = e.target.closest("[data-ir]");
-    if (ir) { if (ir.dataset.ir === "recordatorios") abrirRecordatorios(); else irA(ir.dataset.ir); return; }
+    if (ir) { if (ir.dataset.ir === "recordatorios") abrirRecordatorios(); else if (ir.dataset.ir === "retrasos") abrirRetrasos(); else irA(ir.dataset.ir); return; }
     const det = e.target.closest("button[data-c]");
     if (det) { accionCita(e); return; }
     const acc = e.target.closest("[data-acceso]"); if (!acc) return;
@@ -4712,7 +5006,7 @@
       [null, "¡Bienvenido al panel!", "Te enseño dónde está cada cosa en menos de un minuto. Puedes saltarlo cuando quieras."],
       ['[data-tab="inicio"]', "Inicio", "Tu resumen del día: ventas, clientes en espera y avisos. Los avisos de color te llevan directo a resolverlos."],
       ['[data-tab="hoy"]', "Hoy: la fila", "Aquí aparecen los clientes que llegan. Toca «Atender» cuando pase a la silla y «Cobrar» al terminar."],
-      ['[data-tab="citas"]', "Citas", "La agenda del día. Toca un espacio vacío para apartar una cita a quien te llama."],
+      ['[data-tab="citas"]', "Agenda", "Las citas y los turnos (clientes sin cita) en un solo lugar. Toca un espacio vacío para apartar una cita a quien te llama."],
       ['[data-tab="corte"]', esAdmin() ? "Caja" : "Mis ventas", esAdmin() ? "Al cerrar, cuenta el dinero y el sistema te dice si cuadra y cuánto pagarle a cada barbero." : "Tus cortes del día y lo que te toca de comisión y propinas."],
     ];
     if (movil) p.push(["#tabMas", "Más", esAdmin() ? "Aquí están Clientes, Reportes, Productos, Precios, Horario, Equipo y Ajustes, con una explicación de cada uno." : "Aquí están Productos y Precios."]);
