@@ -5418,7 +5418,7 @@
     pintarFondo(g, E, W, H);
     if (foto) pintarFoto(g, E, W, H, foto, op);
     const logo = conLogo && op.logo ? await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = "logo.jpg"; }) : null;
-    const LIMITE = op.cta ? H - 400 : op.pie ? H - 240 : H - 120, m = op.mensaje.trim();
+    const LIMITE = (op.cta ? H - 400 : op.pie ? H - 240 : H - 120) - (op.pieTexto.trim() ? 50 : 0), m = op.mensaje.trim();
     // Alto de cada parte, para centrar todo entre arriba y el botón
     const nEsp = especiales.length, altoCab = (logo ? 246 : 0) + 280 + (m ? 110 : 0);
     const filaH = Math.max(64, Math.min(150, Math.floor((LIMITE - 140 - altoCab - (nEsp ? 66 + 64 * nEsp + 30 : 0)) / Math.max(1, filas.length))));
@@ -5465,6 +5465,8 @@
       texto(URL_CITAS.replace(/^https?:\/\//, "").replace(/\/cita\.html$/, ""), W / 2, by + 200, `500 32px ${SANS}`, E.pie || E.sub);
       if (cfg.whatsapp) texto(`WhatsApp ${String(cfg.whatsapp).replace(/(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3")}`, W / 2, by + 248, `600 34px ${SANS}`, E.pie || E.sub);
     }
+    if (op.pieTexto.trim()) texto(op.pieTexto.trim(), W / 2, op.cta ? by - 28 : by + 150, ajusta(op.pieTexto.trim(), 700, 40, ANCHO - 40, SANS), E.sub);
+    adornosPub(g, W, H, op);
     try { return await new Promise((ok, mal) => { try { c.toBlob(ok, "image/png"); } catch (e) { mal(e); } }); }
     catch (e) { if (conLogo) return imagenHorario(filas, especiales, false, estiloId, op, foto); throw e; }   // sin logo si el navegador no deja exportarlo
   }
@@ -5589,7 +5591,17 @@
       caja: "#fff", cajaBorde: "#111", cajaTinta: "#111", cta: "#111", ctaTinta: "#fff", muestra: "linear-gradient(135deg,#fff 50%,#111 50%)" },
   };
   // Opciones de la imagen (título, mensaje, qué mostrar). La foto de fondo se guarda aparte (solo en este aparato).
-  const PUB_DEF = { titulo: "", mensaje: "", logo: true, barberos: true, libres: true, cta: true, pie: true, color: "", letra: "clasica", velo: 50 };
+  const PUB_DEF = { titulo: "", mensaje: "", logo: true, barberos: true, libres: true, cta: true, pie: true, color: "", letra: "clasica", velo: 50, tam: "normal", deco: "", pieTexto: "" };
+  // Tamaño del título y adornos (emojis en las orillas de la imagen)
+  const TAM_PUB = { chico: .85, normal: 1, grande: 1.15 };
+  const DECOS_PUB = { "": ["Sin adornos", []], tijeras: ["✂️ Tijeras", ["✂️", "💈"]], poste: ["💈 Poste", ["💈"]], fuego: ["🔥 Fuego", ["🔥"]], brillos: ["✨ Brillos", ["✨", "⭐"]], fiesta: ["🎉 Fiesta", ["🎉", "🎊"]], noche: ["🌙 Noche", ["🌙", "⭐"]] };
+  function adornosPub(g, W, H, op) {
+    const em = DECOS_PUB[op.deco]?.[1]; if (!em?.length) return;
+    const lugares = [[96, 120, -.25], [W - 96, 120, .25], [70, H * .52, .2], [W - 70, H * .52, -.2], [96, H - 470, .15], [W - 96, H - 470, -.15]];
+    g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.globalAlpha = .92;
+    lugares.forEach(([x, y, r], i) => { g.save(); g.translate(x, y); g.rotate(r); g.font = `${i < 2 ? 92 : 76}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.fillText(em[i % em.length], 0, 0); g.restore(); });
+    g.restore();
+  }
   // Colores rápidos para «Color propio» (cambia horas, botón, etiquetas y bordes del estilo)
   const COLORES_PUB = [["#d4a64a", "Dorado"], ["#c8102e", "Rojo"], ["#1c6fd1", "Azul"], ["#1f9d55", "Verde"], ["#ff3ea5", "Rosa"], ["#7b3fe4", "Morado"], ["#ff7a1a", "Naranja"], ["#3ee6ff", "Turquesa"], ["#ffffff", "Blanco"], ["#111111", "Negro"]];
   // Letras para el título y las horas
@@ -5740,7 +5752,8 @@
     const L = compacto
       ? { logoR: 64, logoY: 150, nombreY: 262, nombreF: 38, pillY: 296, pillH: 70, pillF: 38, palY: 470, palF: 120, horasY: 630, horasF: 160, despues: 690 }
       : { logoR: 92, logoY: 210, nombreY: 370, nombreF: 46, pillY: 420, pillH: 84, pillF: 44, palY: 660, palF: 150, horasY: 870, horasF: 200, despues: 940 };
-    const LIMITE = op.cta ? H - 375 : op.pie ? H - 200 : H - 120;   // arriba del botón «Agenda tu cita»
+    const ft = TAM_PUB[op.tam] || 1; L.palF = Math.round(L.palF * ft); L.horasF = Math.round(L.horasF * ft);
+    const LIMITE = (op.cta ? H - 375 : op.pie ? H - 200 : H - 120) - (op.pieTexto.trim() ? 50 : 0);   // arriba del botón «Agenda tu cita»
 
     pintarFondo(g, E, W, H);
     if (foto) pintarFoto(g, E, W, H, foto, op);
@@ -5828,8 +5841,8 @@
     } else {
       const dY = compacto ? 520 : 700, cY = compacto ? 700 : 900;
       const cual = may(t.cual === "HOY" ? "HOY" : t.cual === "MAÑANA" ? "MAÑANA" : t.dia), cerr = op.titulo.trim() ? (LT.mayus ? op.titulo.trim().toUpperCase() : op.titulo.trim()) : may(info.yaCerramos ? "YA CERRAMOS" : "CERRADO");
-      texto(cual, W / 2, dY, ajusta(cual, LT.peso, compacto ? 110 : 140, ANCHO, LT.fam), E.titulo);
-      texto(cerr, W / 2, cY, ajusta(cerr, LT.peso, compacto ? 190 : 230, ANCHO, LT.fam), E.malo, "center", E.brillo ? E.malo : null);
+      texto(cual, W / 2, dY, ajusta(cual, LT.peso, Math.round((compacto ? 110 : 140) * ft), ANCHO, LT.fam), E.titulo);
+      texto(cerr, W / 2, cY, ajusta(cerr, LT.peso, Math.round((compacto ? 190 : 230) * ft), ANCHO, LT.fam), E.malo, "center", E.brillo ? E.malo : null);
       y = cY + 90;
       y = mensajePub(y - 20) + 20;
       if (info.motivo) { texto(info.motivo, W / 2, y, ajusta(info.motivo, 600, compacto ? 44 : 54, ANCHO - 40, SANS), E.tinta); y += compacto ? 60 : 90; }
@@ -5852,6 +5865,8 @@
       if (cfg.whatsapp) texto(`WhatsApp ${String(cfg.whatsapp).replace(/(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3")}`, W / 2, by + 248, `600 34px ${SANS}`, E.pie || E.sub);
     }
 
+    if (op.pieTexto.trim()) texto(op.pieTexto.trim(), W / 2, op.cta ? by - 28 : by + 150, ajusta(op.pieTexto.trim(), 700, 40, ANCHO - 40, SANS), E.sub);
+    adornosPub(g, W, H, op);
     try { return await new Promise((ok, mal) => { try { c.toBlob(ok, "image/png"); } catch (e) { mal(e); } }); }
     catch (e) { if (conLogo) return imagenDia(info, libres, estiloId, false, op, foto); throw e; }
   }
@@ -5905,6 +5920,27 @@
     const txt = p ? `${descPromo(p)}${p.hora_ini ? ` de ${h12(hhmm(p.hora_ini))} a ${h12(hhmm(p.hora_fin))}` : ""}`.slice(0, 70) : "";
     el.innerHTML = p ? `<button type="button" data-pmensaje="${esc(txt)}" style="border-color:var(--oro);color:var(--oro-2);font-weight:600">🔥 ${esc(txt)}</button>` : "";
   }
+  // Ideas de título y mensaje según lo que se publica (horario o anuncio de cierre)
+  function pintarIdeasPub() {
+    const cierre = pubDia === "cierre";
+    const titulos = cierre ? ["YA CERRAMOS", "GRACIAS POR HOY", "HASTA MAÑANA", "NOS VEMOS PRONTO"] : ["¡TE ESPERAMOS!", "AGENDA YA", "HOY SÍ HAY CORTE", "VEN POR TU CORTE"];
+    const mensajes = cierre ? ["¡Gracias por tu preferencia!", "Mañana te esperamos", "Aparta tu cita para mañana", "Descansamos y volvemos con todo"] : ["Sin cita: ven por tu turno", "Estudiantes 10% menos", "2x1 en barba hoy", "Últimos lugares, ¡apúrate!"];
+    if ($("pubIdeasTitulo")) $("pubIdeasTitulo").innerHTML = titulos.map((x) => `<button type="button" data-ptitulo="${x}">${x}</button>`).join("") + (pubOp.titulo ? `<button type="button" class="ghost" data-ptitulo="">Automático</button>` : "");
+    if ($("pubIdeasMensaje")) $("pubIdeasMensaje").innerHTML = mensajes.map((x) => `<button type="button" data-pmensaje="${x}">${x}</button>`).join("") + (pubOp.mensaje ? `<button type="button" class="ghost" data-pmensaje="">Quitar mensaje</button>` : "");
+  }
+  // «Mis diseños»: estilo + opciones guardados con nombre (en este aparato y en la cuenta)
+  const disenosPub = () => { try { return JSON.parse(leerLocal("pub-disenos") || "null") || user?.user_metadata?.pub_disenos || []; } catch { return []; } };
+  function guardarDisenosPub(l) {
+    guardarLocal("pub-disenos", JSON.stringify(l));
+    try { if (user) { user.user_metadata = { ...(user.user_metadata || {}), pub_disenos: l }; db.auth.updateUser({ data: { pub_disenos: l } })?.catch?.(() => {}); } } catch {}
+  }
+  function pintarDisenosPub() {
+    const el = $("pubDisenos"); if (!el) return;
+    const l = disenosPub();
+    el.innerHTML = l.length ? l.map((d, i) => `<span style="display:inline-flex;gap:2px"><button type="button" data-pdiseno="${i}" title="Aplicar">${esc(d.nombre)}</button><button type="button" class="ghost" data-pborrardiseno="${i}" title="Borrar «${esc(d.nombre)}»" aria-label="Borrar ${esc(d.nombre)}" style="padding-inline:8px">✕</button></span>`).join("")
+      : `<span class="muted small">Todavía no guardas ninguno. Arma la imagen a tu gusto y guárdala con un nombre.</span>`;
+  }
+
   async function publicarHorario(fechaInicial) {
     $("dcTitulo").textContent = fechaInicial === "cierre" ? "Anunciar que cerramos" : "Publicar horario";
     $("dcCuerpo").innerHTML = `<p class="muted" style="text-align:center;margin:20px 0">Preparando…</p>`;
@@ -5922,12 +5958,22 @@
         <button type="button" data-pdia="cierre" aria-pressed="${pubDia === "cierre"}">🔒 Ya cerramos</button></div>
       <div class="pub-estilos" role="group" aria-label="Estilo">${Object.entries(ESTILOS).map(([k, e]) => `<button type="button" data-pestilo="${k}" aria-pressed="${k === pubEstilo}"><span class="mu" style="background:${e.muestra}"></span>${e.nombre}</button>`).join("")}</div>
       <details class="pub-perso" id="pubPerso" ${leerLocal("pub-perso-abierto") === "1" ? "open" : ""}><summary>Personalizar la imagen</summary>
-        <label for="pubTitulo">Título</label>
+        <label>Mis diseños</label>
+        <div class="pub-sugerencias" id="pubDisenos"></div>
+        <div class="fila" style="margin-top:6px"><input id="pubDisenoNombre" maxlength="24" placeholder="Nombre, ej. Promo viernes" autocomplete="off"><button type="button" id="pubGuardarDiseno" style="flex:0 0 auto">Guardar este diseño</button></div>
+        <label for="pubTitulo" style="margin-top:12px">Título</label>
         <input id="pubTitulo" maxlength="24" placeholder="Automático: HOY ABRIMOS" value="${esc(pubOp.titulo)}" autocomplete="off">
-        <div class="pub-sugerencias" aria-label="Ideas de título">${["¡TE ESPERAMOS!", "AGENDA YA", "HOY SÍ HAY CORTE", "VEN POR TU CORTE"].map((x) => `<button type="button" data-ptitulo="${x}">${x}</button>`).join("")}</div>
+        <div class="pub-sugerencias" id="pubIdeasTitulo" aria-label="Ideas de título"></div>
+        <label style="margin-top:10px">Tamaño del título</label>
+        <div class="pub-sugerencias" role="group" aria-label="Tamaño del título">${[["chico", "Chico"], ["normal", "Normal"], ["grande", "Grande"]].map(([k, t]) => `<button type="button" data-ptam="${k}" aria-pressed="${(pubOp.tam || "normal") === k}">${t}</button>`).join("")}</div>
         <label for="pubMensaje">Mensaje o promoción <span class="muted small">(opcional)</span></label>
         <input id="pubMensaje" maxlength="70" placeholder="Ej. 2x1 en barba hoy · Estudiantes 10% menos" value="${esc(pubOp.mensaje)}" autocomplete="off">
-        <div class="pub-sugerencias" aria-label="Ideas de mensaje"><span id="pubPromoIdea" style="display:contents"></span>${["Sin cita: ven por tu turno", "Estudiantes 10% menos", "2x1 en barba hoy", "Últimos lugares, ¡apúrate!"].map((x) => `<button type="button" data-pmensaje="${x}">${x}</button>`).join("")}${pubOp.mensaje ? `<button type="button" class="ghost" data-pmensaje="">Quitar mensaje</button>` : ""}</div>
+        <div class="pub-sugerencias" aria-label="Ideas de mensaje"><span id="pubPromoIdea" style="display:contents"></span><span id="pubIdeasMensaje" style="display:contents"></span></div>
+        <label for="pubPie" style="margin-top:12px">Frase de abajo <span class="muted small">(opcional)</span></label>
+        <input id="pubPie" maxlength="50" placeholder="Ej. Síguenos en Instagram @tubarberia" value="${esc(pubOp.pieTexto || "")}" autocomplete="off">
+        <div class="pub-sugerencias" aria-label="Ideas de frase">${["Aceptamos tarjeta y transferencia", "Síguenos en Instagram", "Estacionamiento gratis", "Corte + barba a buen precio"].map((x) => `<button type="button" data-ppie="${x}">${x}</button>`).join("")}<button type="button" class="ghost" data-ppie="">Sin frase</button></div>
+        <label style="margin-top:12px">Adornos</label>
+        <div class="pub-sugerencias" role="group" aria-label="Adornos">${Object.entries(DECOS_PUB).map(([k, [t]]) => `<button type="button" data-pdeco="${k}" aria-pressed="${(pubOp.deco || "") === k}">${t}</button>`).join("")}</div>
         <label style="margin-top:12px">Color</label>
         <div class="pub-colores" id="pubColores" role="group" aria-label="Color">
           <button type="button" class="auto" data-pcolor="" aria-pressed="${!pubOp.color}">Del estilo</button>
@@ -5953,7 +5999,7 @@
       <details class="prev-texto"><summary>Ver el texto que se manda</summary><pre id="pubTexto"></pre></details>`;
     $("dcCuerpo").onclick = (e) => {
       const d = e.target.closest("[data-pdia]"), s = e.target.closest("[data-pestilo]");
-      if (d) { pubDia = d.dataset.pdia; $("dcCuerpo").querySelectorAll("[data-pdia]").forEach((x) => x.setAttribute("aria-pressed", String(x === d))); armarPublicacion(); }
+      if (d) { pubDia = d.dataset.pdia; $("dcCuerpo").querySelectorAll("[data-pdia]").forEach((x) => x.setAttribute("aria-pressed", String(x === d))); pintarIdeasPub(); armarPublicacion(); }
       if (s) { pubEstilo = s.dataset.pestilo; try { localStorage.setItem("pub-estilo", pubEstilo); } catch {} prepararHoy(); $("dcCuerpo").querySelectorAll("[data-pestilo]").forEach((x) => x.setAttribute("aria-pressed", String(x === s))); armarPublicacion(); }
       const m = e.target.closest("[data-pmostrar]");
       if (m) { const k = m.dataset.pmostrar; pubOp[k] = !pubOp[k]; m.setAttribute("aria-pressed", String(pubOp[k])); cambioPub(true); }
@@ -5963,6 +6009,21 @@
       if (pc) { pubOp.color = pc.dataset.pcolor; marcarColorPub(); cambioPub(true); }
       const pl = e.target.closest("[data-pletra]");
       if (pl) { pubOp.letra = pl.dataset.pletra; $("dcCuerpo").querySelectorAll("[data-pletra]").forEach((x) => x.setAttribute("aria-pressed", String(x === pl))); cambioPub(true); }
+      const ptam = e.target.closest("[data-ptam]");
+      if (ptam) { pubOp.tam = ptam.dataset.ptam; $("dcCuerpo").querySelectorAll("[data-ptam]").forEach((x) => x.setAttribute("aria-pressed", String(x === ptam))); cambioPub(true); }
+      const pdeco = e.target.closest("[data-pdeco]");
+      if (pdeco) { pubOp.deco = pdeco.dataset.pdeco; $("dcCuerpo").querySelectorAll("[data-pdeco]").forEach((x) => x.setAttribute("aria-pressed", String(x === pdeco))); cambioPub(true); }
+      const ppie = e.target.closest("[data-ppie]");
+      if (ppie) { $("pubPie").value = ppie.dataset.ppie; pubOp.pieTexto = ppie.dataset.ppie; cambioPub(true); }
+      const dz = e.target.closest("[data-pdiseno]");
+      if (dz) { const d = disenosPub()[Number(dz.dataset.pdiseno)]; if (d) { pubOp = { ...PUB_DEF, ...d.op }; if (ESTILOS[d.estilo]) { pubEstilo = d.estilo; guardarLocal("pub-estilo", pubEstilo); } guardarPubOp(); toast(`Diseño «${d.nombre}» aplicado`); publicarHorario(pubDia); prepararHoy(); } return; }
+      const dzx = e.target.closest("[data-pborrardiseno]");
+      if (dzx) { const l = disenosPub(); const [q] = l.splice(Number(dzx.dataset.pborrardiseno), 1); guardarDisenosPub(l); pintarDisenosPub(); toast(`Diseño «${q?.nombre || ""}» borrado`); return; }
+      if (e.target.closest("#pubGuardarDiseno")) {
+        const nombre = $("pubDisenoNombre").value.trim() || `Diseño ${disenosPub().length + 1}`;
+        const l = disenosPub().filter((x) => x.nombre !== nombre); l.unshift({ nombre, estilo: pubEstilo, op: { ...pubOp } });
+        guardarDisenosPub(l.slice(0, 12)); $("pubDisenoNombre").value = ""; pintarDisenosPub(); toast(`Diseño «${nombre}» guardado`); return;
+      }
       const tt = e.target.closest("[data-ptitulo]");
       if (tt) { $("pubTitulo").value = tt.dataset.ptitulo; pubOp.titulo = tt.dataset.ptitulo; cambioPub(true); }
       if (e.target.closest("#pubQuitarFoto")) { pubFoto = null; try { localStorage.removeItem("pub-foto"); } catch {} publicarHorario(pubDia); prepararHoy(); }
@@ -5972,9 +6033,11 @@
     $("dcCuerpo").oninput = (e) => {
       if (e.target.id === "pubTitulo") { pubOp.titulo = e.target.value; cambioPub(); }
       if (e.target.id === "pubMensaje") { pubOp.mensaje = e.target.value; cambioPub(); }
+      if (e.target.id === "pubPie") { pubOp.pieTexto = e.target.value; cambioPub(); }
       if (e.target.id === "pubColorPropio") { pubOp.color = e.target.value; marcarColorPub(); cambioPub(); }
       if (e.target.id === "pubVelo") { pubOp.velo = Number(e.target.value); cambioPub(); }
     };
+    pintarIdeasPub(); pintarDisenosPub();
     // Que las letras se vean con su forma en los botones
     if ($("pubPerso").open) fuentesPub(LETRAS.firma);
     $("pubPerso").ontoggle = () => { guardarLocal("pub-perso-abierto", $("pubPerso").open ? "1" : "0"); if ($("pubPerso").open) fuentesPub(LETRAS.firma); };
