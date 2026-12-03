@@ -121,7 +121,7 @@ async function secretoTelegram() {
 async function catalogo(): Promise<Catalogo> {
   const [{ data: servicios }, { data: barberos }] = await Promise.all([
     sb.from("servicios").select("id,nombre,precio,duracion_min,activo").order("orden").order("id"),
-    sb.from("barberos").select("id,nombre,activo").order("id"),
+    sb.from("barberos").select("id,nombre,activo,comision_pct").order("id"),
   ]);
   return { servicios: (servicios || []) as Servicio[], barberos: (barberos || []) as Barbero[] };
 }
@@ -153,6 +153,8 @@ function paraBarbero(todos: Perfil[], barberoId: number | null) {
 }
 const puedeVisita = (p: Perfil, v: { barbero_id: number | null }) =>
   p.rol === "admin" || v.barbero_id == null || v.barbero_id === p.barbero_id;
+
+const soloAdmin = (p: Perfil) => (p.rol !== "admin" ? { error: "Eso solo lo puede hacer el administrador." } : null);
 
 const CAMPOS_V = "id,fecha,turno,cliente_nombre,servicio_id,barbero_id,estado,creado_en,atendido_en,monto,propina,metodo_pago,cobro_auto,cobro_revisado_en";
 async function visita(id: number) {
@@ -326,6 +328,52 @@ const HERRAMIENTAS = [
     }) },
   { name: "llego_cita", description: "Marca que ya llegó un cliente que tenía cita HOY: lo mete a la fila con su turno (y con su barbero). Busca antes el cita_id con ver_citas.", strict: true, input_schema: obj({ cita_id: { type: "integer" } }) },
   { name: "no_vino_cita", description: "Marca que un cliente con cita no llegó (no vino). Busca antes el cita_id con ver_citas.", strict: true, input_schema: obj({ cita_id: { type: "integer" } }) },
+  { name: "mover_cita", description: "Cambia una cita agendada a otro día, hora o barbero (revisa que quepa).", strict: true,
+    input_schema: obj({ cita_id: { type: "integer" }, fecha: FECHA, hora: { type: "string", description: "HH:MM en 24 horas" }, barbero_id: nulo("integer", "null = dejar el mismo") }) },
+  { name: "buscar_cliente", description: "Busca un cliente por nombre o teléfono: cuántas veces ha venido, cuánto ha gastado, su última visita y sus próximas citas.", strict: true,
+    input_schema: obj({ texto: { type: "string", description: "Nombre o teléfono" } }) },
+  // Inventario y productos
+  { name: "ver_inventario", description: "Productos con precio, costo, existencias y cuáles se están acabando.", strict: true, input_schema: obj({}) },
+  { name: "vender_producto", description: "Registra la venta de un producto (pomada, cera, etc.). Descuenta del inventario.", strict: true,
+    input_schema: obj({
+      producto_id: { type: "integer" }, cantidad: { type: "integer" }, metodo: { type: "string", enum: ["efectivo", "tarjeta", "transferencia"] },
+      precio_unit: nulo("number", "null = precio normal"), cliente: nulo("string", "Nombre del cliente si lo dijo"), visita_id: nulo("integer", "Si va junto con el corte de un cliente de la fila de hoy"),
+    }) },
+  { name: "entrada_inventario", description: "SOLO ADMIN. Suma (o resta, con número negativo) piezas al inventario de un producto, p. ej. cuando llega mercancía.", strict: true,
+    input_schema: obj({ producto_id: { type: "integer" }, cantidad: { type: "integer" } }) },
+  { name: "guardar_producto", description: "SOLO ADMIN. Crea un producto (producto_id null, con nombre) o cambia sus datos. Lo que venga null no se cambia.", strict: true,
+    input_schema: obj({
+      producto_id: nulo("integer", "null = producto nuevo"), nombre: nulo("string", ""), precio: nulo("number", ""), costo: nulo("number", "Lo que le cuesta al negocio"),
+      minimo: nulo("integer", "Avisar cuando queden estos o menos"), existencias_iniciales: nulo("integer", "Solo para producto nuevo"), activo: nulo("boolean", "false = ya no se vende"),
+    }) },
+  // Servicios
+  { name: "guardar_servicio", description: "SOLO ADMIN. Crea un servicio (servicio_id null, con nombre y precio) o cambia precio, duración, nombre o si está activo. Lo que venga null no se cambia.", strict: true,
+    input_schema: obj({ servicio_id: nulo("integer", "null = servicio nuevo"), nombre: nulo("string", ""), precio: nulo("number", ""), duracion_min: nulo("integer", "Minutos"), activo: nulo("boolean", "false = ya no se ofrece") }) },
+  // Gastos
+  { name: "registrar_gasto", description: "SOLO ADMIN. Anota un gasto del negocio (renta, luz, navajas, etc.).", strict: true,
+    input_schema: obj({ concepto: { type: "string" }, monto: { type: "number" }, fecha: nulo("string", "YYYY-MM-DD; null = hoy") }) },
+  { name: "ver_gastos", description: "SOLO ADMIN. Gastos entre dos fechas (con gasto_id).", strict: true, input_schema: obj({ desde: FECHA, hasta: FECHA }) },
+  { name: "borrar_gasto", description: "SOLO ADMIN. Borra un gasto anotado por error.", strict: true, input_schema: obj({ gasto_id: { type: "integer" } }) },
+  // Reportes
+  { name: "reporte", description: "SOLO ADMIN. Reporte entre dos fechas: ventas de cortes, propinas, productos (con ganancia), gastos, utilidad y comisión estimada de cada barbero.", strict: true,
+    input_schema: obj({ desde: FECHA, hasta: FECHA }) },
+  // Horario y bloqueos
+  { name: "ver_horario", description: "Horario normal de la semana, días especiales y bloqueos de los próximos 30 días (con bloqueo_id).", strict: true, input_schema: obj({}) },
+  { name: "cambiar_horario_semana", description: "SOLO ADMIN. Cambia el horario normal de un día de la semana (0=domingo … 6=sábado).", strict: true,
+    input_schema: obj({ dia: { type: "integer", description: "0=domingo, 1=lunes … 6=sábado" }, abierto: { type: "boolean" }, abre: nulo("string", "HH:MM"), cierra: nulo("string", "HH:MM") }) },
+  { name: "dia_especial", description: "SOLO ADMIN. Abre o cierra un día específico con otro horario (festivo, vacaciones, etc.).", strict: true,
+    input_schema: obj({ fecha: FECHA, abierto: { type: "boolean" }, abre: nulo("string", "HH:MM"), cierra: nulo("string", "HH:MM"), nota: nulo("string", "Motivo corto") }) },
+  { name: "quitar_dia_especial", description: "SOLO ADMIN. Ese día vuelve a su horario normal.", strict: true, input_schema: obj({ fecha: FECHA }) },
+  { name: "bloquear_horario", description: "Bloquea la agenda (nadie puede agendar ahí): un rato, un día o varios días, de un barbero o de toda la barbería. Un barbero solo bloquea su propia agenda. Avisa qué citas quedan dentro.", strict: true,
+    input_schema: obj({
+      fecha_ini: FECHA, fecha_fin: nulo("string", "YYYY-MM-DD; null = mismo día"), hora_ini: nulo("string", "HH:MM; null = todo el día"), hora_fin: nulo("string", "HH:MM"),
+      barbero_id: nulo("integer", "null = toda la barbería"), motivo: nulo("string", "Motivo corto"),
+    }) },
+  { name: "quitar_bloqueo", description: "Quita un bloqueo de agenda (busca el bloqueo_id con ver_horario).", strict: true, input_schema: obj({ bloqueo_id: { type: "integer" } }) },
+  // Equipo
+  { name: "ver_equipo", description: "Barberos con su comisión, si están activos y su turno de la semana.", strict: true, input_schema: obj({}) },
+  { name: "guardar_barbero", description: "SOLO ADMIN. Agrega un barbero (barbero_id null, con nombre) o cambia su nombre, comisión o si está activo. Lo que venga null no se cambia.", strict: true,
+    input_schema: obj({ barbero_id: nulo("integer", "null = barbero nuevo"), nombre: nulo("string", ""), comision_pct: nulo("number", "Porcentaje 0 a 100"), activo: nulo("boolean", "false = ya no trabaja aquí") }) },
   { name: "cancelar_cita", description: "Cancela una cita agendada. Devuelve un enlace de WhatsApp para avisarle al cliente.", strict: true, input_schema: obj({ cita_id: { type: "integer" } }) },
 ];
 
@@ -381,6 +429,259 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       if (error) return { error: error.message };
       return { ok: true, texto: `Marqué que ${c.cliente_nombre} no vino (${h12(c.hora)}).` };
     }
+    case "mover_cita": {
+      if (!esFecha(e.fecha) || !/^\d{1,2}:\d{2}$/.test(e.hora || "")) return { error: "Fecha u hora inválida" };
+      const { data: c } = await sb.from("citas").select("id,fecha,hora,duracion_min,cliente_nombre,telefono,servicio_id,barbero_id,estado,token").eq("id", e.cita_id).maybeSingle();
+      if (!c) return { error: "No encontré esa cita." };
+      if (c.estado !== "agendada") return { error: "Solo se mueven citas pendientes." };
+      if (p.rol !== "admin" && c.barbero_id != null && c.barbero_id !== p.barbero_id) return { error: "Esa cita es de otro barbero." };
+      if (e.fecha < hoy) return { error: "Esa fecha ya pasó." };
+      const bid = e.barbero_id === undefined || e.barbero_id === null ? c.barbero_id : e.barbero_id;
+      const { data: cabe, error: e1 } = await sb.rpc("_cita_cabe", { p_fecha: e.fecha, p_hora: e.hora, p_dur: c.duracion_min, p_barbero: bid, p_excluir: c.id });
+      if (e1) return { error: e1.message };
+      if (!cabe) return { error: "Ese horario no está disponible. Revisa horarios_libres." };
+      const { error } = await sb.from("citas").update({ fecha: e.fecha, hora: e.hora, barbero_id: bid }).eq("id", c.id).eq("estado", "agendada");
+      if (error) return { error: error.message };
+      const n = tel10(c.telefono);
+      const wa = n ? `https://wa.me/52${n}?text=${encodeURIComponent(`Hola ${primer(c.cliente_nombre)}, tu cita en ${NEGOCIO} quedó ${cuando(e.fecha)} a las ${h12(e.hora)}.${c.token ? `\n\nConfírmala o cámbiala aquí 👉 ${SITIO}/cita.html?c=${c.token}` : ""}`)}` : null;
+      return { ok: true, texto: `Moví la cita de ${c.cliente_nombre} a ${cuando(e.fecha)} ${h12(e.hora)}${bid ? " con " + nomBarb(cat, bid) : ""}.`, enlace_whatsapp_para_avisar_al_cliente: wa };
+    }
+    case "buscar_cliente": {
+      const t = String(e.texto || "").trim(); if (t.length < 2) return { error: "Dame al menos 2 letras o el teléfono." };
+      const dig = t.replace(/\D/g, "");
+      let q = sb.from("visitas").select("fecha,cliente_nombre,telefono,servicio_id,barbero_id,estado,monto,propina").eq("estado", "cobrado").order("fecha", { ascending: false }).limit(300);
+      q = dig.length >= 7 ? q.ilike("telefono", `%${dig.slice(-10)}%`) : q.ilike("cliente_nombre", `%${t.replace(/[%_,()]/g, "")}%`);
+      const { data: vs } = await q;
+      let qc = sb.from("citas").select("id,fecha,hora,cliente_nombre,telefono,servicio_id,barbero_id").eq("estado", "agendada").gte("fecha", hoy).order("fecha").limit(10);
+      qc = dig.length >= 7 ? qc.ilike("telefono", `%${dig.slice(-10)}%`) : qc.ilike("cliente_nombre", `%${t.replace(/[%_,()]/g, "")}%`);
+      const { data: cs } = await qc;
+      const grupos: Record<string, { nombre: string; telefono: string | null; visitas: number; gastado: number; ultima: string; ultimo_servicio: string; barbero: string | null }> = {};
+      for (const v of vs || []) {
+        const k = tel10(v.telefono) || v.cliente_nombre.toLowerCase();
+        if (!grupos[k]) grupos[k] = { nombre: v.cliente_nombre, telefono: tel10(v.telefono) || null, visitas: 0, gastado: 0, ultima: v.fecha, ultimo_servicio: nomServ(cat, v.servicio_id), barbero: nomBarb(cat, v.barbero_id) };
+        grupos[k].visitas++; grupos[k].gastado += Number(v.monto || 0) + Number(v.propina || 0);
+      }
+      return {
+        clientes: Object.values(grupos).slice(0, 8),
+        proximas_citas: (cs || []).map((c) => ({ cita_id: c.id, cliente: c.cliente_nombre, fecha: c.fecha, hora: hhmm(c.hora), servicio: nomServ(cat, c.servicio_id), barbero: nomBarb(cat, c.barbero_id) })),
+        nota: (vs || []).length || (cs || []).length ? undefined : "No encontré a nadie con eso.",
+      };
+    }
+    case "ver_inventario": {
+      const { data } = await sb.from("productos").select("id,nombre,precio,costo,existencias,minimo,activo").eq("activo", true).order("nombre");
+      const l = (data || []).map((x) => ({ producto_id: x.id, nombre: x.nombre, precio: x.precio, ...(p.rol === "admin" ? { costo: x.costo } : {}), existencias: x.existencias, minimo: x.minimo }));
+      return { productos: l, se_estan_acabando: l.filter((x) => x.existencias <= x.minimo).map((x) => `${x.nombre} (quedan ${x.existencias})`) };
+    }
+    case "vender_producto": {
+      const { data: pr } = await sb.from("productos").select("id,nombre,precio,existencias,activo").eq("id", e.producto_id).maybeSingle();
+      if (!pr || !pr.activo) return { error: "No encontré ese producto." };
+      const cant = Number(e.cantidad); if (!(cant >= 1 && cant <= 999)) return { error: "Cantidad inválida." };
+      let fechaV = hoy, bid = p.barbero_id;
+      if (e.visita_id != null) {
+        const v = await visita(e.visita_id); if (!v) return { error: "No encontré ese turno." };
+        fechaV = v.fecha; bid = v.barbero_id ?? bid;
+      }
+      const precio = e.precio_unit ?? pr.precio;
+      if (p.rol !== "admin" && e.precio_unit != null && Number(e.precio_unit) !== Number(pr.precio)) return { error: "Solo el admin cambia el precio de un producto." };
+      const { data: nv, error } = await sb.from("ventas_productos").insert({
+        fecha: fechaV, visita_id: e.visita_id ?? null, producto_id: pr.id, cantidad: cant, precio_unit: Number(precio),
+        metodo_pago: e.metodo, barbero_id: bid, cliente_nombre: e.cliente ? String(e.cliente).slice(0, 80) : null,
+      }).select("id").single();
+      if (error) return { error: error.message };
+      await sb.from("ventas_productos").update({ creado_por: p.user_id }).eq("id", nv.id);
+      const quedan = pr.existencias - cant;
+      return { ok: true, texto: `Vendido: ${cant} × ${pr.nombre} = ${peso(cant * Number(precio))} en ${e.metodo}. Quedan ${quedan}.`, aviso: quedan <= 0 ? "Ya no quedan, hay que resurtir." : undefined };
+    }
+    case "entrada_inventario": {
+      const no = soloAdmin(p); if (no) return no;
+      const n = Number(e.cantidad); if (!n || Math.abs(n) > 10000) return { error: "Cantidad inválida." };
+      for (let i = 0; i < 3; i++) {
+        const { data: pr } = await sb.from("productos").select("id,nombre,existencias").eq("id", e.producto_id).maybeSingle();
+        if (!pr) return { error: "No encontré ese producto." };
+        const { data: ok } = await sb.from("productos").update({ existencias: pr.existencias + n }).eq("id", pr.id).eq("existencias", pr.existencias).select("existencias");
+        if (ok?.length) return { ok: true, texto: `${pr.nombre}: ${n > 0 ? "+" : ""}${n}. Ahora hay ${ok[0].existencias}.` };
+      }
+      return { error: "No se pudo guardar, intenta otra vez." };
+    }
+    case "guardar_producto": {
+      const no = soloAdmin(p); if (no) return no;
+      const c: Record<string, unknown> = {};
+      for (const k of ["nombre", "precio", "costo", "minimo", "activo"]) if (e[k] !== null && e[k] !== undefined) c[k] = typeof e[k] === "string" ? e[k].trim() : e[k];
+      if (e.producto_id == null) {
+        if (!c.nombre) return { error: "¿Cómo se llama el producto?" };
+        if (e.existencias_iniciales != null) c.existencias = e.existencias_iniciales;
+        const { data, error } = await sb.from("productos").insert(c).select("id,nombre,precio,existencias").single();
+        if (error) return { error: error.message };
+        return { ok: true, producto_id: data.id, texto: `Producto nuevo: ${data.nombre} a ${peso(data.precio)} (hay ${data.existencias}).` };
+      }
+      if (!Object.keys(c).length) return { error: "¿Qué le cambio?" };
+      const { data, error } = await sb.from("productos").update(c).eq("id", e.producto_id).select("nombre,precio,costo,minimo,activo");
+      if (error) return { error: error.message };
+      if (!data?.length) return { error: "No encontré ese producto." };
+      return { ok: true, texto: `Listo, ${data[0].nombre} actualizado.`, ahora: data[0] };
+    }
+    case "guardar_servicio": {
+      const no = soloAdmin(p); if (no) return no;
+      const c: Record<string, unknown> = {};
+      for (const k of ["nombre", "precio", "duracion_min", "activo"]) if (e[k] !== null && e[k] !== undefined) c[k] = typeof e[k] === "string" ? e[k].trim() : e[k];
+      if (c.duracion_min != null && !(Number(c.duracion_min) >= 5 && Number(c.duracion_min) <= 240)) return { error: "La duración va de 5 a 240 minutos." };
+      if (e.servicio_id == null) {
+        if (!c.nombre || c.precio == null) return { error: "Para un servicio nuevo dime nombre y precio." };
+        const { data, error } = await sb.from("servicios").insert(c).select("id,nombre,precio").single();
+        if (error) return { error: error.message };
+        return { ok: true, servicio_id: data.id, texto: `Servicio nuevo: ${data.nombre} a ${peso(data.precio)}.` };
+      }
+      if (!Object.keys(c).length) return { error: "¿Qué le cambio?" };
+      const { data, error } = await sb.from("servicios").update(c).eq("id", e.servicio_id).select("nombre,precio,duracion_min,activo");
+      if (error) return { error: error.message };
+      if (!data?.length) return { error: "No encontré ese servicio." };
+      return { ok: true, texto: `Listo, ${data[0].nombre} actualizado.`, ahora: data[0] };
+    }
+    case "registrar_gasto": {
+      const no = soloAdmin(p); if (no) return no;
+      const f = e.fecha && esFecha(e.fecha) ? e.fecha : hoy;
+      if (!(Number(e.monto) > 0)) return { error: "El monto debe ser mayor a 0." };
+      const { error, data } = await sb.from("gastos").insert({ fecha: f, concepto: String(e.concepto || "").trim().slice(0, 120), monto: Number(e.monto), creado_por: p.user_id }).select("id").single();
+      if (error) return { error: error.message };
+      return { ok: true, gasto_id: data.id, texto: `Gasto anotado: ${e.concepto} ${peso(e.monto)} (${cuando(f)}).` };
+    }
+    case "ver_gastos": {
+      const no = soloAdmin(p); if (no) return no;
+      if (!esFecha(e.desde) || !esFecha(e.hasta)) return { error: "Fechas inválidas" };
+      const { data } = await sb.from("gastos").select("id,fecha,concepto,monto").gte("fecha", e.desde).lte("fecha", e.hasta).order("fecha");
+      return { gastos: (data || []).map((g) => ({ gasto_id: g.id, fecha: g.fecha, concepto: g.concepto, monto: g.monto })), total: (data || []).reduce((a, g) => a + Number(g.monto), 0) };
+    }
+    case "borrar_gasto": {
+      const no = soloAdmin(p); if (no) return no;
+      const { data, error } = await sb.from("gastos").delete().eq("id", e.gasto_id).select("concepto,monto");
+      if (error) return { error: error.message };
+      if (!data?.length) return { error: "No encontré ese gasto." };
+      return { ok: true, texto: `Borré el gasto ${data[0].concepto} ${peso(data[0].monto)}.` };
+    }
+    case "reporte": {
+      const no = soloAdmin(p); if (no) return no;
+      if (!esFecha(e.desde) || !esFecha(e.hasta)) return { error: "Fechas inválidas" };
+      const [{ data: vs }, { data: vp }, { data: gs }] = await Promise.all([
+        sb.from("visitas").select("barbero_id,monto,propina,metodo_pago,comision_pct").eq("estado", "cobrado").gte("fecha", e.desde).lte("fecha", e.hasta).limit(20000),
+        sb.from("ventas_productos").select("cantidad,precio_unit,costo_unit,metodo_pago").gte("fecha", e.desde).lte("fecha", e.hasta).limit(20000),
+        sb.from("gastos").select("monto").gte("fecha", e.desde).lte("fecha", e.hasta),
+      ]);
+      const comisionDefecto = new Map(cat.barberos.map((b: any) => [b.id, Number(b.comision_pct ?? 50)]));
+      const porBarbero: Record<string, { cortes: number; ventas: number; propinas: number; comision: number }> = {};
+      let cortes = 0, propinas = 0; const porMetodo: Record<string, number> = {};
+      for (const v of vs || []) {
+        const n = nomBarb(cat, v.barbero_id) || "sin barbero", m = Number(v.monto || 0);
+        porBarbero[n] ??= { cortes: 0, ventas: 0, propinas: 0, comision: 0 };
+        porBarbero[n].cortes++; porBarbero[n].ventas += m; porBarbero[n].propinas += Number(v.propina || 0);
+        porBarbero[n].comision += m * Number(v.comision_pct ?? comisionDefecto.get(v.barbero_id) ?? 50) / 100;
+        cortes += m; propinas += Number(v.propina || 0); porMetodo[v.metodo_pago || "?"] = (porMetodo[v.metodo_pago || "?"] || 0) + m;
+      }
+      const prodVenta = (vp || []).reduce((a, x) => a + x.cantidad * Number(x.precio_unit), 0);
+      const prodCosto = (vp || []).reduce((a, x) => a + x.cantidad * Number(x.costo_unit || 0), 0);
+      const gastos = (gs || []).reduce((a, g) => a + Number(g.monto), 0);
+      const comisiones = Object.values(porBarbero).reduce((a, x) => a + x.comision, 0);
+      for (const x of Object.values(porBarbero)) x.comision = Math.round(x.comision);
+      return {
+        desde: e.desde, hasta: e.hasta, clientes_cobrados: (vs || []).length, ventas_cortes: cortes, propinas, por_metodo_cortes: porMetodo,
+        productos: { vendidos: (vp || []).reduce((a, x) => a + x.cantidad, 0), ventas: prodVenta, ganancia: prodVenta - prodCosto },
+        gastos, comisiones_barberos: Math.round(comisiones), por_barbero: porBarbero,
+        utilidad_estimada: Math.round(cortes - comisiones + (prodVenta - prodCosto) - gastos),
+        nota: "Utilidad = cortes − comisiones + ganancia de productos − gastos (las propinas son de los barberos).",
+      };
+    }
+    case "ver_horario": {
+      const fin = sumarDia(hoy, 30);
+      const [{ data: h }, { data: esp }, { data: bl }] = await Promise.all([
+        sb.from("horario").select("dia,abierto,abre,cierra").order("dia"),
+        sb.from("horario_especial").select("fecha,abierto,abre,cierra,nota").gte("fecha", hoy).lte("fecha", fin).order("fecha"),
+        sb.from("bloqueos").select("id,fecha_ini,fecha_fin,hora_ini,hora_fin,barbero_id,motivo").gte("fecha_fin", hoy).lte("fecha_ini", fin).order("fecha_ini"),
+      ]);
+      const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+      return {
+        semana: (h || []).map((d) => ({ dia: d.dia, nombre: DIAS[d.dia], abierto: d.abierto, abre: hhmm(d.abre), cierra: hhmm(d.cierra) })),
+        dias_especiales: (esp || []).map((d) => ({ fecha: d.fecha, abierto: d.abierto, abre: d.abre && hhmm(d.abre), cierra: d.cierra && hhmm(d.cierra), nota: d.nota })),
+        bloqueos: (bl || []).map((b) => ({ bloqueo_id: b.id, desde: b.fecha_ini, hasta: b.fecha_fin, horas: b.hora_ini ? `${hhmm(b.hora_ini)}-${hhmm(b.hora_fin)}` : "todo el día", de: nomBarb(cat, b.barbero_id) || "toda la barbería", motivo: b.motivo })),
+      };
+    }
+    case "cambiar_horario_semana": {
+      const no = soloAdmin(p); if (no) return no;
+      const d = Number(e.dia); if (!(d >= 0 && d <= 6)) return { error: "Día inválido (0 = domingo … 6 = sábado)." };
+      const c: Record<string, unknown> = { dia: d, abierto: !!e.abierto };
+      if (e.abre) c.abre = e.abre; if (e.cierra) c.cierra = e.cierra;
+      const { error } = await sb.from("horario").upsert(c);
+      if (error) return { error: error.message.includes("check") ? "La hora de cierre debe ser después de la de apertura." : error.message };
+      return { ok: true, texto: "Horario de la semana actualizado." };
+    }
+    case "dia_especial": {
+      const no = soloAdmin(p); if (no) return no;
+      if (!esFecha(e.fecha)) return { error: "Fecha inválida" };
+      if (e.abierto && (!e.abre || !e.cierra)) return { error: "Si abre ese día, dime a qué hora abre y cierra." };
+      const { error } = await sb.from("horario_especial").upsert({ fecha: e.fecha, abierto: !!e.abierto, abre: e.abierto ? e.abre : null, cierra: e.abierto ? e.cierra : null, nota: e.nota ? String(e.nota).slice(0, 60) : null });
+      if (error) return { error: error.message };
+      const { data: af } = await sb.from("citas").select("id,hora,cliente_nombre").eq("fecha", e.fecha).eq("estado", "agendada");
+      return { ok: true, texto: `${fechaLarga(e.fecha)}: ${e.abierto ? `abre de ${h12(e.abre)} a ${h12(e.cierra)}` : "cerrado"}.`,
+               citas_ese_dia: (af || []).map((c) => ({ cita_id: c.id, hora: hhmm(c.hora), cliente: c.cliente_nombre })) };
+    }
+    case "quitar_dia_especial": {
+      const no = soloAdmin(p); if (no) return no;
+      const { error } = await sb.from("horario_especial").delete().eq("fecha", e.fecha);
+      if (error) return { error: error.message };
+      return { ok: true, texto: `${fechaLarga(e.fecha)} vuelve a su horario normal.` };
+    }
+    case "bloquear_horario": {
+      if (!esFecha(e.fecha_ini)) return { error: "Fecha inválida" };
+      const ff = e.fecha_fin && esFecha(e.fecha_fin) ? e.fecha_fin : e.fecha_ini;
+      if ((e.hora_ini && !e.hora_fin) || (!e.hora_ini && e.hora_fin)) return { error: "Dime la hora de inicio y la de fin (o ninguna para todo el día)." };
+      let bid = e.barbero_id ?? null;
+      if (p.rol !== "admin") { if (bid != null && bid !== p.barbero_id) return { error: "Solo puedes bloquear tu propia agenda." }; bid = p.barbero_id; }
+      const { error } = await sb.from("bloqueos").insert({ fecha_ini: e.fecha_ini, fecha_fin: ff, hora_ini: e.hora_ini || null, hora_fin: e.hora_fin || null, barbero_id: bid, motivo: e.motivo ? String(e.motivo).slice(0, 80) : null, creado_por: p.user_id });
+      if (error) return { error: error.message.includes("check") ? "Revisa las fechas y horas (el fin debe ser después del inicio)." : error.message };
+      // Citas pendientes que caen dentro del bloqueo
+      const aMinT = (t: string) => { const [h, m] = hhmm(t).split(":").map(Number); return h * 60 + m; };
+      let qa = sb.from("citas").select("id,fecha,hora,duracion_min,cliente_nombre,barbero_id").eq("estado", "agendada").gte("fecha", e.fecha_ini).lte("fecha", ff);
+      if (bid != null) qa = qa.eq("barbero_id", bid);
+      const { data: todasAf } = await qa;
+      const af = (todasAf || []).filter((c) => !e.hora_ini || (aMinT(c.hora) < aMinT(e.hora_fin) && aMinT(c.hora) + c.duracion_min > aMinT(e.hora_ini)))
+        .map((c) => ({ cita_id: c.id, fecha: c.fecha, hora: hhmm(c.hora), cliente: c.cliente_nombre }));
+      return { ok: true, texto: `Bloqueado ${nomBarb(cat, bid) ? "para " + nomBarb(cat, bid) : "para toda la barbería"}: ${ff !== e.fecha_ini ? `del ${fechaLarga(e.fecha_ini)} al ${fechaLarga(ff)}` : fechaLarga(e.fecha_ini)}${e.hora_ini ? ` de ${h12(e.hora_ini)} a ${h12(e.hora_fin)}` : ", todo el día"}.`,
+               citas_que_quedan_dentro: af || [], nota: (af || []).length ? "Ofrece moverlas o cancelarlas y avisar al cliente." : undefined };
+    }
+    case "quitar_bloqueo": {
+      const { data: b } = await sb.from("bloqueos").select("id,barbero_id").eq("id", e.bloqueo_id).maybeSingle();
+      if (!b) return { error: "No encontré ese bloqueo." };
+      if (p.rol !== "admin" && b.barbero_id !== p.barbero_id) return { error: "Solo puedes quitar bloqueos de tu agenda." };
+      await sb.from("bloqueos").delete().eq("id", b.id);
+      return { ok: true, texto: "Bloqueo quitado." };
+    }
+    case "ver_equipo": {
+      const [{ data: bs }, { data: ts }] = await Promise.all([
+        sb.from("barberos").select("id,nombre,activo,comision_pct,usa_turno").order("id"),
+        sb.from("barbero_turno").select("barbero_id,dia,entra,sale").order("dia"),
+      ]);
+      const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+      return { barberos: (bs || []).map((b: any) => ({
+        barbero_id: b.id, nombre: b.nombre, activo: b.activo, ...(p.rol === "admin" ? { comision_pct: b.comision_pct } : {}),
+        turno: b.usa_turno ? (ts || []).filter((t) => t.barbero_id === b.id).map((t) => `${DIAS[t.dia]} ${hhmm(t.entra)}-${hhmm(t.sale)}`) : "el horario de la barbería",
+      })) };
+    }
+    case "guardar_barbero": {
+      const no = soloAdmin(p); if (no) return no;
+      const c: Record<string, unknown> = {};
+      if (e.nombre) c.nombre = String(e.nombre).trim();
+      if (e.comision_pct != null) { if (!(e.comision_pct >= 0 && e.comision_pct <= 100)) return { error: "La comisión va de 0 a 100." }; c.comision_pct = e.comision_pct; }
+      if (e.activo != null) c.activo = e.activo;
+      if (e.barbero_id == null) {
+        if (!c.nombre) return { error: "¿Cómo se llama el barbero?" };
+        const { data, error } = await sb.from("barberos").insert(c).select("id,nombre").single();
+        if (error) return { error: error.message };
+        return { ok: true, barbero_id: data.id, texto: `Barbero nuevo: ${data.nombre}. Para que entre al panel, créale su cuenta en Equipo.` };
+      }
+      if (!Object.keys(c).length) return { error: "¿Qué le cambio?" };
+      const { data, error } = await sb.from("barberos").update(c).eq("id", e.barbero_id).select("nombre,comision_pct,activo");
+      if (error) return { error: error.message };
+      if (!data?.length) return { error: "No encontré ese barbero." };
+      return { ok: true, texto: `Listo, ${data[0].nombre} actualizado.`, ahora: data[0] };
+    }
     case "cancelar_cita": {
       const { data: c } = await sb.from("citas").select("id,fecha,hora,cliente_nombre,telefono,servicio_id,barbero_id,estado").eq("id", e.cita_id).maybeSingle();
       if (!c) return { error: "No encontré esa cita." };
@@ -414,6 +715,10 @@ Cómo trabajas:
 - Si no dicen servicio, asume el corte más común (el primero de la lista). Si no dicen método de pago al cobrar, pregunta.
 - Antes de agendar o cancelar una cita, si falta un dato (nombre, teléfono, servicio, día u hora) pregúntalo. Al agendar o cancelar, pasa el enlace de WhatsApp que te regresa la herramienta para que le avise al cliente.
 - Interpreta "mañana", "el viernes", "a las 5" según la fecha de hoy (las 5 en una barbería casi siempre son 17:00).
+- Puedes administrar casi todo: fila, cobros, citas, clientes, inventario y venta de productos, servicios y precios, gastos, reportes, horario, días especiales, bloqueos de agenda y el equipo. Las herramientas marcadas SOLO ADMIN no las uses si quien te escribe es barbero: dile amablemente que eso lo hace el administrador.
+- Para cambios de configuración (precios, horarios, comisiones, borrar gastos, desactivar algo) repite en una línea lo que vas a cambiar y hazlo; si la orden es ambigua, pregunta primero.
+- Para productos busca primero el producto_id con ver_inventario; para gastos, bloqueos o citas a cambiar, busca su id con la herramienta de ver correspondiente.
+- Para periodos: "esta semana" = del lunes a hoy, "el mes" = del día 1 a hoy, salvo que digan otra cosa.
 - Si algo falla, explica en una línea qué pasó y qué hacer.`;
 }
 
@@ -545,6 +850,13 @@ async function alMensaje(m: any) {
           "• ¿Qué horas tengo libres mañana?",
           "• Agenda a Pedro el viernes a las 5, su cel es 2231234567",
           "• ¿Cuánto vendimos hoy?",
+          "• Vendí 2 pomadas en efectivo",
+          "• Llegaron 10 ceras",
+          "• Sube el corte a 180",
+          "• Anota gasto de luz 450",
+          "• Cierra el 25 de diciembre",
+          "• Bloquéame mañana de 2 a 4",
+          "• ¿Cuánto ganamos este mes?",
           "",
           "Atajos: /fila  /hoy  /olvidar",
         ].join("\n"));
@@ -656,12 +968,17 @@ async function avisarCita(citaId: number, evento: string, actor: string | null) 
 async function buenosDias() {
   const hoy = ahoraMx().fecha, [cat, todos] = await Promise.all([catalogo(), conectados()]);
   const citas = (await citasDe(cat, hoy)).filter((c) => c.estado === "agendada");
+  const { data: prods } = await sb.from("productos").select("nombre,existencias,minimo").eq("activo", true);
+  const bajos = (prods || []).filter((x) => x.existencias <= x.minimo).map((x) => `${x.nombre} (quedan ${x.existencias})`);
   let enviados = 0;
   for (const p of todos) {
     const mias = citas.filter((c) => p.rol === "admin" || c.barbero_id == null || c.barbero_id === p.barbero_id);
-    if (!mias.length) continue;
-    await enviar(p.chat_id, [`☀️ Buenos días${p.nombre ? ", " + primer(p.nombre) : ""}. Hoy hay ${mias.length} ${mias.length === 1 ? "cita" : "citas"}:`,
-      ...mias.map((c) => `• ${h12(c.hora)} ${c.cliente} · ${c.servicio}${p.rol === "admin" ? " · " + c.barbero : ""}`)].join("\n"));
+    const avisoInv = p.rol === "admin" && bajos.length ? `\n\n📦 Se están acabando: ${bajos.join(", ")}.` : "";
+    if (!mias.length && !avisoInv) continue;
+    await enviar(p.chat_id, (mias.length
+      ? [`☀️ Buenos días${p.nombre ? ", " + primer(p.nombre) : ""}. Hoy hay ${mias.length} ${mias.length === 1 ? "cita" : "citas"}:`,
+         ...mias.map((c) => `• ${h12(c.hora)} ${c.cliente} · ${c.servicio}${p.rol === "admin" ? " · " + c.barbero : ""}`)].join("\n")
+      : `☀️ Buenos días${p.nombre ? ", " + primer(p.nombre) : ""}. Hoy todavía no hay citas.`) + avisoInv);
     enviados++;
   }
   return { enviados };
