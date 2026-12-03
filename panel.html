@@ -1300,6 +1300,16 @@
           <div class="seg" data-ap="letra" role="group" aria-label="Tamaño de letra"><button type="button" data-v="normal">Normal</button><button type="button" data-v="grande">Grande</button><button type="button" data-v="muy">Más grande</button></div></div>
         <div class="fila" style="margin-top:10px;justify-content:flex-end"><button type="button" class="ghost" id="apRestablecer" style="flex:0 0 auto">Volver a como venía</button></div>
       </div>
+      <div class="card" style="margin-top:16px" id="cardTelegram">
+        <h2>🤖 Asistente en Telegram</h2>
+        <p class="muted" style="margin:6px 0 4px">Te avisa de citas, te pregunta «¿ya terminaste? ¿cómo pagó?» con botones y te manda el resumen del día. Y le puedes escribir como a un compañero: «¿cómo va la fila?», «cobra al 5 con tarjeta», «vendí 2 pomadas», «bloquéame mañana de 2 a 4».</p>
+        <p class="small" id="tgEstadoTxt" style="margin:8px 0 12px">Revisando…</p>
+        <div class="fila" style="flex-wrap:wrap;gap:8px">
+          <button class="primary" type="button" id="tgAjConectar" style="flex:0 0 auto">Conectar Telegram</button>
+          <button type="button" id="tgAjProbar" class="hidden" style="flex:0 0 auto">Mandar prueba</button>
+          <button type="button" class="ghost danger hidden" id="tgAjQuitar" style="flex:0 0 auto">Desconectar</button>
+        </div>
+      </div>
       <div class="card solo-admin hidden" style="margin-top:16px" id="cardLealtad">
         <h2>Tarjeta de lealtad</h2>
         <p class="muted" style="margin:6px 0 4px">Cada corte cobrado es un sello (se cuenta por teléfono). Al juntar los sellos, al cliente le toca su premio. Él ve sus sellos en su turno y en su cita, y al cobrar el panel te avisa.</p>
@@ -1686,6 +1696,15 @@
   function pintarTelegram() {
     const luego = leerLocal("telegram-luego") === hoyISO();
     $("avisoTelegram").classList.toggle("hidden", !tgEstado.listo || tgEstado.conectado || luego);
+    // Tarjeta en Ajustes
+    $("tgEstadoTxt").innerHTML = !tgEstado.instalado ? '<span style="color:var(--warn)">Falta instalar la función «asistente» en Supabase (ver LEEME).</span>'
+      : !tgEstado.listo ? '<span style="color:var(--warn)">Falta poner el token del bot (TELEGRAM_TOKEN) en Supabase.</span>'
+      : tgEstado.conectado ? "Estado: <b>conectado</b> ✅" : "Estado: <b>sin conectar</b>";
+    $("tgAjConectar").textContent = tgEstado.conectado ? "Conectar otro celular" : "Conectar Telegram";
+    $("tgAjConectar").className = tgEstado.conectado ? "ghost" : "primary";
+    $("tgAjConectar").disabled = !tgEstado.listo;
+    $("tgAjProbar").classList.toggle("hidden", !tgEstado.conectado);
+    $("tgAjQuitar").classList.toggle("hidden", !tgEstado.conectado);
   }
   async function conectarTelegram() {
     const ventana = window.open("", "_blank");   // se abre antes de esperar para que el celular no la bloquee
@@ -1708,6 +1727,14 @@
     };
   }
   $("tgConectar").onclick = conectarTelegram;
+  $("tgAjConectar").onclick = conectarTelegram;
+  $("tgAjProbar").onclick = async () => { const { error } = await llamarAsistente({ accion: "probar" }); toast(error || "Listo: revisa Telegram", error ? { tipo: "error" } : {}); };
+  $("tgAjQuitar").onclick = async () => {
+    if (!confirm("¿Desconectar Telegram? Ya no te llegarán avisos ahí.")) return;
+    const { error } = await llamarAsistente({ accion: "desconectar" });
+    if (error) return toast(error, { tipo: "error" });
+    tgEstado.conectado = false; toast("Telegram desconectado"); pintarTelegram();
+  };
   $("tgLuego").onclick = () => { guardarLocal("telegram-luego", hoyISO()); pintarTelegram(); };
 
   // ---------- Respaldo: un Excel con todas las tablas (solo admin) ----------
