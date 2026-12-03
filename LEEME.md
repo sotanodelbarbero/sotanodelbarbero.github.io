@@ -112,14 +112,15 @@ Un bot de Telegram con IA para el equipo. Le pregunta al barbero cuando alguien 
 
 Instalación (una sola vez):
 1. En Telegram habla con **@BotFather** → `/newbot` → ponle nombre (ej. «Sótano Asistente») y un usuario que termine en `bot`. Te da un **token** (algo como `123456:ABC...`).
-2. Saca una llave de la IA en **console.anthropic.com** → API Keys (necesita saldo; se cobra por uso).
-3. En Supabase → **Edge Functions → Secrets** agrega `TELEGRAM_TOKEN` (el token del paso 1) y `ANTHROPIC_API_KEY` (la llave del paso 2).
+2. (Opcional, para poder platicarle) Saca una llave **gratis** de Gemini en **aistudio.google.com** → Get API key. Sin llave igual funcionan los avisos, los botones, `/fila` y `/hoy`.
+3. En Supabase → **Edge Functions → Secrets** agrega `TELEGRAM_TOKEN` (el token del paso 1) y, si la sacaste, `GEMINI_API_KEY` (la llave del paso 2).
 4. En **Edge Functions → Deploy a new function → Via Editor**, nombre `asistente` (exactamente así). Pega todo `supabase/functions/asistente/index.ts` y dale **Deploy**. Después, en la función → **Details**, apaga **«Verify JWT with legacy secret»** (o «Enforce JWT verification») y guarda.
 5. En el **SQL Editor** ejecuta `supabase/22_telegram.sql`.
 6. Cada quien entra al panel → **Inicio → Conectar Telegram** (o en el botón de Avisos) → se abre Telegram → **Iniciar**. Listo. El chat queda ligado a su cuenta: el barbero solo cobra y ve ventas de lo suyo; el admin, todo.
 
 Notas:
-- La IA usa el modelo `claude-opus-5-5` (el más listo). Para gastar menos, agrega el secreto `ASISTENTE_MODELO` = `claude-haiku-5-5`.
+- Con `GEMINI_API_KEY` usa `gemini-3.5-flash-lite` (plan gratis de Google, con límite de mensajes por día; en el plan gratis Google puede usar las pláticas para mejorar sus productos). Otro modelo: secreto `GEMINI_MODELO`.
+- Si en lugar de Gemini pones `ANTHROPIC_API_KEY` (Claude, de pago) usa `claude-opus-5-5`; para gastar menos, `ASISTENTE_MODELO` = `claude-haiku-5-5`.
 - Los botones (cobrar, «sí estuvo bien», «se fue») y los atajos `/fila` y `/hoy` no usan IA: no cuestan.
 - Al agendar o cancelar, el bot te da el enlace de WhatsApp para avisarle al cliente.
 

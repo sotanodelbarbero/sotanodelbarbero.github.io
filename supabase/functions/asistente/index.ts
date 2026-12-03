@@ -15,7 +15,9 @@
 //  Cómo instalarla: ver LEEME.md → «Asistente de Telegram».
 //  Secretos que necesita (Edge Functions → Secrets):
 //    TELEGRAM_TOKEN     el token que te da @BotFather
-//    ANTHROPIC_API_KEY  la llave de la IA (console.anthropic.com)
+//    GEMINI_API_KEY     la llave GRATIS de la IA de Google (aistudio.google.com)
+//      o bien ANTHROPIC_API_KEY (Claude, de pago: console.anthropic.com)
+//    Sin ninguna llave igual funcionan los avisos, los botones, /fila y /hoy.
 // =========================================================
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import Anthropic from "npm:@anthropic-ai/sdk";
@@ -39,6 +41,11 @@ const MI_URL = URL_SB + "/functions/v1/asistente";
 const TG_TOKEN = Deno.env.get("TELEGRAM_TOKEN") || "";
 // Modelo de la IA. Para gastar menos se puede poner el secreto ASISTENTE_MODELO = claude-haiku-5-5
 const MODELO = Deno.env.get("ASISTENTE_MODELO") || "claude-opus-5-5";
+// Gemini (Google): tiene plan gratis. Si está su llave, se usa Gemini en lugar de Claude.
+const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") || "";
+const GEMINI_MODELO = Deno.env.get("GEMINI_MODELO") || "gemini-3.5-flash-lite";
+const hayIA = () => !!GEMINI_KEY || !!Deno.env.get("ANTHROPIC_API_KEY");
+class ErrorGemini extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
 const sb = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 let cliente: Anthropic | null = null;
@@ -401,6 +408,7 @@ async function conversar(p: Perfil, texto: string) {
   }
   if (mensajes[mensajes.length - 1]?.role === "user") mensajes.push({ role: "assistant", content: "(sin respuesta)" });
   mensajes.push({ role: "user", content: texto });
+  if (GEMINI_KEY) return await conversarGemini(p, cat, mensajes as { role: string; content: string }[]);
 
   for (let vuelta = 0; vuelta < 8; vuelta++) {
     const r = await ia().messages.create({
@@ -425,6 +433,61 @@ async function conversar(p: Perfil, texto: string) {
     if (r.stop_reason === "refusal") return "No puedo ayudar con eso.";
     const txt = r.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("\n").trim();
     return txt || "Listo ✅";
+  }
+  return "Me enredé con eso 😅 ¿Me lo dices más corto?";
+}
+
+// ---------- Gemini (plan gratis de Google) ----------
+// Las herramientas son las mismas; solo se traduce el formato (sin «strict» ni campos que Gemini no entiende)
+function esquemaGemini(sch: any): any {
+  if (sch?.anyOf) {   // «número o nada» → campo opcional
+    const t = sch.anyOf.find((x: any) => x.type !== "null");
+    return { ...esquemaGemini(t), ...(sch.description ? { description: sch.description } : {}) };
+  }
+  if (sch?.type === "object") {
+    const props: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(sch.properties || {})) props[k] = esquemaGemini(v);
+    const req = (sch.required || []).filter((k: string) => !(sch.properties[k] as any)?.anyOf);
+    return { type: "object", properties: props, ...(req.length ? { required: req } : {}) };
+  }
+  const { type, description, enum: en } = sch || {};
+  return { type, ...(description ? { description } : {}), ...(en ? { enum: en } : {}) };
+}
+const HERRAMIENTAS_GEMINI = [{
+  functionDeclarations: HERRAMIENTAS.map((h) => ({
+    name: h.name, description: h.description,
+    ...(Object.keys(h.input_schema.properties).length ? { parameters: esquemaGemini(h.input_schema) } : {}),
+  })),
+}];
+
+async function conversarGemini(p: Perfil, cat: Catalogo, mensajes: { role: string; content: string }[]) {
+  const contents: any[] = mensajes.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+  for (let vuelta = 0; vuelta < 8; vuelta++) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODELO}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: instrucciones(p, cat) }] }, contents, tools: HERRAMIENTAS_GEMINI }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new ErrorGemini(r.status, j?.error?.message || `HTTP ${r.status}`);
+    const contenido = j?.candidates?.[0]?.content;
+    const partes: any[] = contenido?.parts || [];
+    const llamadas = partes.filter((x) => x.functionCall);
+    if (llamadas.length) {
+      contents.push(contenido);   // se regresa tal cual (incluye las firmas de pensamiento que Gemini exige)
+      const respuestas = [];
+      for (const { functionCall: fc } of llamadas) {
+        let out: Record<string, unknown>;
+        try { out = await ejecutar(fc.name, fc.args || {}, p, cat); }
+        catch (e) { out = { error: String((e as Error)?.message || e) }; }
+        respuestas.push({ functionResponse: { name: fc.name, response: { result: out }, ...(fc.id ? { id: fc.id } : {}) } });
+      }
+      contents.push({ role: "user", parts: respuestas });
+      continue;
+    }
+    const txt = partes.filter((x) => x.text && !x.thought).map((x) => x.text).join("\n").trim();
+    if (!txt && j?.candidates?.[0]?.finishReason === "SAFETY") return "No puedo ayudar con eso.";
+    return txt.replace(/\*\*/g, "") || "Listo ✅";
   }
   return "Me enredé con eso 😅 ¿Me lo dices más corto?";
 }
@@ -477,14 +540,17 @@ async function alMensaje(m: any) {
   if (/^\/hoy/.test(texto)) return void enviar(chatId, textoResumen(await resumen(p, await catalogo(), ahoraMx().fecha), true));
   if (/^\/start/.test(texto)) return void enviar(chatId, "Aquí estoy 👋 ¿En qué te ayudo?");
 
-  if (!Deno.env.get("ANTHROPIC_API_KEY")) return void enviar(chatId, "Falta poner la llave de la IA (ANTHROPIC_API_KEY) en Supabase. Mientras, usa /fila y /hoy.");
+  if (!hayIA()) return void enviar(chatId, "Todavía no tengo la IA conectada, así que no entiendo mensajes libres. Usa /fila o /hoy, y los botones de los avisos 👍");
   tg("sendChatAction", { chat_id: chatId, action: "typing" });
   let respuesta: string;
   try {
     respuesta = await conversar(p, texto.slice(0, 2000));
   } catch (e) {
     console.error("IA:", e);
-    if (e instanceof Anthropic.RateLimitError) respuesta = "Estoy saturado, dame un minuto y me vuelves a escribir 🙏";
+    if (e instanceof ErrorGemini) respuesta = e.status === 429 ? "Llegamos al límite gratis de la IA por ahora; intenta en un rato. Mientras, /fila y /hoy funcionan."
+      : e.status === 400 && /key/i.test(e.message) || e.status === 403 ? "La llave de Gemini no es válida. Revísala en Supabase (GEMINI_API_KEY)."
+      : `La IA no respondió (${e.status}). Intenta de nuevo en un rato.`;
+    else if (e instanceof Anthropic.RateLimitError) respuesta = "Estoy saturado, dame un minuto y me vuelves a escribir 🙏";
     else if (e instanceof Anthropic.AuthenticationError) respuesta = "La llave de la IA no es válida. Revísala en Supabase (ANTHROPIC_API_KEY).";
     else if (e instanceof Anthropic.APIError) respuesta = `La IA no respondió (${e.status ?? "error"}). Intenta de nuevo en un rato. Mientras, /fila y /hoy funcionan.`;
     else respuesta = "Algo falló de mi lado 😕 Intenta de nuevo.";
@@ -649,7 +715,7 @@ Deno.serve(async (req) => {
 
     if (b.accion === "estado") {
       const { data } = await sb.from("telegram_vinculos").select("chat_id").eq("user_id", yo.id);
-      return responder({ conectado: !!data?.length, listo: !!TG_TOKEN, ia: !!Deno.env.get("ANTHROPIC_API_KEY") });
+      return responder({ conectado: !!data?.length, listo: !!TG_TOKEN, ia: hayIA() });
     }
     if (b.accion === "desconectar") {
       await sb.from("telegram_vinculos").delete().eq("user_id", yo.id);
