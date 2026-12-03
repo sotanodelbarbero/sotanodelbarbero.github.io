@@ -324,6 +324,8 @@ const HERRAMIENTAS = [
       nombre: { type: "string" }, telefono: { type: "string", description: "10 dígitos" }, servicio_id: { type: "integer" },
       barbero_id: nulo("integer", "null = cualquiera"), fecha: FECHA, hora: { type: "string", description: "HH:MM en 24 horas" },
     }) },
+  { name: "llego_cita", description: "Marca que ya llegó un cliente que tenía cita HOY: lo mete a la fila con su turno (y con su barbero). Busca antes el cita_id con ver_citas.", strict: true, input_schema: obj({ cita_id: { type: "integer" } }) },
+  { name: "no_vino_cita", description: "Marca que un cliente con cita no llegó (no vino). Busca antes el cita_id con ver_citas.", strict: true, input_schema: obj({ cita_id: { type: "integer" } }) },
   { name: "cancelar_cita", description: "Cancela una cita agendada. Devuelve un enlace de WhatsApp para avisarle al cliente.", strict: true, input_schema: obj({ cita_id: { type: "integer" } }) },
 ];
 
@@ -360,6 +362,25 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       const wa = waCita(e.nombre, e.telefono, e.fecha, e.hora, nomServ(cat, e.servicio_id), data?.token ?? null, "nueva");
       return { ok: true, cita_id: data?.id, texto: `Cita agendada: ${e.nombre} ${cuando(e.fecha)} a las ${h12(e.hora)}.`, enlace_whatsapp_para_confirmar_al_cliente: wa };
     }
+    case "llego_cita": {
+      const { data: c } = await sb.from("citas").select("id,cliente_nombre,barbero_id,estado,fecha").eq("id", e.cita_id).maybeSingle();
+      if (!c) return { error: "No encontré esa cita." };
+      if (c.estado === "llego") return { error: `${c.cliente_nombre} ya estaba marcado como que llegó.` };
+      if (p.rol !== "admin" && c.barbero_id != null && c.barbero_id !== p.barbero_id) return { error: "Esa cita es de otro barbero." };
+      const { data: v, error } = await sb.rpc("_pasar_a_fila", { p_id: c.id });
+      if (error) return { error: error.message };
+      return { ok: true, visita_id: v?.id, turno: v?.turno, texto: `${c.cliente_nombre} ya llegó: quedó en la fila con el turno #${v?.turno}.` };
+    }
+    case "no_vino_cita": {
+      const { data: c } = await sb.from("citas").select("id,cliente_nombre,barbero_id,estado,fecha,hora").eq("id", e.cita_id).maybeSingle();
+      if (!c) return { error: "No encontré esa cita." };
+      if (c.estado !== "agendada") return { error: `Esa cita ya está ${c.estado}.` };
+      if (c.fecha > hoy) return { error: "Esa cita todavía no llega a su día." };
+      if (p.rol !== "admin" && c.barbero_id != null && c.barbero_id !== p.barbero_id) return { error: "Esa cita es de otro barbero." };
+      const { error } = await sb.from("citas").update({ estado: "no_vino" }).eq("id", c.id).eq("estado", "agendada");
+      if (error) return { error: error.message };
+      return { ok: true, texto: `Marqué que ${c.cliente_nombre} no vino (${h12(c.hora)}).` };
+    }
     case "cancelar_cita": {
       const { data: c } = await sb.from("citas").select("id,fecha,hora,cliente_nombre,telefono,servicio_id,barbero_id,estado").eq("id", e.cita_id).maybeSingle();
       if (!c) return { error: "No encontré esa cita." };
@@ -388,6 +409,7 @@ ${cat.barberos.filter((b) => b.activo).map((b) => `${b.id} · ${b.nombre}`).join
 Cómo trabajas:
 - Contesta corto y en español mexicano, como un compañero buena onda. Es un chat de celular: nada de tablas ni markdown (no uses **, # ni guiones largos); usa emojis con medida y saltos de línea.
 - Usa las herramientas para ver datos reales; nunca inventes turnos, citas ni números.
+- "Ya llegó el de las 5" o "ya llegó Memo" (cliente con cita) = llego_cita: busca la cita de hoy con ver_citas. "Ya pasó Juan" = pasar a la silla si ya está en la fila; si no está en la fila pero tiene cita hoy, primero llego_cita y luego pasar_a_silla.
 - Para cobrar, pasar a la silla o quitar de la fila necesitas el visita_id: si te dicen un nombre o número de turno, revisa ver_fila primero. Si hay dos clientes que coinciden, pregunta cuál.
 - Si no dicen servicio, asume el corte más común (el primero de la lista). Si no dicen método de pago al cobrar, pregunta.
 - Antes de agendar o cancelar una cita, si falta un dato (nombre, teléfono, servicio, día u hora) pregúntalo. Al agendar o cancelar, pasa el enlace de WhatsApp que te regresa la herramienta para que le avise al cliente.
@@ -518,6 +540,7 @@ async function alMensaje(m: any) {
           "Y me puedes escribir cosas como:",
           "• ¿Cómo va la fila?",
           "• Mete a Juan a la fila para corte",
+          "• Ya llegó el de las 5",
           "• Cobra al turno 5 con tarjeta",
           "• ¿Qué horas tengo libres mañana?",
           "• Agenda a Pedro el viernes a las 5, su cel es 2231234567",
