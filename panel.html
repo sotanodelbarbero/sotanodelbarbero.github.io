@@ -880,6 +880,13 @@
           <button type="button" class="ghost small" id="avisoPushLuego">Ahora no</button>
         </div>
       </div>
+      <div id="avisoTelegram" class="card aviso-push hidden">
+        <div class="publicar-txt"><h2>🤖 Tu asistente en Telegram</h2><p class="muted small" style="margin:4px 0 0">Te pregunta si ya terminaste y cómo pagó, te avisa de citas y le puedes escribir «¿cómo va la fila?», «cobra al 5 con tarjeta» o «agenda a Pedro mañana a las 5».</p></div>
+        <div class="publicar-botones">
+          <button type="button" class="primary" id="tgConectar">Conectar Telegram</button>
+          <button type="button" class="ghost small" id="tgLuego">Ahora no</button>
+        </div>
+      </div>
       <div id="avisoPublicar" class="card publicar hidden">
         <div class="publicar-txt"><h2>Publica tu horario de hoy</h2><p class="muted small" style="margin:4px 0 0">Tu imagen ya está lista. Un toque y eliges «Mi estado».</p></div>
         <button type="button" class="wa-btn" id="btnPublicarHoyInicio"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4 5.2 5.2 0 0 0 3.2.6 2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>Publicar en Estado</button>
@@ -1530,6 +1537,7 @@
       if (esAdmin()) { pintarAvisoPublicar(); setTimeout(prepararHoy, 1500); }
       suscribir();
       prepararPush();
+      prepararTelegram();
     }
   }
 
@@ -1648,13 +1656,59 @@
   function abrirAvisos() {
     if (!(push.sus && Notification.permission === "granted")) return activarPush();
     abrirSimple("Avisos en este celular", `<p style="margin:4px 0 12px">Están <b>activados</b>. Te llega un aviso cuando te agendan, cancelan o mueven una cita tuya o para «cualquier barbero», aunque el panel esté cerrado.</p>
-      <div class="fila"><button type="button" id="avProbar">Mandar prueba</button><button type="button" class="danger" id="avApagar">Desactivar</button></div>`, () => null);
+      <div class="fila"><button type="button" id="avProbar">Mandar prueba</button><button type="button" class="danger" id="avApagar">Desactivar</button></div>
+      ${tgEstado.listo ? `<p style="margin:16px 0 8px">🤖 <b>Asistente en Telegram:</b> ${tgEstado.conectado ? "conectado" : "sin conectar"}.</p><button type="button" class="ghost" id="avTelegram">${tgEstado.conectado ? "Opciones de Telegram" : "Conectar Telegram"}</button>` : ""}`, () => null);
+    if ($("avTelegram")) $("avTelegram").onclick = () => { $("dlgSimple").close(); setTimeout(abrirTelegram, 50); };
     $("avProbar").onclick = () => probarPush();
     $("avApagar").onclick = async () => { await apagarPush(); $("dlgSimple").close(); };
   }
   $("avisosBtn").onclick = $("avisosMovil").onclick = abrirAvisos;
   $("avisoPushActivar").onclick = activarPush;
   $("avisoPushLuego").onclick = () => { try { localStorage.setItem("avisos-luego", hoyISO()); } catch {} $("avisoPush").classList.add("hidden"); };
+
+  // ---------- Asistente de Telegram (función «asistente», 22_telegram.sql) ----------
+  const tgEstado = { instalado: false, listo: false, conectado: false };
+  async function llamarAsistente(cuerpo) {
+    const falta = "Falta instalar la función «asistente» en Supabase (ver LEEME).";
+    let r;
+    try { r = await db.functions.invoke("asistente", { body: cuerpo }); } catch { return { error: falta }; }
+    if (!r.error) return { data: r.data };
+    let msg = "";
+    try { const j = await r.error.context.json(); msg = j.error || j.message || ""; } catch {}
+    if (r.error.context?.status === 404 || r.error.name === "FunctionsFetchError" || r.error.name === "FunctionsRelayError") return { error: falta };
+    return { error: msg || r.error.message || "No se pudo completar." };
+  }
+  async function prepararTelegram() {
+    const { data } = await llamarAsistente({ accion: "estado" });
+    tgEstado.instalado = !!data; tgEstado.listo = !!data?.listo; tgEstado.conectado = !!data?.conectado;
+    pintarTelegram();
+  }
+  function pintarTelegram() {
+    const luego = leerLocal("telegram-luego") === hoyISO();
+    $("avisoTelegram").classList.toggle("hidden", !tgEstado.listo || tgEstado.conectado || luego);
+  }
+  async function conectarTelegram() {
+    const ventana = window.open("", "_blank");   // se abre antes de esperar para que el celular no la bloquee
+    const { data, error } = await llamarAsistente({ accion: "vincular" });
+    if (error || !data?.url) { try { ventana?.close(); } catch {} return toast(error || "No se pudo conectar Telegram.", { tipo: "error" }); }
+    if (ventana) ventana.location.href = data.url; else location.href = data.url;
+    toast("En Telegram toca «Iniciar» y quedas conectado");
+    [15000, 40000, 90000].forEach((ms) => setTimeout(prepararTelegram, ms));
+  }
+  function abrirTelegram() {
+    if (!tgEstado.conectado) return conectarTelegram();
+    abrirSimple("Asistente en Telegram", `<p style="margin:4px 0 12px">Estás <b>conectado</b>. Ahí te llegan las citas nuevas y canceladas, el «¿ya terminaste?» cuando alguien lleva rato en la silla, y el resumen del día. Escríbele lo que necesites como a un compañero.</p>
+      <div class="fila"><button type="button" id="tgProbar">Mandar prueba</button><button type="button" class="ghost" id="tgOtraVez">Conectar otro celular</button><button type="button" class="danger" id="tgQuitar">Desconectar</button></div>`, () => null);
+    $("tgProbar").onclick = async () => { const { error } = await llamarAsistente({ accion: "probar" }); toast(error || "Listo: revisa Telegram", error ? { tipo: "error" } : {}); };
+    $("tgOtraVez").onclick = () => { $("dlgSimple").close(); conectarTelegram(); };
+    $("tgQuitar").onclick = async () => {
+      const { error } = await llamarAsistente({ accion: "desconectar" });
+      if (error) return toast(error, { tipo: "error" });
+      tgEstado.conectado = false; $("dlgSimple").close(); toast("Telegram desconectado"); pintarTelegram();
+    };
+  }
+  $("tgConectar").onclick = conectarTelegram;
+  $("tgLuego").onclick = () => { guardarLocal("telegram-luego", hoyISO()); pintarTelegram(); };
 
   // ---------- Respaldo: un Excel con todas las tablas (solo admin) ----------
   const TABLAS_RESPALDO = [
