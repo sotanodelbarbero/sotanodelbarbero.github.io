@@ -1223,6 +1223,7 @@
         <div class="publicar-botones">
           <button type="button" class="wa-btn" id="btnPublicarHoy"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4 5.2 5.2 0 0 0 3.2.6 2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>Publicar hoy en mi Estado</button>
           <button type="button" class="ghost" id="btnPublicarHorario">Otro día o estilo</button>
+          <button type="button" class="ghost" id="btnAnunciarCierre">🔒 Ya cerramos</button>
         </div>
       </div>
     </section>
@@ -2871,7 +2872,10 @@
       efectivo_contado: $("cajaContado").value === "" ? null : Number($("cajaContado").value),
       notas: $("cajaNotas").value.trim() || null,
       cerrado_en: new Date().toISOString(), // la base de datos pone la hora real y quién cerró
-    }, "Caja cerrada");
+    }, "Caja cerrada").then(() => {
+      // Cerró la caja de hoy: el anuncio de «Ya cerramos» queda listo para su Estado
+      if (cajaCorte?.cerrado_en && cajaFecha === hoyISO() && leerLocal("cierre-anunciado-" + cajaFecha) !== "1") setTimeout(anunciarCierre, 400);
+    });
   };
 
   $("formGasto").addEventListener("submit", async (e) => {
@@ -5524,7 +5528,8 @@
     const t = tituloDia(info.fecha), cuando = t.cual === "HOY" ? "Hoy" : t.cual === "MAÑANA" ? "Mañana" : "El";
     if (!info.abierto) {
       const prox = proximaApertura(info.fecha);
-      return [`💈 *${cfg.nombre}*`, "", `🔒 ${cuando} ${t.largo} *cerramos*${info.motivo ? ` (${info.motivo})` : ""}.`,
+      return [`💈 *${cfg.nombre}*`, "", info.yaCerramos ? `🔒 Por hoy *ya cerramos*. ¡Gracias por venir! 🙌` : `🔒 ${cuando} ${t.largo} *cerramos*${info.motivo ? ` (${info.motivo})` : ""}.`,
+        info.yaCerramos && pubOp.mensaje.trim() ? `📣 ${pubOp.mensaje.trim()}` : "",
         prox ? `Te esperamos el ${tituloDia(prox.fecha).largo} desde las ${h12(prox.abre)}.` : "",
         prox && libres.length && pubOp.libres ? `⏰ Horarios libres ese día: ${libres.map(h12).join(" · ")}` : "",
         "", `📅 Aparta tu cita 👉 ${URL_CITAS}`].filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0)).join("\n");
@@ -5822,7 +5827,7 @@
       if (op.libres) dibujaLibres(y, n ? "HORARIOS LIBRES PARA CITA" : "CITAS LLENAS · VEN POR TU TURNO", libres);
     } else {
       const dY = compacto ? 520 : 700, cY = compacto ? 700 : 900;
-      const cual = may(t.cual === "HOY" ? "HOY" : t.cual === "MAÑANA" ? "MAÑANA" : t.dia), cerr = op.titulo.trim() ? (LT.mayus ? op.titulo.trim().toUpperCase() : op.titulo.trim()) : may("CERRADO");
+      const cual = may(t.cual === "HOY" ? "HOY" : t.cual === "MAÑANA" ? "MAÑANA" : t.dia), cerr = op.titulo.trim() ? (LT.mayus ? op.titulo.trim().toUpperCase() : op.titulo.trim()) : may(info.yaCerramos ? "YA CERRAMOS" : "CERRADO");
       texto(cual, W / 2, dY, ajusta(cual, LT.peso, compacto ? 110 : 140, ANCHO, LT.fam), E.titulo);
       texto(cerr, W / 2, cY, ajusta(cerr, LT.peso, compacto ? 190 : 230, ANCHO, LT.fam), E.malo, "center", E.brillo ? E.malo : null);
       y = cY + 90;
@@ -5901,7 +5906,7 @@
     el.innerHTML = p ? `<button type="button" data-pmensaje="${esc(txt)}" style="border-color:var(--oro);color:var(--oro-2);font-weight:600">🔥 ${esc(txt)}</button>` : "";
   }
   async function publicarHorario(fechaInicial) {
-    $("dcTitulo").textContent = "Publicar horario";
+    $("dcTitulo").textContent = fechaInicial === "cierre" ? "Anunciar que cerramos" : "Publicar horario";
     $("dcCuerpo").innerHTML = `<p class="muted" style="text-align:center;margin:20px 0">Preparando…</p>`;
     $("dcAcciones").innerHTML = "";
     if (!$("dlgCita").open) $("dlgCita").showModal();
@@ -5913,7 +5918,8 @@
     const etiqueta = (f, i) => i === 0 ? "Hoy" : i === 1 ? "Mañana" : `${CORTO_DIA[partesFecha(f).dow]} ${partesFecha(f).d}`;
     $("dcCuerpo").innerHTML = `
       <div class="pub-dias" role="group" aria-label="Día">${dias.map((f, i) => `<button type="button" data-pdia="${f}" aria-pressed="${f === pubDia}">${etiqueta(f, i)}</button>`).join("")}
-        <button type="button" data-pdia="semana" aria-pressed="false">Semana</button></div>
+        <button type="button" data-pdia="semana" aria-pressed="${pubDia === "semana"}">Semana</button>
+        <button type="button" data-pdia="cierre" aria-pressed="${pubDia === "cierre"}">🔒 Ya cerramos</button></div>
       <div class="pub-estilos" role="group" aria-label="Estilo">${Object.entries(ESTILOS).map(([k, e]) => `<button type="button" data-pestilo="${k}" aria-pressed="${k === pubEstilo}"><span class="mu" style="background:${e.muestra}"></span>${e.nombre}</button>`).join("")}</div>
       <details class="pub-perso" id="pubPerso" ${leerLocal("pub-perso-abierto") === "1" ? "open" : ""}><summary>Personalizar la imagen</summary>
         <label for="pubTitulo">Título</label>
@@ -6009,6 +6015,10 @@
       if (pubDia === "semana") {
         const filas = filasSemana(pubDatos.semana), especiales = await especialesProximos();
         texto = textoHorario(filas, especiales); blob = await imagenHorario(filas, especiales, true, pubEstilo);
+      } else if (pubDia === "cierre") {
+        const hoy = hoyISO(), info = { ...infoDia(hoy), abierto: false, yaCerramos: true, motivo: null }, prox = proximaApertura(hoy);
+        const libres = prox ? await libresDelDia(prox.fecha) : [];
+        texto = textoDia(info, libres); blob = await imagenDia(info, libres, pubEstilo);
       } else {
         const info = infoDia(pubDia), prox = info.abierto ? null : proximaApertura(pubDia);
         const libres = info.abierto ? await libresDelDia(pubDia) : prox ? await libresDelDia(prox.fecha) : [];
@@ -6017,7 +6027,7 @@
     } catch { if (n === pubPedido) $("pubCargando").textContent = "No se pudo armar la imagen. Intenta otra vez."; return; }
     if (n !== pubPedido) return;   // ya eligió otra cosa
     if (horarioListo?.url) URL.revokeObjectURL(horarioListo.url);
-    const nombre = pubDia === "semana" ? "horario-semana.png" : `horario-${pubDia}.png`;
+    const nombre = pubDia === "semana" ? "horario-semana.png" : pubDia === "cierre" ? `cerrado-${hoyISO()}.png` : `horario-${pubDia}.png`;
     horarioListo = { texto, archivo: new File([blob], nombre, { type: "image/png" }), url: URL.createObjectURL(blob), nombre };
     $("pubImg").src = horarioListo.url; $("pubTexto").textContent = texto;
     $("pubCargando").classList.add("hidden");
@@ -6031,20 +6041,48 @@
         : `<a class="boton ancho wa-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(horarioListo.texto)}">Mandar texto por WhatsApp</a>`}
       <a class="boton" href="${horarioListo.url}" download="${horarioListo.nombre}" style="color:var(--text);border-color:var(--line)">Descargar imagen</a>
       <button id="phCopiar">Copiar texto</button>
-      <p class="aviso-form ancho" style="text-align:center">${puedeCompartir ? "Elige WhatsApp y luego «Mi estado», un grupo o tu lista de difusión." : "En la computadora: descarga la imagen y súbela a tu Estado desde el celular."}</p>`;
+      <p class="aviso-form ancho" style="text-align:center">${puedeCompartir ? "Elige WhatsApp y luego «Mi estado», un grupo o tu lista de difusión." : "En la computadora: descarga la imagen y súbela a tu Estado desde el celular."}</p>
+      ${cierreTemprano() ? `<button class="ancho" id="phCerrarHoy">🔒 Cerrar también la página por hoy (desde ahora hasta las ${h12(cierreTemprano())})</button>
+      <p class="aviso-form ancho" style="text-align:center">Cierras antes de tu hora: así nadie toma turno ni agenda cita por la página lo que queda del día.</p>` : ""}`;
     $("dcAcciones").onclick = async (e) => {
       const id = e.target.closest("[id]")?.id;
       if (id === "phCompartir") {
         try { await navigator.share({ files: [horarioListo.archivo], text: horarioListo.texto });
           if (pubDia === hoyISO()) { try { localStorage.setItem("publicado-" + pubDia, "1"); } catch {} pintarAvisoPublicar(); }
+          if (pubDia === "cierre") guardarLocal("cierre-anunciado-" + hoyISO(), "1");
           toast("¡Listo! Publicado"); }
         catch (err) { if (err?.name !== "AbortError") { try { await navigator.share({ text: horarioListo.texto }); } catch {} } }
       }
+      if (id === "phCerrarHoy") return cerrarPaginaHoy();
       if (id === "phCopiar") { try { await navigator.clipboard.writeText(horarioListo.texto); toast("Texto copiado"); } catch { prompt("Copia el texto:", horarioListo.texto); } }
     };
   }
+  // ---------- Anuncio de cierre ----------
+  // Hora a la que hoy se cerraría normalmente, si todavía no llega (y no hay ya un bloqueo que cierre la página)
+  function cierreTemprano() {
+    if (pubDia !== "cierre" || !pubDatos) return null;
+    const hoy = hoyISO(), info = infoDia(hoy), ahora = ahoraMin();
+    if (!info.abierto || ahora >= aMin(info.cierra) - 10) return null;
+    const yaBloqueado = pubDatos.bloqueos.some((b) => !b.barbero_id && b.hora_ini && hoy >= b.fecha_ini && hoy <= b.fecha_fin && aMin(b.hora_ini) <= ahora + 5 && aMin(b.hora_fin) >= aMin(info.cierra));
+    return yaBloqueado ? null : info.cierra;
+  }
+  // Bloqueo de toda la barbería desde ahora hasta la hora de cierre: la página se ve cerrada
+  async function cerrarPaginaHoy() {
+    const hoy = hoyISO(), hf = cierreTemprano(); if (!hf) return;
+    const hi = deMin(Math.floor(ahoraMin() / 5) * 5);
+    const { data: afectadas } = await db.rpc("citas_en_bloqueo", { p_fecha_ini: hoy, p_fecha_fin: hoy, p_hora_ini: hi, p_hora_fin: hf, p_barbero: null });
+    const { error } = await db.from("bloqueos").insert({ fecha_ini: hoy, fecha_fin: hoy, hora_ini: hi, hora_fin: hf, barbero_id: null, motivo: "Ya cerramos por hoy" });
+    if (error) return toast("No se pudo cerrar la página: " + error.message, { tipo: "error" });
+    toast("Listo: la página se ve cerrada por hoy");
+    try { await cargarPubDatos(); } catch {}
+    if (visible("citas")) cargarCitas();
+    if (afectadas?.length) setTimeout(() => avisarAfectadas(afectadas), 250); else pintarBotonesPub();
+  }
+  const anunciarCierre = () => publicarHorario("cierre");
+
   $("btnPublicarHorario").onclick = () => publicarHorario();
   $("btnPublicarHoy").onclick = publicarHoyYa;
+  $("btnAnunciarCierre").onclick = anunciarCierre;
   $("btnPublicarHoyInicio").onclick = publicarHoyYa;
 
 
