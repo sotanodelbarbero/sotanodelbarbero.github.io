@@ -154,6 +154,38 @@ function paraBarbero(todos: Perfil[], barberoId: number | null) {
 const puedeVisita = (p: Perfil, v: { barbero_id: number | null }) =>
   p.rol === "admin" || v.barbero_id == null || v.barbero_id === p.barbero_id;
 
+const correoValido = (c: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c);
+// Contraseña al azar fácil de dictar (sin 0/O ni 1/l)
+function contrasena() {
+  const abc = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  return [...crypto.getRandomValues(new Uint8Array(10))].map((x) => abc[x % abc.length]).join("");
+}
+// La contraseña va directo por Telegram, sin pasar por la IA ni quedar en el historial
+async function mandarContrasena(chatId: number, nombre: string, email: string, password: string, nueva: boolean) {
+  await enviar(chatId, `🔑 ${nueva ? `Cuenta de ${nombre}` : "Contraseña nueva"}\nEntra en: ${PANEL}\nCorreo: ${email}\nContraseña: ${password}\n\nPásasela en persona o por WhatsApp. Que la cambie en el panel (botón del candado) la primera vez. Te sugiero borrar este mensaje después.`);
+}
+async function datosCaja(fecha: string) {
+  const [{ data: corte }, { data: vs }, { data: vp }, { data: gs }] = await Promise.all([
+    sb.from("cortes").select("fondo_inicial,efectivo_contado,notas,cerrado_en").eq("fecha", fecha).maybeSingle(),
+    sb.from("visitas").select("estado,monto,propina,metodo_pago,cobro_auto,cobro_revisado_en").eq("fecha", fecha),
+    sb.from("ventas_productos").select("cantidad,precio_unit,metodo_pago").eq("fecha", fecha),
+    sb.from("gastos").select("concepto,monto").eq("fecha", fecha),
+  ]);
+  const cob = (vs || []).filter((v) => v.estado === "cobrado");
+  const porMetodo = (m: string) => cob.filter((v) => v.metodo_pago === m).reduce((a, v) => a + Number(v.monto || 0) + Number(v.propina || 0), 0)
+    + (vp || []).filter((x) => x.metodo_pago === m).reduce((a, x) => a + x.cantidad * Number(x.precio_unit), 0);
+  const fondo = Number(corte?.fondo_inicial || 0), efectivo = porMetodo("efectivo"), gastos = (gs || []).reduce((a, g) => a + Number(g.monto), 0);
+  const esperado = Math.round((fondo + efectivo - gastos) * 100) / 100;
+  const contado = corte?.efectivo_contado == null ? null : Number(corte.efectivo_contado);
+  const dif = contado == null ? null : Math.round((contado - esperado) * 100) / 100;
+  return {
+    fecha, cerrada: !!corte?.cerrado_en, fondo_inicial: fondo, efectivo_cobrado: efectivo, tarjeta: porMetodo("tarjeta"), transferencia: porMetodo("transferencia"),
+    gastos, lista_gastos: gs || [], debe_haber_en_caja: esperado, efectivo_contado: contado,
+    diferencia: dif == null ? "sin contar" : dif === 0 ? "cuadra" : dif > 0 ? `sobran ${peso(dif)}` : `faltan ${peso(-dif)}`,
+    todavia_en_fila: (vs || []).filter((v) => v.estado === "espera" || v.estado === "atendiendo").length,
+    cobros_automaticos_por_revisar: cob.filter((v) => v.cobro_auto && !v.cobro_revisado_en).length, notas: corte?.notas || null,
+  };
+}
 const soloAdmin = (p: Perfil) => (p.rol !== "admin" ? { error: "Eso solo lo puede hacer el administrador." } : null);
 
 const CAMPOS_V = "id,fecha,turno,cliente_nombre,servicio_id,barbero_id,estado,creado_en,atendido_en,monto,propina,metodo_pago,cobro_auto,cobro_revisado_en";
@@ -374,6 +406,28 @@ const HERRAMIENTAS = [
   { name: "ver_equipo", description: "Barberos con su comisión, si están activos y su turno de la semana.", strict: true, input_schema: obj({}) },
   { name: "guardar_barbero", description: "SOLO ADMIN. Agrega un barbero (barbero_id null, con nombre) o cambia su nombre, comisión o si está activo. Lo que venga null no se cambia.", strict: true,
     input_schema: obj({ barbero_id: nulo("integer", "null = barbero nuevo"), nombre: nulo("string", ""), comision_pct: nulo("number", "Porcentaje 0 a 100"), activo: nulo("boolean", "false = ya no trabaja aquí") }) },
+  // Caja
+  { name: "ver_caja", description: "SOLO ADMIN. Corte de caja de un día: fondo, efectivo cobrado (cortes + propinas + productos), gastos, cuánto debe haber, lo contado, la diferencia y si ya está cerrada.", strict: true,
+    input_schema: obj({ fecha: FECHA }) },
+  { name: "fondo_caja", description: "SOLO ADMIN. Guarda el fondo inicial (cambio con el que abre la caja) de un día.", strict: true,
+    input_schema: obj({ fecha: FECHA, fondo: { type: "number" } }) },
+  { name: "cerrar_caja", description: "SOLO ADMIN. Cierra la caja de un día con el efectivo contado. Pide confirmación antes.", strict: true,
+    input_schema: obj({ fecha: FECHA, efectivo_contado: nulo("number", "Lo que contaron en la caja; null si no lo contaron"), notas: nulo("string", "") }) },
+  { name: "reabrir_caja", description: "SOLO ADMIN. Reabre la caja de un día ya cerrado.", strict: true, input_schema: obj({ fecha: FECHA }) },
+  // Cuentas del panel
+  { name: "ver_cuentas", description: "SOLO ADMIN. Cuentas del panel: correo, rol, a qué barbero está ligada y si tiene Telegram conectado (con user_id).", strict: true, input_schema: obj({}) },
+  { name: "crear_cuenta", description: "SOLO ADMIN. Crea la cuenta del panel para alguien del equipo. La contraseña la genera el sistema y se la manda a quien escribe en un mensaje aparte (nunca la pidas ni la escribas tú). Pide confirmación antes.", strict: true,
+    input_schema: obj({
+      nombre: { type: "string" }, email: { type: "string" }, rol: { type: "string", enum: ["barbero", "admin"] },
+      barbero_id: nulo("integer", "Barbero que ya existe y aún no tiene cuenta; null = crear barbero nuevo (si corta)"),
+      corta: { type: "boolean", description: "false = admin que no corta pelo" }, comision_pct: nulo("number", "Para barbero nuevo; null = 50"),
+    }) },
+  { name: "nueva_contrasena", description: "SOLO ADMIN. Le pone una contraseña nueva a una cuenta (la genera el sistema y se manda en un mensaje aparte).", strict: true,
+    input_schema: obj({ user_id: { type: "string" } }) },
+  { name: "cambiar_correo", description: "SOLO ADMIN. Cambia el correo con el que entra una cuenta.", strict: true,
+    input_schema: obj({ user_id: { type: "string" }, email: { type: "string" } }) },
+  { name: "cambiar_acceso", description: "SOLO ADMIN. Cambia el rol de una cuenta (barbero o admin) o le quita el acceso al panel (rol = sin_acceso). Pide confirmación antes.", strict: true,
+    input_schema: obj({ user_id: { type: "string" }, rol: { type: "string", enum: ["barbero", "admin", "sin_acceso"] } }) },
   { name: "cancelar_cita", description: "Cancela una cita agendada. Devuelve un enlace de WhatsApp para avisarle al cliente.", strict: true, input_schema: obj({ cita_id: { type: "integer" } }) },
 ];
 
@@ -682,6 +736,110 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       if (!data?.length) return { error: "No encontré ese barbero." };
       return { ok: true, texto: `Listo, ${data[0].nombre} actualizado.`, ahora: data[0] };
     }
+    case "ver_caja": {
+      const no = soloAdmin(p); if (no) return no;
+      if (!esFecha(e.fecha)) return { error: "Fecha inválida" };
+      return await datosCaja(e.fecha);
+    }
+    case "fondo_caja": {
+      const no = soloAdmin(p); if (no) return no;
+      if (!esFecha(e.fecha) || !(Number(e.fondo) >= 0)) return { error: "Datos inválidos" };
+      const { data: ya } = await sb.from("cortes").select("cerrado_en").eq("fecha", e.fecha).maybeSingle();
+      if (ya?.cerrado_en) return { error: "Esa caja ya está cerrada; reábrela primero." };
+      const { error } = await sb.from("cortes").upsert({ fecha: e.fecha, fondo_inicial: Number(e.fondo) }, { onConflict: "fecha" });
+      if (error) return { error: error.message };
+      return { ok: true, texto: `Fondo de ${cuando(e.fecha)}: ${peso(e.fondo)}.` };
+    }
+    case "cerrar_caja": {
+      const no = soloAdmin(p); if (no) return no;
+      if (!esFecha(e.fecha)) return { error: "Fecha inválida" };
+      const antes = await datosCaja(e.fecha);
+      if (antes.cerrada) return { error: "Esa caja ya estaba cerrada." };
+      const cambios: Record<string, unknown> = { fecha: e.fecha, cerrado_en: new Date().toISOString() };
+      if (e.efectivo_contado != null) cambios.efectivo_contado = Number(e.efectivo_contado);
+      if (e.notas) cambios.notas = String(e.notas).slice(0, 500);
+      const { error } = await sb.from("cortes").upsert(cambios, { onConflict: "fecha" });
+      if (error) return { error: error.message };
+      await sb.from("cortes").update({ cerrado_por: p.user_id }).eq("fecha", e.fecha);
+      const d = await datosCaja(e.fecha);
+      return { ok: true, ...d, texto: `Caja de ${cuando(e.fecha)} cerrada.`,
+               nota: "Recuérdale que en el panel puede publicar el anuncio de «Ya cerramos» en su Estado de WhatsApp." };
+    }
+    case "reabrir_caja": {
+      const no = soloAdmin(p); if (no) return no;
+      const { data, error } = await sb.from("cortes").update({ cerrado_en: null, cerrado_por: null }).eq("fecha", e.fecha).select("fecha");
+      if (error) return { error: error.message };
+      if (!data?.length) return { error: "Esa caja no estaba cerrada." };
+      return { ok: true, texto: `Caja de ${cuando(e.fecha)} reabierta.` };
+    }
+    case "ver_cuentas": {
+      const no = soloAdmin(p); if (no) return no;
+      const [{ data: pf }, { data: vin }] = await Promise.all([
+        sb.from("perfiles").select("user_id,email,rol,barbero_id").order("creado_en"),
+        sb.from("telegram_vinculos").select("user_id"),
+      ]);
+      const conTg = new Set((vin || []).map((v) => v.user_id));
+      return { cuentas: (pf || []).map((x) => ({
+        user_id: x.user_id, correo: x.email, rol: x.rol || "sin acceso (pendiente de aprobar)",
+        barbero: nomBarb(cat, x.barbero_id), telegram: conTg.has(x.user_id), es_quien_escribe: x.user_id === p.user_id,
+      })) };
+    }
+    case "crear_cuenta": {
+      const no = soloAdmin(p); if (no) return no;
+      const nombre = String(e.nombre || "").trim(), email = String(e.email || "").trim().toLowerCase();
+      if (nombre.length < 2 || nombre.length > 80) return { error: "Dime el nombre (2 a 80 letras)." };
+      if (!correoValido(email)) return { error: "Ese correo no es válido." };
+      const rol = e.rol === "admin" ? "admin" : "barbero";
+      let barberoId: number | null = e.barbero_id ?? null, barberoNuevo = false;
+      if (barberoId) {
+        const { data: ya } = await sb.from("perfiles").select("user_id").eq("barbero_id", barberoId).maybeSingle();
+        if (ya) return { error: "Ese barbero ya tiene cuenta." };
+      } else if (e.corta !== false) {
+        const com = e.comision_pct != null ? Math.min(100, Math.max(0, Number(e.comision_pct))) : 50;
+        const { data: nb, error: e1 } = await sb.from("barberos").insert({ nombre, comision_pct: com }).select("id").single();
+        if (e1) return { error: "No se pudo crear el barbero: " + e1.message };
+        barberoId = nb.id; barberoNuevo = true;
+      }
+      const password = contrasena();
+      const { data: creado, error: e2 } = await sb.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { nombre } });
+      if (e2) {
+        if (barberoNuevo) await sb.from("barberos").delete().eq("id", barberoId);
+        return { error: /already|registered|exists/i.test(e2.message) ? "Ese correo ya tiene una cuenta." : e2.message };
+      }
+      const { error: e3 } = await sb.from("perfiles").upsert({ user_id: creado.user.id, email, rol, barbero_id: barberoId }, { onConflict: "user_id" });
+      if (e3) return { error: "La cuenta se creó pero no se pudo aprobar: " + e3.message };
+      await mandarContrasena(p.chat_id, nombre, email, password, true);
+      return { ok: true, texto: `Cuenta creada para ${nombre} (${email}) como ${rol}. Ya te mandé su contraseña en un mensaje aparte.` };
+    }
+    case "nueva_contrasena": {
+      const no = soloAdmin(p); if (no) return no;
+      const { data: pf } = await sb.from("perfiles").select("email").eq("user_id", e.user_id).maybeSingle();
+      if (!pf) return { error: "No encontré esa cuenta." };
+      const password = contrasena();
+      const { error } = await sb.auth.admin.updateUserById(e.user_id, { password });
+      if (error) return { error: error.message };
+      await mandarContrasena(p.chat_id, "", pf.email, password, false);
+      return { ok: true, texto: `Contraseña nueva para ${pf.email}: te la mandé en un mensaje aparte.` };
+    }
+    case "cambiar_correo": {
+      const no = soloAdmin(p); if (no) return no;
+      const email = String(e.email || "").trim().toLowerCase();
+      if (!correoValido(email)) return { error: "Ese correo no es válido." };
+      const { error } = await sb.auth.admin.updateUserById(e.user_id, { email, email_confirm: true });
+      if (error) return { error: /already|registered|exists/i.test(error.message) ? "Ese correo ya lo usa otra cuenta." : error.message };
+      await sb.from("perfiles").update({ email }).eq("user_id", e.user_id);
+      return { ok: true, texto: `Ahora entra con ${email}.` };
+    }
+    case "cambiar_acceso": {
+      const no = soloAdmin(p); if (no) return no;
+      if (e.user_id === p.user_id && e.rol !== "admin") return { error: "No te puedes quitar a ti mismo el acceso de admin." };
+      const rol = e.rol === "sin_acceso" ? null : e.rol;
+      const { data, error } = await sb.from("perfiles").update({ rol }).eq("user_id", e.user_id).select("email");
+      if (error) return { error: error.message };
+      if (!data?.length) return { error: "No encontré esa cuenta." };
+      if (!rol) await sb.from("telegram_vinculos").delete().eq("user_id", e.user_id);
+      return { ok: true, texto: rol ? `${data[0].email} ahora es ${rol}.` : `${data[0].email} ya no puede entrar al panel (ni usar este bot).` };
+    }
     case "cancelar_cita": {
       const { data: c } = await sb.from("citas").select("id,fecha,hora,cliente_nombre,telefono,servicio_id,barbero_id,estado").eq("id", e.cita_id).maybeSingle();
       if (!c) return { error: "No encontré esa cita." };
@@ -718,6 +876,8 @@ Cómo trabajas:
 - Puedes administrar casi todo: fila, cobros, citas, clientes, inventario y venta de productos, servicios y precios, gastos, reportes, horario, días especiales, bloqueos de agenda y el equipo. Las herramientas marcadas SOLO ADMIN no las uses si quien te escribe es barbero: dile amablemente que eso lo hace el administrador.
 - Para cambios de configuración (precios, horarios, comisiones, borrar gastos, desactivar algo) repite en una línea lo que vas a cambiar y hazlo; si la orden es ambigua, pregunta primero.
 - Para productos busca primero el producto_id con ver_inventario; para gastos, bloqueos o citas a cambiar, busca su id con la herramienta de ver correspondiente.
+- Corte de caja: para cerrar, primero muestra con ver_caja cuánto debe haber, pregunta cuánto contaron (si no lo dijeron) y avisa si queda gente en la fila o cobros automáticos por revisar; luego cierra con su confirmación.
+- Cuentas: crear cuentas, cambiar el rol o quitar el acceso solo después de que confirme. Nunca pidas ni escribas contraseñas: el sistema las genera y las manda aparte.
 - Para periodos: "esta semana" = del lunes a hoy, "el mes" = del día 1 a hoy, salvo que digan otra cosa.
 - Si algo falla, explica en una línea qué pasó y qué hacer.`;
 }
@@ -857,6 +1017,8 @@ async function alMensaje(m: any) {
           "• Cierra el 25 de diciembre",
           "• Bloquéame mañana de 2 a 4",
           "• ¿Cuánto ganamos este mes?",
+          "• Haz el corte de caja, contamos 2,350",
+          "• Crea la cuenta de Luis, luis@gmail.com",
           "",
           "Atajos: /fila  /hoy  /olvidar",
         ].join("\n"));
