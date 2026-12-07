@@ -1870,6 +1870,17 @@
     telsConCita = new Set((rcc.data || []).map((x) => tel10(x.telefono)));
     pintarRegreso(rc.error);
   }
+  // «Gracias por venir» + enlace de reseña de Google (config.js → resenas)
+  function waResena(v) {
+    const n = tel10(v.telefono); if (!n) return "";
+    const ya = leerLocal("resena-" + v.id) === "1";
+    const msg = `¡Gracias por venir a ${cfg.nombre}, ${v.cliente_nombre.split(" ")[0]}! 💈 Si te gustó tu corte, ¿nos regalas una reseña en Google? Nos ayuda muchísimo y te toma 30 segundos 🙏\n\n⭐ ${cfg.resenas}`;
+    return `<a class="boton ghost" data-resena="${v.id}" href="https://wa.me/52${n}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" title="Pedir reseña por WhatsApp">${ya ? "Reseña ✓" : "⭐ Reseña"}</a>`;
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-resena]"); if (!a) return;
+    guardarLocal("resena-" + a.dataset.resena, "1"); setTimeout(() => { a.textContent = "Reseña ✓"; }, 300);
+  });
   function waRegreso(c) {
     const n = tel10(c.telefono); if (!n) return "";
     const dias = diasEntre(c.ultima_visita, hoyISO()), sem = Math.round(dias / 7);
@@ -2236,6 +2247,7 @@
         espera: `<button data-a="atender" data-id="${v.id}">Atender</button><button class="primary" data-a="cobrar" data-id="${v.id}">Cobrar</button><button class="ghost danger" data-a="cancelar" data-id="${v.id}" title="Cancelar turno" aria-label="Cancelar turno">✕</button>`,
         atendiendo: `<button class="primary" data-a="cobrar" data-id="${v.id}">Cobrar</button><button class="ghost danger" data-a="cancelar" data-id="${v.id}" title="Cancelar turno" aria-label="Cancelar turno">✕</button>`,
         cobrado: (porRevisar(v) ? `<button data-a="auto-ok" data-id="${v.id}" title="El cobro automático está bien">Bien ✓</button><button class="primary" data-a="cobrar" data-id="${v.id}">Corregir</button>` : "")
+          + (cfg.resenas && v.telefono ? waResena(v) : "")
           + (esAdmin() ? `${porRevisar(v) ? "" : `<button class="ghost" data-a="cobrar" data-id="${v.id}">Editar</button>`}<button class="ghost danger" data-a="borrar" data-id="${v.id}">Borrar</button>` : ""),
         cancelado: `<button class="ghost" data-a="reabrir" data-id="${v.id}">Reabrir</button>`,
       }[v.estado];

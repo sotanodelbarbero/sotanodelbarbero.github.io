@@ -434,6 +434,7 @@
           <ul>
             <li><a href="panel.html">Entrar al panel</a></li>
             <li id="footIg" class="hidden"><a target="_blank" rel="noopener">Instagram</a></li>
+            <li id="footResena" class="hidden"><a target="_blank" rel="noopener">⭐ Déjanos tu reseña</a></li>
             <li id="footWhats" class="hidden"><a target="_blank" rel="noopener">WhatsApp</a></li>
           </ul>
         </div>
@@ -491,6 +492,14 @@
 
     // ---------- Redes y Visítanos (solo lo que esté en config.js) ----------
     if (cfg.instagram) { $("footIg").firstElementChild.href = cfg.instagram; mostrar($("footIg")); }
+    if (cfg.resenas) { $("footResena").firstElementChild.href = cfg.resenas; mostrar($("footResena")); }
+    // Datos del negocio para Google: dirección y mapa (de config.js)
+    try {
+      const ld = JSON.parse($("datosNegocio").textContent);
+      if (cfg.direccion) ld.address = { "@type": "PostalAddress", streetAddress: cfg.direccion, addressCountry: "MX" };
+      if (cfg.mapa) ld.hasMap = cfg.mapa;
+      $("datosNegocio").textContent = JSON.stringify(ld);
+    } catch {}
     // Número de 10 dígitos de México → se le agrega el 52 para WhatsApp
     const numWa = ((d) => d.length === 10 ? "52" + d : d)(String(cfg.whatsapp || "").replace(/\D/g, ""));
     const wa = numWa ? "https://wa.me/" + numWa : "";
@@ -641,6 +650,12 @@
       const nombres = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
       const corto = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
       const txt = (d) => { const h = data.find((x) => x.dia === d); return h?.abierto ? `${h.abre.slice(0, 5)} – ${h.cierra.slice(0, 5)}` : "Cerrado"; };
+      // El horario también va en los datos del negocio para Google
+      try {
+        const ld = JSON.parse($("datosNegocio").textContent), DIAS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        ld.openingHoursSpecification = data.filter((h) => h.abierto).map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: DIAS_EN[h.dia], opens: h.abre.slice(0, 5), closes: h.cierra.slice(0, 5) }));
+        $("datosNegocio").textContent = JSON.stringify(ld);
+      } catch {}
       // Junta días seguidos con el mismo horario: "Lun a Sáb 10:00 – 20:00"
       const filas = [];
       for (const d of [1, 2, 3, 4, 5, 6, 0]) {

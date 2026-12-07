@@ -331,6 +331,8 @@
           <div class="check-ok" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
           <h2>¡Gracias por tu visita, ${esc(d.nombre)}!</h2>
           <p class="muted" style="margin:10px 0 0">Te esperamos pronto en ${esc(cfg.nombre)}.</p>
+          ${cfg.resenas ? `<a class="boton" style="margin-top:16px;background:var(--oro);color:#1a1206;font-weight:600" href="${esc(cfg.resenas)}" target="_blank" rel="noopener">⭐ ¿Te gustó tu corte? Déjanos tu reseña en Google</a>
+          <p class="muted small" style="margin:6px 0 0">Nos ayuda muchísimo y te toma 30 segundos 🙏</p>` : ""}
           ${cfg.instagram ? `<a class="boton ig" style="margin-top:16px;background:var(--surface-2);color:var(--text)" href="${esc(cfg.instagram)}" target="_blank" rel="noopener">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
             Síguenos en Instagram</a>` : ""}`;
