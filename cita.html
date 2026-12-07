@@ -207,6 +207,7 @@
         <label for="telefono">Teléfono (10 dígitos)</label>
         <div class="msg" id="msgTel"></div>
       </div>
+      <div id="amigoBox"></div>
       <p class="nota-paso" style="margin-top:4px">Lo usamos solo para avisarte si hay algún cambio con tu cita. Lee el <a href="privacidad.html" style="color:inherit;text-decoration:underline">aviso de privacidad</a>.</p>
       <div id="error" class="error" role="alert"></div>
 
@@ -229,6 +230,7 @@
   <script src="config.js"></script>
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="novedades.js" defer></script>
   <script>
     const cfg = window.BARBERIA;
     const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
@@ -517,6 +519,7 @@
       }
       guardar("cliente", { nombre, telefono: normTel(telefono) });
       guardar("cita", { token: data.token, fecha: data.fecha, hora: data.hora });
+      window.Novedades?.aplicar(data.token, telefono);
       recordarCita({ token: data.token, fecha: data.fecha, hora: data.hora });
       recienAgendada = true;
       try { navigator.vibrate?.([20, 60, 20]); } catch {}
@@ -666,7 +669,9 @@
       box.innerHTML = `<div class="sellos-cli${data.toca ? " toca" : ""}">
         <div class="sc-t">${data.toca ? `🎁 ¡Te toca ${esc(data.premio.toLowerCase())}!` : "Tu tarjeta de lealtad"}</div>
         <div class="sc-p">${puntos}</div>
-        <div class="sc-s">${data.toca ? "Díselo a tu barbero al cobrar." : `Llevas ${n} de ${data.cada}. Al juntarlos: ${esc(data.premio.toLowerCase())}.`}</div></div>`;
+        <div class="sc-s">${data.toca ? "Díselo a tu barbero al cobrar." : `Llevas ${n} de ${data.cada}. Al juntarlos: ${esc(data.premio.toLowerCase())}.`}${data.bonos ? ` (${data.bonos} por recomendar 🤝)` : ""}</div>
+        ${window.Novedades ? window.Novedades.botonRecomendar() : ""}</div>`;
+      window.Novedades?.revisar(token);
     }
 
     // ---------- Confirmar asistencia ----------

@@ -1203,6 +1203,13 @@ Deno.serve(async (req) => {
       if (b.tipo === "cita") return responder(await avisarCita(Number(b.cita), b.evento, b.actor ?? null));
       if (b.tipo === "buenos_dias") return responder(await buenosDias());
       if (b.tipo === "resumen") return responder(await resumenNoche());
+      if (b.tipo === "amigo") {
+        const { data: r } = await sb.from("recomendaciones").select("nombre_nuevo,nombre_recomienda").eq("id", Number(b.id)).maybeSingle();
+        if (!r) return responder({ enviados: 0 });
+        const admins = (await conectados()).filter((p) => p.rol === "admin");
+        for (const p of admins) await enviar(p.chat_id, `🤝 ${r.nombre_nuevo || "Un cliente nuevo"} vino recomendado por ${r.nombre_recomienda || "otro cliente"}: +1 sello para cada uno.`);
+        return responder({ enviados: admins.length });
+      }
       return responder({ error: "Tipo desconocido" }, 400);
     }
 

@@ -67,6 +67,7 @@
         <span class="opc">Opcional</span>
         <div class="msg" id="msgTel"></div>
       </div>
+      <div id="amigoBox"></div>
 
       <div class="paso-t" id="paso2"><span class="n">2</span><h2>Elige tu servicio</h2></div>
       <div id="servicios" class="servicios" role="group" aria-label="Servicio">
@@ -96,6 +97,7 @@
   <script src="config.js"></script>
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="novedades.js" defer></script>
   <script>
     const cfg = window.BARBERIA;
     const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
@@ -246,6 +248,7 @@
 
       guardar("cliente", { nombre, telefono });
       guardar("turno", { token: data.token, fecha: hoyISO() });
+      window.Novedades?.aplicar(data.token, telefono);
       ultimoEstado = null;
       seguirTurno();
     });
@@ -262,7 +265,9 @@
       box.innerHTML = `<div class="sellos-cli${data.toca ? " toca" : ""}">
         <div class="sc-t">${data.toca ? `🎁 ¡Te toca ${esc(data.premio.toLowerCase())}!` : "Tu tarjeta de lealtad"}</div>
         <div class="sc-p">${puntos}</div>
-        <div class="sc-s">${data.toca ? "Díselo a tu barbero al cobrar." : `Llevas ${n} de ${data.cada}. Al juntarlos: ${esc(data.premio.toLowerCase())}.`}</div></div>`;
+        <div class="sc-s">${data.toca ? "Díselo a tu barbero al cobrar." : `Llevas ${n} de ${data.cada}. Al juntarlos: ${esc(data.premio.toLowerCase())}.`}${data.bonos ? ` (${data.bonos} por recomendar 🤝)` : ""}</div>
+        ${window.Novedades ? window.Novedades.botonRecomendar() : ""}</div>`;
+      window.Novedades?.revisar(token);
     }
 
     // ---------- Seguimiento del turno ----------

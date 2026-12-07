@@ -2254,7 +2254,7 @@
       return `<div class="visita ${v.estado}">
         <div class="t">${v.turno}</div>
         <div>
-          <div><b>${esc(v.cliente_nombre)}</b> <span class="badge ${v.estado}">${v.estado}</span>${v.cobro_auto ? ` <span class="badge ${v.cobro_revisado_en ? "cobrado" : "atendiendo"}" title="Lo cobró el sistema al pasar el tiempo del servicio">${v.cobro_revisado_en ? "automático ✓" : "automático · revisar"}</span>` : ""}${v.hora_cita && v.estado === "espera" ? ` <span class="badge atendiendo">cita ${String(v.hora_cita).slice(0, 5)}</span>` : ""}</div>
+          <div><b>${esc(v.cliente_nombre)}</b> <span class="badge ${v.estado}">${v.estado}</span>${v.cobro_auto ? ` <span class="badge ${v.cobro_revisado_en ? "cobrado" : "atendiendo"}" title="Lo cobró el sistema al pasar el tiempo del servicio">${v.cobro_revisado_en ? "automático ✓" : "automático · revisar"}</span>` : ""}${v.hora_cita && v.estado === "espera" ? ` <span class="badge atendiendo">cita ${String(v.hora_cita).slice(0, 5)}</span>` : ""}${v.recomendado_por ? ` <span class="badge" title="Vino recomendado por otro cliente: en su primer corte los dos ganan un sello">🤝 recomendado</span>` : ""}</div>
           <div class="muted small">${det} · ${esperaTxt(v)}${v.telefono ? " · " + esc(v.telefono) : ""}</div>
         </div>
         <div class="acciones">${acc}</div>
