@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /pruebas/
+Disallow: /supabase/
+
+Sitemap: https://sotanodelbarbero.github.io/sitemap.xml
