@@ -9,7 +9,7 @@
   try {
     const r = await fetch(cfg.supabaseUrl + "/rest/v1/rpc/promos_publicas", {
       method: "POST", body: "{}",
-      headers: { apikey: cfg.supabaseKey, Authorization: "Bearer " + cfg.supabaseKey, "Content-Type": "application/json" },
+      headers: { apikey: cfg.supabaseKey, Authorization: "Bearer " + cfg.supabaseKey, "Content-Type": "application/json", ...(window.SUC?.slug ? { "x-sucursal": window.SUC.slug } : {}) },
     });
     if (!r.ok) return;
     lista = await r.json();

@@ -38,13 +38,15 @@ Para publicar cambios: guarda los archivos y ejecuta en esta carpeta
 | `supabase/22_telegram.sql` | Asistente de Telegram: tablas para conectar el chat de cada quien, avisos de citas, el «¿ya terminaste?» con botones cada 2 min, el «buenos días» de las 9:00 y el resumen de las 21:30. |
 | `supabase/functions/asistente/index.ts` | El bot de Telegram con IA (ver **Asistente de Telegram** abajo). |
 | `supabase/23_recomendados.sql` | Trae a un amigo: el cliente comparte su enlace (o el amigo escribe su teléfono al registrarse) y cuando al amigo le cobran su primer corte, los dos ganan +1 sello. La página del cliente avisa de sus novedades (sello ganado, le falta poco, ya le toca) con un aviso pequeño que sale una sola vez. Archivo `novedades.js`. |
+| `supabase/24_sucursales.sql` | Varias sucursales en el mismo panel (ver **Sucursales** abajo). Siempre es el **último**: si vuelves a ejecutar cualquiera de los anteriores, ejecuta este otra vez. |
+| `sucursales.js` | En las páginas de los clientes: elegir sucursal y ver sus datos. |
 | `sw.js`, `manifest.webmanifest`, `icono-*.png` | Permiten recibir avisos y agregar el panel a la pantalla de inicio del celular. |
 | `supabase/10_equipo.sql` | Guarda la comisión de cada cobro (cambiar el % no altera lo ya cobrado) y la hora en que empezó cada corte. |
 | `pruebas/` | Pruebas de los casos de uso de la base de datos (`cd pruebas && npm install && npm test`). No tocan tu Supabase. |
 | `config.js` | URL y clave del proyecto de Supabase, y la dirección, horario y WhatsApp que se ven en la página principal. |
 
 ## Cómo ponerlo en marcha
-1. Crea un proyecto en Supabase y en el **SQL Editor** ejecuta `supabase/schema.sql`. Después ejecuta `supabase/03_roles.sql`, cambiando antes `CORREO-DE-ALEJANDRO` por su correo. Ese archivo crea los roles: admin (Alejandro), barbero y cliente (QR, sin cuenta). Al final ejecuta `supabase/04_admin.sql`, que agrega comisiones, gastos, cierre de caja y el resumen de clientes, después `supabase/05_cliente.sql`, que permite al cliente seguir su turno en vivo, después `supabase/06_productos.sql`, que agrega la venta e inventario de productos (pomadas, ceras, etc.), después `supabase/07_citas.sql`, que activa las citas con día y hora, después `supabase/08_panel.sql`, que agrega los bloqueos de agenda y las citas desde el panel, después `supabase/09_calendario.sql`, que activa el calendario de apertura, después `supabase/10_equipo.sql`, que congela la comisión de cada cobro, después `supabase/11_llegada.sql`, para que el cliente con cita avise que llegó, después `supabase/12_turnos.sql`, que agrega el turno de cada barbero, después `supabase/13_turno_dia.sql`, para elegir quién trabaja en un día específico, después `supabase/14_tiempo_real.sql`, para que todo se actualice en tiempo real, después `supabase/15_notificaciones.sql`, para los avisos al celular (ver **Avisos al celular**), después `supabase/16_recordatorios.sql`, para los recordatorios de cita, después `supabase/17_regreso_lealtad.sql`, para la tarjeta de lealtad y «Les toca corte», después `supabase/18_promos.sql`, para las promos en días flojos, después `supabase/19_fotos_cortes.sql`, para las fotos de cortes, después `supabase/20_retrasos.sql`, para los avisos de retraso, después `supabase/21_automatico.sql`, para el «¿Ya terminaste?» y el paso automático a la silla, después `supabase/22_telegram.sql`, para el asistente de Telegram (ver **Asistente de Telegram**), y al final `supabase/23_recomendados.sql`, para «trae a un amigo».
+1. Crea un proyecto en Supabase y en el **SQL Editor** ejecuta `supabase/schema.sql`. Después ejecuta `supabase/03_roles.sql`, cambiando antes `CORREO-DE-ALEJANDRO` por su correo. Ese archivo crea los roles: admin (Alejandro), barbero y cliente (QR, sin cuenta). Al final ejecuta `supabase/04_admin.sql`, que agrega comisiones, gastos, cierre de caja y el resumen de clientes, después `supabase/05_cliente.sql`, que permite al cliente seguir su turno en vivo, después `supabase/06_productos.sql`, que agrega la venta e inventario de productos (pomadas, ceras, etc.), después `supabase/07_citas.sql`, que activa las citas con día y hora, después `supabase/08_panel.sql`, que agrega los bloqueos de agenda y las citas desde el panel, después `supabase/09_calendario.sql`, que activa el calendario de apertura, después `supabase/10_equipo.sql`, que congela la comisión de cada cobro, después `supabase/11_llegada.sql`, para que el cliente con cita avise que llegó, después `supabase/12_turnos.sql`, que agrega el turno de cada barbero, después `supabase/13_turno_dia.sql`, para elegir quién trabaja en un día específico, después `supabase/14_tiempo_real.sql`, para que todo se actualice en tiempo real, después `supabase/15_notificaciones.sql`, para los avisos al celular (ver **Avisos al celular**), después `supabase/16_recordatorios.sql`, para los recordatorios de cita, después `supabase/17_regreso_lealtad.sql`, para la tarjeta de lealtad y «Les toca corte», después `supabase/18_promos.sql`, para las promos en días flojos, después `supabase/19_fotos_cortes.sql`, para las fotos de cortes, después `supabase/20_retrasos.sql`, para los avisos de retraso, después `supabase/21_automatico.sql`, para el «¿Ya terminaste?» y el paso automático a la silla, después `supabase/22_telegram.sql`, para el asistente de Telegram (ver **Asistente de Telegram**), después `supabase/23_recomendados.sql`, para «trae a un amigo», y al final `supabase/24_sucursales.sql`, para tener varias sucursales.
 2. En **Project Settings > API**, copia la URL y la clave *publishable/anon* y pégalas en `config.js`.
 3. En **Authentication > Users > Add user**, crea solo el usuario de Alejandro. Las cuentas de los barberos se crean desde el panel, en **Equipo** (ver abajo).
 4. Publica la carpeta en un hosting estático (Netlify, Vercel o GitHub Pages) para que el QR funcione desde cualquier celular.
@@ -87,13 +89,36 @@ Crear cuentas y cambiar contraseñas de otros necesita la función `equipo` (se 
 
 La función usa la llave de administrador que Supabase le da por dentro; esa llave nunca va en las páginas. Antes de hacer algo revisa que quien la llama haya iniciado sesión y sea administrador.
 
+## Sucursales
+Cada sucursal tiene **sus** precios, barberos, fila, citas, horario, productos, gastos, promos y caja. Se comparten **los clientes y sus sellos**: un corte en cualquiera suma a la misma tarjeta. Con una sola sucursal nada cambia a la vista.
+
+**Activarlo (una sola vez), en este orden:**
+1. Descarga un respaldo (**Ajustes → Respaldo**).
+2. En Supabase → **Edge Functions**, reemplaza el código de `avisos` y `asistente` por la versión nueva y dale **Deploy**. Revisa que «Verify JWT» siga apagado.
+3. Publica las páginas.
+4. En el **SQL Editor** ejecuta `supabase/24_sucursales.sql`, mejor con la barbería cerrada. Todo lo que ya existe queda en la sucursal «Principal». Las páginas y funciones nuevas sirven antes y después de este paso; las viejas no, por eso va al final.
+
+**Abrir una sucursal (Alejandro, en el panel):**
+1. **Ajustes → Sucursales → + Abrir sucursal**: nombre, dirección y WhatsApp. Puede copiar los servicios y productos de la que está viendo. Empieza **oculta**: los clientes no la ven.
+2. En **Equipo**, agrega a sus barberos. Una cuenta de barbero es de una sola sucursal.
+3. Revisa **Precios** y **Horario**.
+4. En **Ajustes → Sucursales** toca **Abrir a clientes**.
+5. Imprime **su** QR desde Ajustes. El QR que ya está pegado sigue siendo el de la principal.
+
+**En el día:**
+- Alejandro cambia de sucursal con el selector de arriba del menú. Un barbero solo ve la suya.
+- En **Reportes**, la tabla «Todas las sucursales» las compara y las suma.
+- «Principal» se puede renombrar en **Editar**. Una sucursal no se borra: se oculta, y así no se pierde su historial. La principal no se puede ocultar.
+- En Telegram, `/sucursal` elige con cuál trabaja el bot. Los botones de los avisos siempre actúan en la sucursal de ese cliente. El «buenos días» y el resumen llegan por sucursal.
+- El respaldo de Excel incluye todas.
+
 ## Avisos al celular (barberos)
 A cada barbero le llega una notificación, aunque tenga el panel cerrado o el celular bloqueado, cuando:
 - le agendan una cita (el cliente o alguien desde el panel),
 - se cancela una cita suya,
 - se la mueven de día u hora, o se la pasan a otro barbero (al otro le llega «Ya no es tuya»).
 
-Las citas para «cualquier barbero» le llegan a todo el equipo. Quien hace el cambio desde el panel no recibe aviso de su propio cambio. Al tocar el aviso se abre el panel en **Citas**.
+Las citas para «cualquier barbero» le llegan a todo el equipo de esa sucursal y a Alejandro. Quien hace el cambio desde el panel no recibe aviso de su propio cambio. Al tocar el aviso se abre el panel en **Citas**.
 
 **Instalar (una sola vez):**
 1. En Supabase → **SQL Editor** ejecuta `supabase/15_notificaciones.sql`.
@@ -109,7 +134,7 @@ Las citas para «cualquier barbero» le llegan a todo el equipo. Quien hace el c
 Por privacidad, la base de datos solo le pasa a la función el número de cita (sin nombre ni teléfono); la función lee los datos y los manda cifrados al celular.
 
 ## Asistente de Telegram
-Un bot de Telegram con IA para el equipo. Le pregunta al barbero cuando alguien lleva rato en la silla («¿ya terminaste? ¿cómo pagó?», con botones), avisa cuando el sistema cobró solo, avisa de citas nuevas, canceladas o movidas, manda a las 9:00 las citas del día y a las 21:30 el resumen. Y se le puede escribir: «¿cómo va la fila?», «mete a Juan a la fila para corte», «pasa al 4 a la silla», «cobra al 5 con tarjeta», «¿qué horas hay libres el viernes?», «agenda a Pedro mañana a las 5, su cel es …», «cancela la cita de Luis», «¿cuánto vendimos hoy?». También administra: inventario («llegaron 10 ceras», «¿qué se está acabando?»), venta de productos («vendí 2 pomadas en efectivo»), servicios y precios («sube el corte a 180»), gastos («anota luz 450»), reportes («¿cuánto ganamos este mes?», con comisiones y utilidad), horario y días especiales («cierra el 25 de diciembre»), bloqueos («bloquéame mañana de 2 a 4»), mover citas, buscar clientes y el equipo (comisiones, altas y bajas). Y el corte de caja («haz el corte, contamos 2,350»: dice cuánto debe haber, si sobra o falta, y cierra) y las cuentas del panel («crea la cuenta de Luis, luis@gmail.com», «cámbiale la contraseña a Beto», «quítale el acceso a …»; las contraseñas las genera el sistema y llegan en un mensaje aparte, sin pasar por la IA). Lo marcado como de admin solo lo puede hacer Alejandro; un barbero solo toca lo suyo. En el «buenos días» Alejandro también recibe qué productos se están acabando. Atajos sin IA: `/fila`, `/hoy`, `/olvidar`.
+Un bot de Telegram con IA para el equipo. Le pregunta al barbero cuando alguien lleva rato en la silla («¿ya terminaste? ¿cómo pagó?», con botones), avisa cuando el sistema cobró solo, avisa de citas nuevas, canceladas o movidas, manda a las 9:00 las citas del día y a las 21:30 el resumen. Y se le puede escribir: «¿cómo va la fila?», «mete a Juan a la fila para corte», «pasa al 4 a la silla», «cobra al 5 con tarjeta», «¿qué horas hay libres el viernes?», «agenda a Pedro mañana a las 5, su cel es …», «cancela la cita de Luis», «¿cuánto vendimos hoy?». También administra: inventario («llegaron 10 ceras», «¿qué se está acabando?»), venta de productos («vendí 2 pomadas en efectivo»), servicios y precios («sube el corte a 180»), gastos («anota luz 450»), reportes («¿cuánto ganamos este mes?», con comisiones y utilidad), horario y días especiales («cierra el 25 de diciembre»), bloqueos («bloquéame mañana de 2 a 4»), mover citas, buscar clientes y el equipo (comisiones, altas y bajas). Y el corte de caja («haz el corte, contamos 2,350»: dice cuánto debe haber, si sobra o falta, y cierra) y las cuentas del panel («crea la cuenta de Luis, luis@gmail.com», «cámbiale la contraseña a Beto», «quítale el acceso a …»; las contraseñas las genera el sistema y llegan en un mensaje aparte, sin pasar por la IA). Lo marcado como de admin solo lo puede hacer Alejandro; un barbero solo toca lo suyo. En el «buenos días» Alejandro también recibe qué productos se están acabando. Atajos sin IA: `/fila`, `/hoy`, `/sucursal`, `/olvidar`.
 
 Instalación (una sola vez):
 1. En Telegram habla con **@BotFather** → `/newbot` → ponle nombre (ej. «Sótano Asistente») y un usuario que termine en `bot`. Te da un **token** (algo como `123456:ABC...`).

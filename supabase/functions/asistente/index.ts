@@ -48,14 +48,52 @@ const hayIA = () => !!GEMINI_KEY || !!Deno.env.get("ANTHROPIC_API_KEY");
 class ErrorGemini extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
 const sb = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const sbTodo = sb;   // sin separar por sucursal (dentro de las acciones, «sb» ya es solo el de su sucursal)
 let cliente: Anthropic | null = null;
 const ia = () => (cliente ??= new Anthropic());
 
 // ---------- Utilidades ----------
-type Perfil = { user_id: string; chat_id: number; nombre: string; rol: "admin" | "barbero"; barbero_id: number | null };
+type Perfil = { user_id: string; chat_id: number; nombre: string; rol: "admin" | "barbero"; barbero_id: number | null; sucursal_id: number | null };
 type Servicio = { id: number; nombre: string; precio: number; duracion_min: number | null; activo: boolean };
 type Barbero = { id: number; nombre: string; activo: boolean };
-type Catalogo = { servicios: Servicio[]; barberos: Barbero[] };
+type Sucursal = { id: number; nombre: string; slug: string; activa: boolean };
+// suc = sucursal de este catálogo (null = todas). sucursales = lista completa (vacía si no se ha corrido 24_sucursales.sql)
+type Catalogo = { servicios: Servicio[]; barberos: Barbero[]; suc: number | null; sucursales: Sucursal[] };
+
+// ---------- Sucursales (24_sucursales.sql) ----------
+const POR_SUCURSAL = new Set(["servicios", "barberos", "visitas", "citas", "bloqueos", "productos", "ventas_productos",
+  "gastos", "cortes", "horario", "horario_especial", "promos"]);
+// El bot entra con la llave de servicio, que se salta las reglas de seguridad: aquí se asegura que todo lo
+// que lea o escriba una acción sea de SU sucursal.
+function deSuc(suc: number | null): typeof sb {
+  if (suc == null) return sbTodo;
+  const con = (v: any) => (Array.isArray(v) ? v.map((x) => ({ ...x, sucursal_id: suc })) : { ...v, sucursal_id: suc });
+  return {
+    auth: sbTodo.auth,
+    rpc: (f: string, a?: any) => sbTodo.rpc(f, a),
+    from: (t: string) => {
+      const q: any = sbTodo.from(t);
+      if (!POR_SUCURSAL.has(t)) return q;
+      return {
+        select: (...a: any[]) => q.select(...a).eq("sucursal_id", suc),
+        update: (v: any, o?: any) => q.update(v, o).eq("sucursal_id", suc),
+        delete: (o?: any) => q.delete(o).eq("sucursal_id", suc),
+        insert: (v: any, o?: any) => q.insert(con(v), o),
+        upsert: (v: any, o?: any) => q.upsert(con(v), o?.onConflict ? { ...o, onConflict: "sucursal_id," + o.onConflict } : o),
+      };
+    },
+  } as unknown as typeof sb;
+}
+async function verSucursales(): Promise<Sucursal[]> {
+  const { data, error } = await sbTodo.from("sucursales").select("id,nombre,slug,activa").order("id");
+  // Si la tabla no existe todavía, hay una sola barbería. Cualquier otro error se avisa: no hay que adivinar la sucursal.
+  if (error && !["42P01", "PGRST205"].includes(error.code)) throw new Error("No pude leer las sucursales: " + error.message);
+  return (data || []) as Sucursal[];
+}
+const abiertas = (l: Sucursal[]) => l.filter((s) => s.activa);
+// « · Centro» cuando hay varias; nada cuando hay una sola
+const enSuc = (c: Catalogo, id: number | null | undefined = c.suc) =>
+  (abiertas(c.sucursales).length > 1 ? ` · ${c.sucursales.find((s) => s.id === id)?.nombre || ""}` : "");
 
 function ahoraMx() {
   const p = new Intl.DateTimeFormat("en-CA", {
@@ -118,34 +156,37 @@ async function secretoTelegram() {
 }
 
 // ---------- Datos ----------
-async function catalogo(): Promise<Catalogo> {
-  const [{ data: servicios }, { data: barberos }] = await Promise.all([
+async function catalogo(suc: number | null): Promise<Catalogo> {
+  const sb = deSuc(suc);
+  const [{ data: servicios }, { data: barberos }, sucursales] = await Promise.all([
     sb.from("servicios").select("id,nombre,precio,duracion_min,activo").order("orden").order("id"),
     sb.from("barberos").select("id,nombre,activo,comision_pct").order("id"),
+    verSucursales(),
   ]);
-  return { servicios: (servicios || []) as Servicio[], barberos: (barberos || []) as Barbero[] };
+  return { servicios: (servicios || []) as Servicio[], barberos: (barberos || []) as Barbero[], suc, sucursales };
 }
 const nomServ = (c: Catalogo, id: number | null) => c.servicios.find((s) => s.id === id)?.nombre || "servicio";
 const nomBarb = (c: Catalogo, id: number | null) => (id == null ? null : c.barberos.find((b) => b.id === id)?.nombre || null);
 
-async function quienEs(chatId: number): Promise<Perfil | null> {
-  const { data: v } = await sb.from("telegram_vinculos").select("user_id,nombre").eq("chat_id", chatId).maybeSingle();
-  if (!v) return null;
-  const { data: p } = await sb.from("perfiles").select("rol,barbero_id").eq("user_id", v.user_id).maybeSingle();
-  if (!p?.rol) return null;
-  return { user_id: v.user_id, chat_id: chatId, nombre: v.nombre || "", rol: p.rol, barbero_id: p.barbero_id };
-}
-// Todos los conectados, con su rol
-async function conectados(): Promise<Perfil[]> {
-  const { data: vin } = await sb.from("telegram_vinculos").select("chat_id,user_id,nombre");
+// Todos los conectados, con su rol y su sucursal: el barbero, la suya; el admin, la que eligió con /sucursal
+async function conectados(chatId?: number): Promise<Perfil[]> {
+  let q = sb.from("telegram_vinculos").select("*");
+  if (chatId != null) q = q.eq("chat_id", chatId);
+  const { data: vin } = await q;
   if (!vin?.length) return [];
-  const { data: perf } = await sb.from("perfiles").select("user_id,rol,barbero_id").in("user_id", vin.map((x) => x.user_id));
+  const [{ data: perf }, { data: barbs }, sucs] = await Promise.all([
+    sb.from("perfiles").select("user_id,rol,barbero_id").in("user_id", vin.map((x) => x.user_id)),
+    sb.from("barberos").select("*"), verSucursales(),
+  ]);
   const pm = new Map((perf || []).map((p) => [p.user_id, p]));
-  return vin.filter((x) => pm.get(x.user_id)?.rol).map((x) => ({
-    user_id: x.user_id, chat_id: x.chat_id, nombre: x.nombre || "",
-    rol: pm.get(x.user_id)!.rol, barbero_id: pm.get(x.user_id)!.barbero_id,
-  }));
+  const principal = sucs[0]?.id ?? null;
+  return vin.filter((x) => pm.get(x.user_id)?.rol).map((x) => {
+    const { rol, barbero_id } = pm.get(x.user_id)!;
+    const suya = rol === "admin" ? x.sucursal_id : barbs?.find((b) => b.id === barbero_id)?.sucursal_id;
+    return { user_id: x.user_id, chat_id: x.chat_id, nombre: x.nombre || "", rol, barbero_id, sucursal_id: principal == null ? null : suya ?? principal };
+  });
 }
+const quienEs = async (chatId: number): Promise<Perfil | null> => (await conectados(chatId))[0] || null;
 // A quién preguntarle por un cliente: al barbero que lo atiende; si no está conectado, a los admins
 function paraBarbero(todos: Perfil[], barberoId: number | null) {
   const suyos = todos.filter((p) => barberoId != null && p.barbero_id === barberoId);
@@ -164,7 +205,8 @@ function contrasena() {
 async function mandarContrasena(chatId: number, nombre: string, email: string, password: string, nueva: boolean) {
   await enviar(chatId, `🔑 ${nueva ? `Cuenta de ${nombre}` : "Contraseña nueva"}\nEntra en: ${PANEL}\nCorreo: ${email}\nContraseña: ${password}\n\nPásasela en persona o por WhatsApp. Que la cambie en el panel (botón del candado) la primera vez. Te sugiero borrar este mensaje después.`);
 }
-async function datosCaja(fecha: string) {
+async function datosCaja(fecha: string, suc: number | null) {
+  const sb = deSuc(suc);
   const [{ data: corte }, { data: vs }, { data: vp }, { data: gs }] = await Promise.all([
     sb.from("cortes").select("fondo_inicial,efectivo_contado,notas,cerrado_en").eq("fecha", fecha).maybeSingle(),
     sb.from("visitas").select("estado,monto,propina,metodo_pago,cobro_auto,cobro_revisado_en").eq("fecha", fecha),
@@ -189,14 +231,15 @@ async function datosCaja(fecha: string) {
 const soloAdmin = (p: Perfil) => (p.rol !== "admin" ? { error: "Eso solo lo puede hacer el administrador." } : null);
 
 const CAMPOS_V = "id,fecha,turno,cliente_nombre,servicio_id,barbero_id,estado,creado_en,atendido_en,monto,propina,metodo_pago,cobro_auto,cobro_revisado_en";
-async function visita(id: number) {
-  const { data } = await sb.from("visitas").select(CAMPOS_V).eq("id", id).maybeSingle();
+async function visita(id: number, suc: number | null) {
+  const { data } = await deSuc(suc).from("visitas").select(CAMPOS_V).eq("id", id).maybeSingle();
   return data;
 }
 
 // ---------- Acciones (las usan la IA y los botones) ----------
 async function cobrarVisita(p: Perfil, cat: Catalogo, id: number, metodo: string, monto: number | null, propina: number | null, barberoId: number | null) {
-  const v = await visita(id);
+  const sb = deSuc(p.sucursal_id);
+  const v = await visita(id, p.sucursal_id);
   if (!v) return { error: "No encontré ese turno." };
   if (v.fecha !== ahoraMx().fecha && p.rol !== "admin") return { error: "Solo se cobran turnos de hoy." };
   if (!puedeVisita(p, v)) return { error: "Ese cliente es de otro barbero; que lo cobre él o el admin." };
@@ -226,7 +269,8 @@ async function cobrarVisita(p: Perfil, cat: Catalogo, id: number, metodo: string
 }
 
 async function revisadoVisita(p: Perfil, id: number) {
-  const v = await visita(id);
+  const sb = deSuc(p.sucursal_id);
+  const v = await visita(id, p.sucursal_id);
   if (!v) return { error: "No encontré ese turno." };
   if (!puedeVisita(p, v)) return { error: "Ese cliente es de otro barbero." };
   if (v.estado !== "cobrado") return { error: "Ese turno no está cobrado." };
@@ -235,7 +279,8 @@ async function revisadoVisita(p: Perfil, id: number) {
 }
 
 async function cancelarVisita(p: Perfil, id: number) {
-  const v = await visita(id);
+  const sb = deSuc(p.sucursal_id);
+  const v = await visita(id, p.sucursal_id);
   if (!v) return { error: "No encontré ese turno." };
   if (!puedeVisita(p, v)) return { error: "Ese cliente es de otro barbero." };
   const autoSinRevisar = v.estado === "cobrado" && v.cobro_auto && !v.cobro_revisado_en;
@@ -250,7 +295,8 @@ async function cancelarVisita(p: Perfil, id: number) {
 }
 
 async function pasarASilla(p: Perfil, cat: Catalogo, id: number, barberoId: number | null) {
-  const v = await visita(id);
+  const sb = deSuc(p.sucursal_id);
+  const v = await visita(id, p.sucursal_id);
   if (!v) return { error: "No encontré ese turno." };
   if (v.fecha !== ahoraMx().fecha) return { error: "Ese turno no es de hoy." };
   if (v.estado !== "espera") return { error: `Ese cliente ya está ${v.estado === "atendiendo" ? "en la silla" : v.estado}.` };
@@ -266,6 +312,7 @@ async function pasarASilla(p: Perfil, cat: Catalogo, id: number, barberoId: numb
 }
 
 async function fila(cat: Catalogo) {
+  const sb = deSuc(cat.suc);
   const hoy = ahoraMx().fecha;
   const { data } = await sb.from("visitas").select(CAMPOS_V).eq("fecha", hoy).order("turno");
   const vs = data || [];
@@ -289,6 +336,7 @@ function textoFila(f: Awaited<ReturnType<typeof fila>>) {
 }
 
 async function citasDe(cat: Catalogo, fecha: string) {
+  const sb = deSuc(cat.suc);
   const { data } = await sb.from("citas").select("id,fecha,hora,cliente_nombre,telefono,servicio_id,barbero_id,estado").eq("fecha", fecha).order("hora");
   return (data || []).map((c) => ({
     cita_id: c.id, hora: hhmm(c.hora), cliente: c.cliente_nombre, servicio: nomServ(cat, c.servicio_id),
@@ -297,6 +345,7 @@ async function citasDe(cat: Catalogo, fecha: string) {
 }
 
 async function resumen(p: Perfil, cat: Catalogo, fecha: string) {
+  const sb = deSuc(cat.suc);
   let q = sb.from("visitas").select(CAMPOS_V).eq("fecha", fecha);
   if (p.rol !== "admin") q = q.eq("barbero_id", p.barbero_id ?? -1);
   const { data } = await q;
@@ -322,11 +371,14 @@ async function resumen(p: Perfil, cat: Catalogo, fecha: string) {
   };
 }
 
-function waCita(nombre: string, tel: string, fecha: string, hora: string, serv: string, token: string | null, tipo: "nueva" | "cancelada") {
+// Cómo se le dice al cliente: con varias sucursales, también cuál
+const lugar = (c: Catalogo) => NEGOCIO + (enSuc(c) ? ` (${enSuc(c).slice(3)})` : "");
+function waCita(cat: Catalogo, nombre: string, tel: string, fecha: string, hora: string, serv: string, token: string | null, tipo: "nueva" | "cancelada") {
   const n = tel10(tel); if (!n) return null;
+  const slug = enSuc(cat) ? cat.sucursales.find((x) => x.id === cat.suc)?.slug : "";
   const msg = tipo === "nueva"
-    ? `Hola ${primer(nombre)}, quedó tu cita en ${NEGOCIO} ${cuando(fecha)} a las ${h12(hora)} (${serv}).${token ? `\n\nConfirma o cancela aquí 👉 ${SITIO}/cita.html?c=${token}` : ""}\n\n¡Te esperamos!`
-    : `Hola ${primer(nombre)}, una disculpa: tuvimos que cancelar tu cita en ${NEGOCIO} ${cuando(fecha)} a las ${h12(hora)}. ¿Te acomodamos otro horario? Agenda aquí 👉 ${SITIO}/cita.html`;
+    ? `Hola ${primer(nombre)}, quedó tu cita en ${lugar(cat)} ${cuando(fecha)} a las ${h12(hora)} (${serv}).${token ? `\n\nConfirma o cancela aquí 👉 ${SITIO}/cita.html?c=${token}` : ""}\n\n¡Te esperamos!`
+    : `Hola ${primer(nombre)}, una disculpa: tuvimos que cancelar tu cita en ${lugar(cat)} ${cuando(fecha)} a las ${h12(hora)}. ¿Te acomodamos otro horario? Agenda aquí 👉 ${SITIO}/cita.html${slug ? "?s=" + slug : ""}`;
   return `https://wa.me/52${n}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -428,12 +480,39 @@ const HERRAMIENTAS = [
     input_schema: obj({ user_id: { type: "string" }, email: { type: "string" } }) },
   { name: "cambiar_acceso", description: "SOLO ADMIN. Cambia el rol de una cuenta (barbero o admin) o le quita el acceso al panel (rol = sin_acceso). Pide confirmación antes.", strict: true,
     input_schema: obj({ user_id: { type: "string" }, rol: { type: "string", enum: ["barbero", "admin", "sin_acceso"] } }) },
+  { name: "usar_sucursal", description: "SOLO ADMIN, cuando hay varias sucursales. Cambia la sucursal con la que trabajan las demás herramientas. fijar=false: solo para contestar este mensaje (p. ej. «¿cuánto vendió Centro?»). fijar=true: se queda en esa hasta nuevo aviso (p. ej. «cámbiate a Centro»).", strict: true,
+    input_schema: obj({ sucursal_id: { type: "integer" }, fijar: { type: "boolean" } }) },
   { name: "cancelar_cita", description: "Cancela una cita agendada. Devuelve un enlace de WhatsApp para avisarle al cliente.", strict: true, input_schema: obj({ cita_id: { type: "integer" } }) },
 ];
 
+// Deja elegida la sucursal del admin para los siguientes mensajes. Regresa el error, si hubo.
+async function fijarSucursal(p: Perfil, id: number) {
+  const { error } = await sbTodo.from("telegram_vinculos").update({ sucursal_id: id }).eq("chat_id", p.chat_id);
+  return error?.message || null;
+}
+
 async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: Catalogo): Promise<Record<string, unknown>> {
   const hoy = ahoraMx().fecha;
+  const sb = deSuc(p.sucursal_id);
+  // Un servicio o barbero de otra sucursal no se puede usar aquí
+  if (p.sucursal_id != null) {
+    for (const [campo, tabla] of [["servicio_id", "servicios"], ["barbero_id", "barberos"]] as const) {
+      if (e[campo] == null || cat[tabla].some((x) => x.id === e[campo])) continue;
+      const { data } = await sb.from(tabla).select("id").eq("id", e[campo]).maybeSingle();
+      if (!data) return { error: `Ese ${campo === "servicio_id" ? "servicio" : "barbero"} no es de esta sucursal.` };
+    }
+  }
   switch (nombre) {
+    case "usar_sucursal": {
+      const no = soloAdmin(p); if (no) return no;
+      const s = cat.sucursales.find((x) => x.id === e.sucursal_id);
+      if (!s) return { error: "No encontré esa sucursal." };
+      if (e.fijar) { const er = await fijarSucursal(p, s.id); if (er) return { error: er }; }
+      p.sucursal_id = s.id;
+      Object.assign(cat, await catalogo(s.id));
+      return { ok: true, texto: `${e.fijar ? "Ahora trabajas con" : "Para este mensaje uso"} la sucursal ${s.nombre}.`,
+               servicios: cat.servicios.filter((x) => x.activo), barberos: cat.barberos.filter((x) => x.activo).map((x) => ({ id: x.id, nombre: x.nombre })) };
+    }
     case "ver_fila": return await fila(cat);
     case "ver_citas": if (!esFecha(e.fecha)) return { error: "Fecha inválida" }; return { fecha: e.fecha, citas: await citasDe(cat, e.fecha) };
     case "resumen_dia": if (!esFecha(e.fecha)) return { error: "Fecha inválida" }; return await resumen(p, cat, e.fecha);
@@ -461,7 +540,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
         p_nombre: e.nombre, p_telefono: e.telefono, p_servicio_id: e.servicio_id, p_barbero_id: e.barbero_id ?? null, p_fecha: e.fecha, p_hora: e.hora,
       });
       if (error) return { error: error.message };
-      const wa = waCita(e.nombre, e.telefono, e.fecha, e.hora, nomServ(cat, e.servicio_id), data?.token ?? null, "nueva");
+      const wa = waCita(cat, e.nombre, e.telefono, e.fecha, e.hora, nomServ(cat, e.servicio_id), data?.token ?? null, "nueva");
       return { ok: true, cita_id: data?.id, texto: `Cita agendada: ${e.nombre} ${cuando(e.fecha)} a las ${h12(e.hora)}.`, enlace_whatsapp_para_confirmar_al_cliente: wa };
     }
     case "llego_cita": {
@@ -491,19 +570,21 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       if (p.rol !== "admin" && c.barbero_id != null && c.barbero_id !== p.barbero_id) return { error: "Esa cita es de otro barbero." };
       if (e.fecha < hoy) return { error: "Esa fecha ya pasó." };
       const bid = e.barbero_id === undefined || e.barbero_id === null ? c.barbero_id : e.barbero_id;
-      const { data: cabe, error: e1 } = await sb.rpc("_cita_cabe", { p_fecha: e.fecha, p_hora: e.hora, p_dur: c.duracion_min, p_barbero: bid, p_excluir: c.id });
+      const { data: cabe, error: e1 } = await sb.rpc("_cita_cabe", { p_fecha: e.fecha, p_hora: e.hora, p_dur: c.duracion_min, p_barbero: bid, p_excluir: c.id, ...(p.sucursal_id != null ? { p_suc: p.sucursal_id } : {}) });
       if (e1) return { error: e1.message };
       if (!cabe) return { error: "Ese horario no está disponible. Revisa horarios_libres." };
       const { error } = await sb.from("citas").update({ fecha: e.fecha, hora: e.hora, barbero_id: bid }).eq("id", c.id).eq("estado", "agendada");
       if (error) return { error: error.message };
       const n = tel10(c.telefono);
-      const wa = n ? `https://wa.me/52${n}?text=${encodeURIComponent(`Hola ${primer(c.cliente_nombre)}, tu cita en ${NEGOCIO} quedó ${cuando(e.fecha)} a las ${h12(e.hora)}.${c.token ? `\n\nConfírmala o cámbiala aquí 👉 ${SITIO}/cita.html?c=${c.token}` : ""}`)}` : null;
+      const wa = n ? `https://wa.me/52${n}?text=${encodeURIComponent(`Hola ${primer(c.cliente_nombre)}, tu cita en ${lugar(cat)} quedó ${cuando(e.fecha)} a las ${h12(e.hora)}.${c.token ? `\n\nConfírmala o cámbiala aquí 👉 ${SITIO}/cita.html?c=${c.token}` : ""}`)}` : null;
       return { ok: true, texto: `Moví la cita de ${c.cliente_nombre} a ${cuando(e.fecha)} ${h12(e.hora)}${bid ? " con " + nomBarb(cat, bid) : ""}.`, enlace_whatsapp_para_avisar_al_cliente: wa };
     }
     case "buscar_cliente": {
       const t = String(e.texto || "").trim(); if (t.length < 2) return { error: "Dame al menos 2 letras o el teléfono." };
       const dig = t.replace(/\D/g, "");
-      let q = sb.from("visitas").select("fecha,cliente_nombre,telefono,servicio_id,barbero_id,estado,monto,propina").eq("estado", "cobrado").order("fecha", { ascending: false }).limit(300);
+      // Los clientes son de todas las sucursales: el admin ve su historial completo
+      const catC = p.rol === "admin" ? await catalogo(null) : cat;
+      let q = (p.rol === "admin" ? sbTodo : sb).from("visitas").select("fecha,cliente_nombre,telefono,servicio_id,barbero_id,estado,monto,propina").eq("estado", "cobrado").order("fecha", { ascending: false }).limit(300);
       q = dig.length >= 7 ? q.ilike("telefono", `%${dig.slice(-10)}%`) : q.ilike("cliente_nombre", `%${t.replace(/[%_,()]/g, "")}%`);
       const { data: vs } = await q;
       let qc = sb.from("citas").select("id,fecha,hora,cliente_nombre,telefono,servicio_id,barbero_id").eq("estado", "agendada").gte("fecha", hoy).order("fecha").limit(10);
@@ -512,7 +593,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       const grupos: Record<string, { nombre: string; telefono: string | null; visitas: number; gastado: number; ultima: string; ultimo_servicio: string; barbero: string | null }> = {};
       for (const v of vs || []) {
         const k = tel10(v.telefono) || v.cliente_nombre.toLowerCase();
-        if (!grupos[k]) grupos[k] = { nombre: v.cliente_nombre, telefono: tel10(v.telefono) || null, visitas: 0, gastado: 0, ultima: v.fecha, ultimo_servicio: nomServ(cat, v.servicio_id), barbero: nomBarb(cat, v.barbero_id) };
+        if (!grupos[k]) grupos[k] = { nombre: v.cliente_nombre, telefono: tel10(v.telefono) || null, visitas: 0, gastado: 0, ultima: v.fecha, ultimo_servicio: nomServ(catC, v.servicio_id), barbero: nomBarb(catC, v.barbero_id) };
         grupos[k].visitas++; grupos[k].gastado += Number(v.monto || 0) + Number(v.propina || 0);
       }
       return {
@@ -532,7 +613,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       const cant = Number(e.cantidad); if (!(cant >= 1 && cant <= 999)) return { error: "Cantidad inválida." };
       let fechaV = hoy, bid = p.barbero_id;
       if (e.visita_id != null) {
-        const v = await visita(e.visita_id); if (!v) return { error: "No encontré ese turno." };
+        const v = await visita(e.visita_id, p.sucursal_id); if (!v) return { error: "No encontré ese turno." };
         fechaV = v.fecha; bid = v.barbero_id ?? bid;
       }
       const precio = e.precio_unit ?? pr.precio;
@@ -739,7 +820,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
     case "ver_caja": {
       const no = soloAdmin(p); if (no) return no;
       if (!esFecha(e.fecha)) return { error: "Fecha inválida" };
-      return await datosCaja(e.fecha);
+      return await datosCaja(e.fecha, p.sucursal_id);
     }
     case "fondo_caja": {
       const no = soloAdmin(p); if (no) return no;
@@ -753,7 +834,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
     case "cerrar_caja": {
       const no = soloAdmin(p); if (no) return no;
       if (!esFecha(e.fecha)) return { error: "Fecha inválida" };
-      const antes = await datosCaja(e.fecha);
+      const antes = await datosCaja(e.fecha, p.sucursal_id);
       if (antes.cerrada) return { error: "Esa caja ya estaba cerrada." };
       const cambios: Record<string, unknown> = { fecha: e.fecha, cerrado_en: new Date().toISOString() };
       if (e.efectivo_contado != null) cambios.efectivo_contado = Number(e.efectivo_contado);
@@ -761,7 +842,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       const { error } = await sb.from("cortes").upsert(cambios, { onConflict: "fecha" });
       if (error) return { error: error.message };
       await sb.from("cortes").update({ cerrado_por: p.user_id }).eq("fecha", e.fecha);
-      const d = await datosCaja(e.fecha);
+      const d = await datosCaja(e.fecha, p.sucursal_id);
       return { ok: true, ...d, texto: `Caja de ${cuando(e.fecha)} cerrada.`,
                nota: "Recuérdale que en el panel puede publicar el anuncio de «Ya cerramos» en su Estado de WhatsApp." };
     }
@@ -778,10 +859,11 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
         sb.from("perfiles").select("user_id,email,rol,barbero_id").order("creado_en"),
         sb.from("telegram_vinculos").select("user_id"),
       ]);
+      const catT = await catalogo(null);   // las cuentas son de todas las sucursales
       const conTg = new Set((vin || []).map((v) => v.user_id));
       return { cuentas: (pf || []).map((x) => ({
         user_id: x.user_id, correo: x.email, rol: x.rol || "sin acceso (pendiente de aprobar)",
-        barbero: nomBarb(cat, x.barbero_id), telegram: conTg.has(x.user_id), es_quien_escribe: x.user_id === p.user_id,
+        barbero: nomBarb(catT, x.barbero_id), telegram: conTg.has(x.user_id), es_quien_escribe: x.user_id === p.user_id,
       })) };
     }
     case "crear_cuenta": {
@@ -848,7 +930,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       const { error } = await sb.from("citas").update({ estado: "cancelada" }).eq("id", c.id).eq("estado", "agendada");
       if (error) return { error: error.message };
       return { ok: true, texto: `Cancelé la cita de ${c.cliente_nombre} (${cuando(c.fecha)} ${h12(c.hora)}).`,
-               enlace_whatsapp_para_avisar_al_cliente: waCita(c.cliente_nombre, c.telefono, c.fecha, c.hora, nomServ(cat, c.servicio_id), null, "cancelada") };
+               enlace_whatsapp_para_avisar_al_cliente: waCita(cat, c.cliente_nombre, c.telefono, c.fecha, c.hora, nomServ(cat, c.servicio_id), null, "cancelada") };
     }
   }
   return { error: "Herramienta desconocida" };
@@ -859,7 +941,12 @@ function instrucciones(p: Perfil, cat: Catalogo) {
   const yo = p.rol === "admin" ? `el administrador${p.barbero_id ? ` (también corta como ${nomBarb(cat, p.barbero_id)}, barbero_id ${p.barbero_id})` : ""}` : `el barbero ${nomBarb(cat, p.barbero_id)} (barbero_id ${p.barbero_id})`;
   return `Eres el asistente de ${NEGOCIO}, una barbería en México. Hablas por Telegram con ${p.nombre || "alguien del equipo"}, que es ${yo}.
 Hoy es ${fechaLarga(fecha)} (${fecha}) y son las ${h12(hora)} (hora del centro de México).
-
+${!enSuc(cat) ? "" : p.rol === "admin" ? `
+Hay varias sucursales (id · nombre): ${abiertas(cat.sucursales).map((s) => `${s.id} · ${s.nombre}`).join(", ")}.
+Estás trabajando con la sucursal ${enSuc(cat).slice(3)}: todo lo que ves y haces (fila, citas, caja, precios, barberos) es solo de ella. Si hablan de otra, usa primero usar_sucursal. Si piden algo de todas, consulta una por una con usar_sucursal. Al dar cifras o confirmar cambios, di de qué sucursal son.
+` : `
+Trabaja en la sucursal ${enSuc(cat).slice(3)}; solo ves y cambias lo de esa sucursal.
+`}
 Servicios (id · nombre · precio · minutos):
 ${cat.servicios.filter((s) => s.activo).map((s) => `${s.id} · ${s.nombre} · ${peso(s.precio)} · ${s.duracion_min ?? 30}`).join("\n")}
 Barberos (id · nombre):
@@ -883,7 +970,7 @@ Cómo trabajas:
 }
 
 async function conversar(p: Perfil, texto: string) {
-  const cat = await catalogo();
+  const cat = await catalogo(p.sucursal_id);
   const desde = new Date(Date.now() - 6 * 3600e3).toISOString();
   const { data: hist } = await sb.from("telegram_mensajes").select("rol,texto").eq("chat_id", p.chat_id).gte("creado_en", desde).order("id", { ascending: false }).limit(12);
   // Historial en orden, alternando usuario/asistente y empezando por el usuario
@@ -1020,7 +1107,7 @@ async function alMensaje(m: any) {
           "• Haz el corte de caja, contamos 2,350",
           "• Crea la cuenta de Luis, luis@gmail.com",
           "",
-          "Atajos: /fila  /hoy  /olvidar",
+          "Atajos: /fila  /hoy  /sucursal  /olvidar",
         ].join("\n"));
       }
       return void enviar(chatId, "Ese enlace ya venció o ya se usó. En el panel toca otra vez «Conectar Telegram».");
@@ -1033,8 +1120,21 @@ async function alMensaje(m: any) {
     await sb.from("telegram_mensajes").delete().eq("chat_id", chatId);
     return void enviar(chatId, "Listo, empezamos de cero 🧹");
   }
-  if (/^\/fila/.test(texto)) return void enviar(chatId, textoFila(await fila(await catalogo())));
-  if (/^\/hoy/.test(texto)) return void enviar(chatId, textoResumen(await resumen(p, await catalogo(), ahoraMx().fecha), true));
+  if (/^\/sucursal/.test(texto)) {
+    const cat = await catalogo(p.sucursal_id), varias = abiertas(cat.sucursales);
+    if (varias.length < 2) return void enviar(chatId, "Por ahora hay una sola sucursal. Las nuevas se abren en el panel: Ajustes → Sucursales.");
+    if (p.rol !== "admin") return void enviar(chatId, `Estás en la sucursal${enSuc(cat).replace(" ·", "")} 📍`);
+    return void enviar(chatId, `Estás viendo: ${enSuc(cat).slice(3)} 📍\n¿Con cuál quieres trabajar?`,
+      varias.map((s) => [{ text: (s.id === cat.suc ? "✅ " : "") + s.nombre, callback_data: `s:${s.id}` }]));
+  }
+  if (/^\/fila/.test(texto)) {
+    const cat = await catalogo(p.sucursal_id);
+    return void enviar(chatId, (enSuc(cat) ? `📍 ${enSuc(cat).slice(3)}\n` : "") + textoFila(await fila(cat)));
+  }
+  if (/^\/hoy/.test(texto)) {
+    const cat = await catalogo(p.sucursal_id);
+    return void enviar(chatId, textoResumen(await resumen(p, cat, ahoraMx().fecha), true, enSuc(cat)));
+  }
   if (/^\/start/.test(texto)) return void enviar(chatId, "Aquí estoy 👋 ¿En qué te ayudo?");
 
   if (!hayIA()) return void enviar(chatId, "Todavía no tengo la IA conectada, así que no entiendo mensajes libres. Usa /fila o /hoy, y los botones de los avisos 👍");
@@ -1067,11 +1167,21 @@ async function alBoton(q: any) {
   const id = Number(idTxt);
   const p = chatId ? await quienEs(chatId) : null;
   if (!p) return void tg("answerCallbackQuery", { callback_query_id: q.id, text: "Conéctate desde el panel primero." });
-  const cat = await catalogo();
+  // El admin recibe botones de todas las sucursales: se usa la del turno, no la que tenga elegida
+  if (p.rol === "admin" && p.sucursal_id != null && ["c", "ok", "n"].includes(accion)) {
+    const { data: v } = await sbTodo.from("visitas").select("sucursal_id").eq("id", id).maybeSingle();
+    if (v) p.sucursal_id = v.sucursal_id;
+  }
+  const cat = await catalogo(p.sucursal_id);
   let r: { ok?: boolean; error?: string; texto?: string };
   if (accion === "c") r = await cobrarVisita(p, cat, id, METODOS[m] || "efectivo", null, null, null);
   else if (accion === "ok") r = await revisadoVisita(p, id);
   else if (accion === "n") r = await cancelarVisita(p, id);
+  else if (accion === "s") {
+    const s = abiertas(cat.sucursales).find((x) => x.id === id);
+    const er = p.rol !== "admin" ? "Solo el administrador cambia de sucursal." : !s ? "Esa sucursal ya no está abierta." : await fijarSucursal(p, id);
+    r = er ? { error: er } : { ok: true, texto: `Ahora trabajas con ${s!.nombre}.` };
+  }
   else if (accion === "w") r = { ok: true, texto: "Va 👍 Cuando termines cóbralo en el panel o dime aquí «cobra a … con …». Si nadie lo cobra, el sistema lo cobra solo en efectivo y luego lo corriges." };
   else r = { error: "Botón desconocido." };
   await tg("answerCallbackQuery", { callback_query_id: q.id, text: r.error ? "⚠️ " + r.error.slice(0, 180) : "✅ Hecho" });
@@ -1087,8 +1197,8 @@ async function alBoton(q: any) {
 async function revisar() {
   const hoy = ahoraMx().fecha;
   const [cat, todos, { data }] = await Promise.all([
-    catalogo(), conectados(),
-    sb.from("visitas").select(CAMPOS_V).eq("fecha", hoy).is("tg_aviso_en", null).in("estado", ["atendiendo", "cobrado"]),
+    catalogo(null), conectados(),
+    sb.from("visitas").select("*").eq("fecha", hoy).is("tg_aviso_en", null).in("estado", ["atendiendo", "cobrado"]),
   ]);
   let enviados = 0;
   for (const v of data || []) {
@@ -1100,7 +1210,7 @@ async function revisar() {
     // Se marca antes de mandar para que dos vueltas seguidas no pregunten dos veces
     const { data: marcado } = await sb.from("visitas").update({ tg_aviso_en: new Date().toISOString() }).eq("id", v.id).is("tg_aviso_en", null).select("id");
     if (!marcado?.length) continue;
-    const quien = `${v.cliente_nombre} (#${v.turno} · ${nomServ(cat, v.servicio_id)})`;
+    const quien = `${v.cliente_nombre} (#${v.turno} · ${nomServ(cat, v.servicio_id)}${enSuc(cat, v.sucursal_id)})`;
     const [texto, botones] = tarde
       ? [`✂️ ¿Ya terminaste con ${quien}? Lleva ${enSilla} min en la silla. ¿Cómo pagó? (${peso(s?.precio)})`,
          [[{ text: "💵 Efectivo", callback_data: `c:${v.id}:e` }, { text: "💳 Tarjeta", callback_data: `c:${v.id}:t` }, { text: "🏦 Transferencia", callback_data: `c:${v.id}:x` }],
@@ -1115,39 +1225,51 @@ async function revisar() {
 
 async function avisarCita(citaId: number, evento: string, actor: string | null) {
   const [{ data: c }, cat, todos] = await Promise.all([
-    sb.from("citas").select("id,fecha,hora,cliente_nombre,servicio_id,barbero_id,estado").eq("id", citaId).maybeSingle(),
-    catalogo(), conectados(),
+    sb.from("citas").select("*").eq("id", citaId).maybeSingle(),
+    catalogo(null), conectados(),
   ]);
   if (!c) return { enviados: 0 };
-  const destino = todos.filter((p) => p.user_id !== actor && (p.rol === "admin" || c.barbero_id == null || p.barbero_id === c.barbero_id));
+  const destino = todos.filter((p) => p.user_id !== actor && (p.rol === "admin" || (c.barbero_id == null ? p.sucursal_id === (c.sucursal_id ?? null) : p.barbero_id === c.barbero_id)));
   const b = nomBarb(cat, c.barbero_id);
-  const det = `${c.cliente_nombre} · ${nomServ(cat, c.servicio_id)} · ${cuando(c.fecha)} ${h12(c.hora)}${b ? " con " + b : ""}`;
+  const det = `${c.cliente_nombre} · ${nomServ(cat, c.servicio_id)} · ${cuando(c.fecha)} ${h12(c.hora)}${b ? " con " + b : ""}${enSuc(cat, c.sucursal_id)}`;
   const texto = evento === "nueva" ? `📅 Nueva cita: ${det}` : evento === "cancelada" ? `❌ Se canceló la cita: ${det}` : `🔁 Cita movida, ahora: ${det}`;
   for (const p of destino) await enviar(p.chat_id, texto);
   return { enviados: destino.length };
 }
 
-async function buenosDias() {
-  const hoy = ahoraMx().fecha, [cat, todos] = await Promise.all([catalogo(), conectados()]);
-  const citas = (await citasDe(cat, hoy)).filter((c) => c.estado === "agendada");
-  const { data: prods } = await sb.from("productos").select("nombre,existencias,minimo").eq("activo", true);
-  const bajos = (prods || []).filter((x) => x.existencias <= x.minimo).map((x) => `${x.nombre} (quedan ${x.existencias})`);
+// Cada sucursal abierta con la gente a la que le toca su aviso: sus barberos y los administradores
+async function porSucursal(hacer: (cat: Catalogo, gente: Perfil[]) => Promise<number>) {
+  const [sucs, todos] = await Promise.all([verSucursales(), conectados()]);
   let enviados = 0;
-  for (const p of todos) {
-    const mias = citas.filter((c) => p.rol === "admin" || c.barbero_id == null || c.barbero_id === p.barbero_id);
-    const avisoInv = p.rol === "admin" && bajos.length ? `\n\n📦 Se están acabando: ${bajos.join(", ")}.` : "";
-    if (!mias.length && !avisoInv) continue;
-    await enviar(p.chat_id, (mias.length
-      ? [`☀️ Buenos días${p.nombre ? ", " + primer(p.nombre) : ""}. Hoy hay ${mias.length} ${mias.length === 1 ? "cita" : "citas"}:`,
-         ...mias.map((c) => `• ${h12(c.hora)} ${c.cliente} · ${c.servicio}${p.rol === "admin" ? " · " + c.barbero : ""}`)].join("\n")
-      : `☀️ Buenos días${p.nombre ? ", " + primer(p.nombre) : ""}. Hoy todavía no hay citas.`) + avisoInv);
-    enviados++;
+  for (const id of sucs.length ? abiertas(sucs).map((s) => s.id) : [null]) {
+    // Si una sucursal falla, las demás reciben su aviso igual
+    try { enviados += await hacer(await catalogo(id), todos.filter((p) => p.rol === "admin" || p.sucursal_id === id)); }
+    catch (e) { console.error("Sucursal", id, e); }
   }
   return { enviados };
 }
 
-function textoResumen(r: Awaited<ReturnType<typeof resumen>>, hoyMismo = false) {
-  const lineas = [`📊 ${hoyMismo ? "Así va el día" : "Resumen del día"}${r.solo_mis_cortes ? " (tus cortes)" : ""}:`,
+const buenosDias = () => porSucursal(async (cat, gente) => {
+  const hoy = ahoraMx().fecha, sb = deSuc(cat.suc), aqui = enSuc(cat);
+  const citas = (await citasDe(cat, hoy)).filter((c) => c.estado === "agendada");
+  const { data: prods } = await sb.from("productos").select("nombre,existencias,minimo").eq("activo", true);
+  const bajos = (prods || []).filter((x) => x.existencias <= x.minimo).map((x) => `${x.nombre} (quedan ${x.existencias})`);
+  let enviados = 0;
+  for (const p of gente) {
+    const mias = citas.filter((c) => p.rol === "admin" || c.barbero_id == null || c.barbero_id === p.barbero_id);
+    const avisoInv = p.rol === "admin" && bajos.length ? `\n\n📦 Se están acabando: ${bajos.join(", ")}.` : "";
+    if (!mias.length && !avisoInv) continue;
+    await enviar(p.chat_id, (mias.length
+      ? [`☀️ Buenos días${p.nombre ? ", " + primer(p.nombre) : ""}${aqui}. Hoy hay ${mias.length} ${mias.length === 1 ? "cita" : "citas"}:`,
+         ...mias.map((c) => `• ${h12(c.hora)} ${c.cliente} · ${c.servicio}${p.rol === "admin" ? " · " + c.barbero : ""}`)].join("\n")
+      : `☀️ Buenos días${p.nombre ? ", " + primer(p.nombre) : ""}${aqui}. Hoy todavía no hay citas.`) + avisoInv);
+    enviados++;
+  }
+  return enviados;
+});
+
+function textoResumen(r: Awaited<ReturnType<typeof resumen>>, hoyMismo = false, aqui = "") {
+  const lineas = [`📊 ${hoyMismo ? "Así va el día" : "Resumen del día"}${aqui}${r.solo_mis_cortes ? " (tus cortes)" : ""}:`,
     `• ${r.clientes_cobrados} ${r.clientes_cobrados === 1 ? "cliente cobrado" : "clientes cobrados"} · ${peso(r.ventas)}${r.propinas ? ` + ${peso(r.propinas)} de propinas` : ""}`];
   const met = Object.entries(r.por_metodo).map(([k, v]) => `${k} ${peso(v)}`).join(" · ");
   if (met) lineas.push(`• ${met}`);
@@ -1158,19 +1280,19 @@ function textoResumen(r: Awaited<ReturnType<typeof resumen>>, hoyMismo = false) 
   return lineas.join("\n");
 }
 
-async function resumenNoche() {
-  const hoy = ahoraMx().fecha, [cat, todos] = await Promise.all([catalogo(), conectados()]);
+const resumenNoche = () => porSucursal(async (cat, gente) => {
+  const hoy = ahoraMx().fecha;
   const manana = (await citasDe(cat, sumarDia(hoy, 1))).filter((c) => c.estado === "agendada");
   let enviados = 0;
-  for (const p of todos) {
+  for (const p of gente) {
     const r = await resumen(p, cat, hoy);
     if (!r.clientes_cobrados && !r.cobros_automaticos_por_revisar) continue;
     const mias = manana.filter((c) => p.rol === "admin" || c.barbero_id == null || c.barbero_id === p.barbero_id);
-    await enviar(p.chat_id, textoResumen(r) + (mias.length ? `\n\n📅 Mañana: ${mias.length} ${mias.length === 1 ? "cita" : "citas"}, la primera a las ${h12(mias[0].hora)}.` : "") + "\n\n¡Buen trabajo hoy! 💈");
+    await enviar(p.chat_id, textoResumen(r, false, enSuc(cat)) + (mias.length ? `\n\n📅 Mañana: ${mias.length} ${mias.length === 1 ? "cita" : "citas"}, la primera a las ${h12(mias[0].hora)}.` : "") + "\n\n¡Buen trabajo hoy! 💈");
     enviados++;
   }
-  return { enviados };
-}
+  return enviados;
+});
 
 // ---------- Entrada ----------
 const enSegundoPlano = (p: Promise<unknown>) => {
@@ -1240,6 +1362,7 @@ Deno.serve(async (req) => {
       await tg("setMyCommands", { commands: [
         { command: "fila", description: "Cómo va la fila" },
         { command: "hoy", description: "Cómo va el día (ventas)" },
+        { command: "sucursal", description: "Cambiar de sucursal" },
         { command: "olvidar", description: "Empezar la plática de cero" },
       ] });
       const codigo = [...crypto.getRandomValues(new Uint8Array(12))].map((x) => x.toString(16).padStart(2, "0")).join("");

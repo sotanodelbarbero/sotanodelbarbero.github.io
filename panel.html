@@ -622,6 +622,11 @@
     @media (min-width: 769px) { .nav-titulo { display: none; } }
 
     /* ---------- En vivo ---------- */
+    .suc-sel { width: 100%; min-height: 44px; font-weight: 600; text-overflow: ellipsis; }
+    .sidebar .suc-sel { flex: none; }
+    .suc-movil { padding: 8px 16px 0; }
+    @media (min-width: 769px) { .suc-movil { display: none; } }
+    @media (max-width: 768px) { .sidebar .suc-sel { display: none; } }
     .en-vivo { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; font-size: .75rem; color: var(--muted); }
     .en-vivo i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
     .en-vivo.conectado i { background: var(--ok); animation: latido 2.4s ease-out infinite; }
@@ -797,6 +802,7 @@
         <img class="brand-logo" src="logo.jpg" alt="" style="width:40px;height:40px">
         <div><h1 class="txt-negocio">Barbería</h1><div class="muted small"><span class="txt-rol"></span><span class="en-vivo" aria-live="polite"><i></i><span>En vivo</span></span></div></div>
       </div>
+      <select class="suc-sel hidden" aria-label="Sucursal que estás viendo"></select>
       <div class="tabs" role="tablist" aria-label="Secciones del panel">
         <div class="tabs-grupo" role="presentation">Día a día</div>
         <button role="tab" data-tab="inicio" aria-selected="true">
@@ -867,6 +873,7 @@
         <button class="salir-movil" id="salirMovil" aria-label="Cerrar sesión"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Cerrar sesión</span></button>
       </div>
     </header>
+    <div class="suc-movil no-print"><select class="suc-sel hidden" aria-label="Sucursal que estás viendo"></select></div>
 
     <!-- Inicio -->
     <section id="tab-inicio">
@@ -1141,6 +1148,7 @@
         <div class="kpi"><div class="v" id="rTicket">$0</div><div class="l">Ticket promedio</div></div>
       </div>
       <p class="footnote" style="margin:0 0 16px">Ganancia = servicios + productos − comisiones − gastos. Las propinas (<span id="rPropinas">$0</span>) son de los barberos. Registra como gasto lo que pagues por resurtir productos.</p>
+      <div class="card hidden" id="cardRepSuc" style="margin-bottom:16px"><h2 style="margin-bottom:8px">Todas las sucursales</h2><div class="tabla-scroll"><table id="repSucursales"></table></div></div>
       <div class="card" style="margin-bottom:16px">
         <h2 style="margin-bottom:8px">Ventas por día</h2>
         <div class="tabla-scroll"><table id="repDias"></table></div>
@@ -1301,6 +1309,12 @@
           <div class="seg" data-ap="letra" role="group" aria-label="Tamaño de letra"><button type="button" data-v="normal">Normal</button><button type="button" data-v="grande">Grande</button><button type="button" data-v="muy">Más grande</button></div></div>
         <div class="fila" style="margin-top:10px;justify-content:flex-end"><button type="button" class="ghost" id="apRestablecer" style="flex:0 0 auto">Volver a como venía</button></div>
       </div>
+      <div class="card solo-admin hidden" style="margin-top:16px" id="cardSucursales">
+        <h2>Sucursales</h2>
+        <p class="muted" style="margin:6px 0 12px">Cada una tiene sus precios, barberos, fila, citas, horario, productos y caja. Los clientes y sus sellos se comparten.</p>
+        <div id="listaSucursales"></div>
+        <button class="primary" type="button" id="btnSucursal" style="margin-top:12px">+ Abrir sucursal</button>
+      </div>
       <div class="card" style="margin-top:16px" id="cardTelegram">
         <h2>🤖 Asistente en Telegram</h2>
         <p class="muted" style="margin:6px 0 4px">Te avisa de citas, te pregunta «¿ya terminaste? ¿cómo pagó?» con botones y te manda el resumen del día. Y le puedes escribir como a un compañero: «¿cómo va la fila?», «cobra al 5 con tarjeta», «vendí 2 pomadas», «bloquéame mañana de 2 a 4».</p>
@@ -1330,6 +1344,7 @@
       <div class="card solo-admin hidden" style="margin-top:16px">
         <h2>QR para clientes</h2>
         <p class="muted">Imprime el código y pégalo en la entrada. Los clientes lo escanean y se registran solos.</p>
+        <p class="small hidden" id="qrSucursal" style="margin:0 0 12px"></p>
         <a href="qr.html" target="_blank"><button>Abrir QR para imprimir</button></a>
       </div>
     </section>
@@ -1464,7 +1479,20 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script>
   const cfg = window.BARBERIA;
-  const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+  // Sucursal que se está viendo: la base de datos filtra todo con esta cabecera (24_sucursales.sql).
+  // Solo va en las consultas de datos; un barbero siempre ve la suya, mande lo que mande.
+  let sucId = (() => { try {
+    const u = new URL(location.href), s = u.searchParams.get("suc");   // los avisos abren panel.html?suc=2#citas
+    if (/^\d+$/.test(s || "")) { localStorage.setItem("panel-suc", s); u.searchParams.delete("suc"); history.replaceState(history.state, "", u.pathname + u.search + u.hash); }
+    return localStorage.getItem("panel-suc");
+  } catch { return null; } })();
+  const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: (url, op = {}) => {
+    if (!sucId || !String(url).includes("/rest/v1/")) return fetch(url, op);
+    const headers = new Headers(op.headers); if (!headers.has("x-sucursal")) headers.set("x-sucursal", String(sucId));
+    return fetch(url, { ...op, headers });
+  } } });
+  // Una consulta de TODAS las sucursales (solo el admin): todas(db.from("visitas").select("*"))
+  const todas = (consulta) => { consulta.headers = { ...consulta.headers, "x-sucursal": "todas" }; return consulta; };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const peso = (n) => Number(n || 0).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
@@ -1518,6 +1546,107 @@
   const ponerTexto = (cls, txt) => document.querySelectorAll("." + cls).forEach((el) => el.textContent = txt);
   ponerTexto("txt-negocio", cfg.nombre);
 
+  // ---------- Sucursales ----------
+  // Vacío si todavía no se ejecuta 24_sucursales.sql: el panel funciona como antes.
+  const cfgBase = { ...cfg };
+  let sucursales = [], suc = null;
+  const haySucursales = () => sucursales.length > 0, variasSuc = () => sucursales.length > 1;
+  // Lo que es único por día en la base de datos, ahora también es por sucursal
+  const claveDia = () => haySucursales() ? "sucursal_id,fecha" : "fecha";
+  // Enlace para clientes, con la sucursal que se está viendo
+  const enlaceCliente = (pag) => { const u = new URL(pag, location.href); if (variasSuc() && suc) u.searchParams.set("s", suc.slug); return u.href; };
+  async function cargarSucursales() {
+    const { data, error } = await db.from("sucursales").select("*").order("id");
+    sucursales = error ? [] : data || [];
+    if (!haySucursales()) return;
+    const { data: id } = await db.rpc("sucursal_actual");   // la base de datos dice cuál es de verdad
+    suc = sucursales.find((x) => x.id === id) || sucursales[0];
+    sucId = suc.id;
+    if (esAdmin()) { try { localStorage.setItem("panel-suc", suc.id); } catch {} }
+    aplicarSucursal();
+  }
+  function aplicarSucursal() {
+    const principal = suc.id === sucursales[0].id;
+    cfg.nombre = variasSuc() ? `${cfgBase.nombre} · ${suc.nombre}` : cfgBase.nombre;
+    cfg.whatsapp = suc.whatsapp || cfgBase.whatsapp;
+    cfg.direccion = suc.direccion || (principal ? cfgBase.direccion : "");
+    cfg.resenas = suc.resenas || (principal ? cfgBase.resenas : "");
+    const elegir = esAdmin() && variasSuc();
+    document.querySelectorAll(".suc-sel").forEach((el) => {
+      el.innerHTML = sucursales.map((x) => `<option value="${x.id}" ${x.id === suc.id ? "selected" : ""}>${esc(x.nombre)}${x.activa ? "" : " (oculta)"}</option>`).join("");
+      el.classList.toggle("hidden", !elegir);
+    });
+    if (!esAdmin() && variasSuc()) ponerTexto("txt-rol", "Barbero · " + suc.nombre);
+    document.querySelectorAll('#tab-ajustes a[href^="qr.html"]').forEach((a) => (a.href = variasSuc() ? "qr.html?s=" + suc.slug : "qr.html"));
+    $("qrSucursal").classList.toggle("hidden", !variasSuc());
+    $("qrSucursal").innerHTML = `Este QR es de <b>${esc(suc.nombre)}</b>. Cada sucursal tiene el suyo.`;
+  }
+  // Se recarga el panel: así nada de la otra sucursal se queda en pantalla
+  function irSucursal(id, tab) {
+    try { localStorage.setItem("panel-suc", id); } catch {}
+    if (tab) history.replaceState(null, "", "#" + tab);
+    location.reload();
+  }
+  document.querySelectorAll(".suc-sel").forEach((el) => (el.onchange = () => irSucursal(el.value)));
+
+  function pintarSucursales() {
+    $("btnSucursal").disabled = !haySucursales();
+    $("listaSucursales").innerHTML = !haySucursales() ? '<p class="muted small" style="margin:0">Falta ejecutar <b>24_sucursales.sql</b> en Supabase.</p>'
+      : sucursales.map((x) => `<div class="rec-fila"><div class="q"><b>${esc(x.nombre)}</b>${x.activa ? "" : ' <span class="badge cancelado">oculta</span>'}${variasSuc() && x.id === suc.id ? ' <span class="badge cobrado">la estás viendo</span>' : ""}
+          <span class="muted small">${esc(x.direccion || "Sin dirección")}${x.whatsapp ? " · WhatsApp " + esc(x.whatsapp) : ""}</span></div>
+        <div class="fila" style="flex:0 0 auto;gap:6px;flex-wrap:wrap">${x.activa ? "" : `<button type="button" class="primary" data-suc-abrir="${x.id}">Abrir a clientes</button>`}${x.id === suc.id ? "" : `<button type="button" data-suc-ver="${x.id}">Ver</button>`}<button type="button" data-suc-editar="${x.id}">Editar</button></div></div>`).join("");
+  }
+  const camposSucursal = (x = {}) => `
+    <label for="uNombre">Nombre</label><input id="uNombre" maxlength="60" required autocomplete="off" placeholder="Centro" value="${esc(x.nombre)}">
+    <label for="uDir">Dirección <span class="muted small">(la ven los clientes)</span></label><input id="uDir" maxlength="200" autocomplete="off" placeholder="Calle, número, colonia" value="${esc(x.direccion)}">
+    <label for="uWa">WhatsApp <span class="muted small">(vacío = el de siempre)</span></label><input id="uWa" type="tel" inputmode="tel" maxlength="15" autocomplete="off" placeholder="10 dígitos" value="${esc(x.whatsapp)}">
+    <label for="uMapa">Enlace de Google Maps <span class="muted small">(opcional)</span></label><input id="uMapa" type="url" maxlength="500" autocomplete="off" placeholder="https://maps.app.goo.gl/…" value="${esc(x.mapa)}">`;
+  function leerSucursal() {
+    const d = { nombre: $("uNombre").value.trim(), direccion: $("uDir").value.trim() || null, whatsapp: $("uWa").value.replace(/\D/g, "") || null, mapa: $("uMapa").value.trim() || null };
+    if (d.nombre.length < 2) return { error: "Escribe el nombre." };
+    if (d.whatsapp && d.whatsapp.length < 10) return { error: "El WhatsApp debe tener 10 dígitos (o déjalo vacío)." };
+    if (d.mapa && !/^https:\/\//.test(d.mapa)) return { error: "El enlace del mapa debe empezar con https://" };
+    return { d };
+  }
+  $("btnSucursal").onclick = () => abrirSimple("Abrir sucursal",
+    `${camposSucursal()}
+     <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:16px"><input type="checkbox" id="uCopiar" style="width:auto" checked> Copiar los servicios y productos de ${esc(suc.nombre)}</label>
+     <p class="aviso-form">Es solo para empezar: después cada sucursal cambia sus precios. Los productos empiezan en 0 piezas.</p>
+     <p class="aviso-form">Los clientes todavía no la verán. Agrega sus barberos, revisa precios y horario, y luego toca «Abrir a clientes» en Ajustes → Sucursales.</p>`,
+    async () => {
+      const { d, error: mal } = leerSucursal(); if (mal) return mal;
+      const { data, error } = await db.rpc("crear_sucursal", { p_nombre: d.nombre, p_direccion: d.direccion, p_whatsapp: d.whatsapp, p_mapa: d.mapa, p_copiar: $("uCopiar").checked, p_activa: false });
+      if (error) return "No se pudo abrir: " + error.message;
+      irSucursal(data.id, "equipo");   // lo primero que le falta: sus barberos
+      return null;
+    });
+  $("listaSucursales").addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.sucVer) return irSucursal(b.dataset.sucVer);
+    const x = sucursales.find((y) => y.id === Number(b.dataset.sucEditar || b.dataset.sucAbrir)); if (!x) return;
+    if (b.dataset.sucAbrir) {
+      const { count } = await todas(db.from("barberos").select("id", { count: "exact", head: true })).eq("sucursal_id", x.id).eq("activo", true);
+      if (!confirm(`¿Abrir ${x.nombre} a los clientes? Desde ahora podrán tomar turno y agendar ahí.${count ? "" : "\n\nOjo: todavía no tiene barberos."}`)) return;
+      const { data, error } = await db.from("sucursales").update({ activa: true }).eq("id", x.id).select("*");
+      if (error || !data.length) return toast("No se pudo abrir: " + (error?.message || "sin permiso"));
+      Object.assign(x, data[0]); aplicarSucursal(); pintarSucursales(); toast(`${x.nombre} ya está abierta`); return;
+    }
+    const principal = x.id === sucursales[0].id;
+    abrirSimple(`Editar ${x.nombre}`, `${camposSucursal(x)}
+      <label for="uRes">Enlace para reseñas de Google <span class="muted small">(opcional)</span></label><input id="uRes" type="url" maxlength="500" autocomplete="off" placeholder="https://g.page/…" value="${esc(x.resenas)}">
+      ${principal ? "" : `<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:16px"><input type="checkbox" id="uActiva" style="width:auto" ${x.activa ? "checked" : ""}> Los clientes la ven y pueden agendar</label>
+      <p class="aviso-form">Al ocultarla no se borra nada. Las citas ya apartadas siguen: avísales a esos clientes.</p>`}`,
+      async () => {
+        const { d, error: mal } = leerSucursal(); if (mal) return mal;
+        d.resenas = $("uRes").value.trim() || null;
+        if (d.resenas && !/^https:\/\//.test(d.resenas)) return "El enlace de reseñas debe empezar con https://";
+        if (!principal) d.activa = $("uActiva").checked;
+        const { data, error } = await db.from("sucursales").update(d).eq("id", x.id).select("*");
+        if (error || !data.length) return "No se pudo guardar: " + (error?.message || "sin permiso");
+        Object.assign(x, data[0]); aplicarSucursal(); pintarSucursales(); toast("Sucursal guardada"); return null;
+      });
+  });
+
   async function iniciar() {
     const { data } = await db.auth.getSession();
     user = data.session?.user || null;
@@ -1538,6 +1667,7 @@
       document.querySelectorAll(".solo-barbero").forEach((el) => el.classList.toggle("hidden", esAdmin()));
       ponerTexto("txt-rol", esAdmin() ? "Administrador" : "Barbero");
       ponerTexto("txt-correo", user.email || "");
+      await cargarSucursales();
       await cargarCatalogos();
       await cargarHoy();
       await cargarCitasHoy();
@@ -1742,7 +1872,7 @@
   const TABLAS_RESPALDO = [
     ["visitas", "Cortes y turnos"], ["citas", "Citas"], ["ventas_productos", "Ventas de productos"], ["cortes", "Cierres de caja"],
     ["gastos", "Gastos"], ["servicios", "Servicios"], ["productos", "Productos"], ["barberos", "Barberos"], ["perfiles", "Cuentas"],
-    ["horario", "Horario"], ["horario_especial", "Días especiales"], ["bloqueos", "Bloqueos"], ["barbero_turno", "Turnos"], ["barbero_turno_dia", "Turnos por día"],
+    ["sucursales", "Sucursales"], ["horario", "Horario"], ["horario_especial", "Días especiales"], ["bloqueos", "Bloqueos"], ["barbero_turno", "Turnos"], ["barbero_turno_dia", "Turnos por día"],
   ];
   const ultimoRespaldo = () => { try { return user?.user_metadata?.ultimo_respaldo || localStorage.getItem("ultimo-respaldo") || null; } catch { return user?.user_metadata?.ultimo_respaldo || null; } };
   function pintarRespaldo() {
@@ -1762,7 +1892,7 @@
       let i = 0;
       for (const [tabla, nombre] of TABLAS_RESPALDO) {
         btn.textContent = `Descargando ${++i} de ${TABLAS_RESPALDO.length}…`;
-        const { data, error } = await traerTodo(() => db.from(tabla).select("*"));
+        const { data, error } = await traerTodo(() => todas(db.from(tabla).select("*")));   // de todas las sucursales
         if (error) { resumen.push([nombre, "No se pudo leer: " + error.message]); continue; }
         const filas = data.length ? data : [{ "(sin registros)": "" }];
         XLSX.utils.book_append_sheet(libro, XLSX.utils.json_to_sheet(filas), nombre.slice(0, 31));
@@ -1864,7 +1994,7 @@
   async function cargarRegreso() {
     const [rc, rcc] = await Promise.all([
       db.from("regreso_contactos").select("*"),
-      db.from("citas").select("telefono").eq("estado", "agendada").gte("fecha", hoyISO()),
+      todas(db.from("citas").select("telefono")).eq("estado", "agendada").gte("fecha", hoyISO()),   // en cualquier sucursal
     ]);
     contactosRegreso = new Map((rc.data || []).map((x) => [x.tel, x.enviado_en]));
     telsConCita = new Set((rcc.data || []).map((x) => tel10(x.telefono)));
@@ -1886,7 +2016,7 @@
     const dias = diasEntre(c.ultima_visita, hoyISO()), sem = Math.round(dias / 7);
     const pr = progresoDe(c);
     const extra = pr == null ? "" : pr >= lealtad.cada ? ` Además ya juntaste tus sellos: ¡te toca ${lealtad.premio.toLowerCase()}! 🎁` : pr > 0 ? ` Llevas ${pr} de ${lealtad.cada} sellos en tu tarjeta.` : "";
-    const msg = `Hola ${c.nombre.split(" ")[0]} 👋 Ya van ${sem >= 2 ? sem + " semanas" : dias + " días"} desde tu último corte en ${cfg.nombre}.${extra} ¿Te apartamos lugar? Agenda aquí 👉 ${new URL("cita.html", location.href).href}`;
+    const msg = `Hola ${c.nombre.split(" ")[0]} 👋 Ya van ${sem >= 2 ? sem + " semanas" : dias + " días"} desde tu último corte en ${cfg.nombre}.${extra} ¿Te apartamos lugar? Agenda aquí 👉 ${enlaceCliente("cita.html")}`;
     return `https://wa.me/52${n}?text=${encodeURIComponent(msg)}`;
   }
   function pintarRegreso(falta) {
@@ -1927,7 +2057,7 @@
     pintarPromos();
   }
   function textoCompartirPromo(p) {
-    return `🔥 Promo en ${cfg.nombre}: ${fechaPromo(p.fecha).toLowerCase()}, ${descPromo(p)} ${horasPromo(p)}.\nAparta tu lugar aquí 👉 ${new URL("cita.html", location.href).href}`;
+    return `🔥 Promo en ${cfg.nombre}: ${fechaPromo(p.fecha).toLowerCase()}, ${descPromo(p)} ${horasPromo(p)}.\nAparta tu lugar aquí 👉 ${enlaceCliente("cita.html")}`;
   }
   function pintarPromos() {
     $("listaPromos").innerHTML = promos.length ? promos.map((p) => {
@@ -2124,7 +2254,7 @@
     if (tab === "inicio") { cargarInicio(); pintarPrimerosPasos(); }
     if (tab === "horario") { pintarHorario(); cargarCalendario(); prepararHoy(); }
     if (tab === "citas") cargarCitas();
-    if (tab === "ajustes" && esAdmin()) { pintarRespaldo(); cargarLealtad(); }
+    if (tab === "ajustes" && esAdmin()) { pintarRespaldo(); cargarLealtad(); pintarSucursales(); }
     if (tab === "corte") cargarCorte();
     if (tab === "clientes") cargarClientes();
     if (tab === "reportes") cargarReportes();
@@ -2947,7 +3077,7 @@
   }
 
   async function guardarCorte(cambios, msg) {
-    const { data, error } = await db.from("cortes").upsert({ fecha: cajaFecha, ...cambios }, { onConflict: "fecha" }).select().single();
+    const { data, error } = await db.from("cortes").upsert({ fecha: cajaFecha, ...cambios }, { onConflict: claveDia() }).select().single();
     if (error) { toast("Error: " + error.message); return; }
     cajaCorte = data; pintarCaja(); if (msg) toast(msg);
   }
@@ -3065,6 +3195,35 @@
   $("repRango").onclick = (e) => { const b = e.target.closest("button"); if (b) { ponerRango(b.dataset.r); cargarReportes(); } };
   $("repDesde").onchange = $("repHasta").onchange = () => { ponerRango(null); cargarReportes(); };
 
+  // Con varias sucursales: cuánto hizo cada una en el mismo periodo y el total del negocio
+  let compPedido = 0;
+  async function compararSucursales(desde, hasta) {
+    const este = ++compPedido;
+    $("cardRepSuc").classList.toggle("hidden", !variasSuc());
+    if (!variasSuc()) return;
+    const en = (q) => q.gte("fecha", desde).lte("fecha", hasta).order("id");
+    const [v, g, p] = await Promise.all([
+      traerTodo(() => en(todas(db.from("visitas").select("sucursal_id,monto,propina,comision_pct")).eq("estado", "cobrado"))),
+      traerTodo(() => en(todas(db.from("gastos").select("sucursal_id,monto")))),
+      traerTodo(() => en(todas(db.from("ventas_productos").select("sucursal_id,cantidad,precio_unit")))),
+    ]);
+    if (este !== compPedido) return;   // ya cambió de periodo
+    if (v.error || g.error || p.error) { $("repSucursales").innerHTML = '<tbody><tr><td class="muted">No se pudo cargar la comparación. Intenta de nuevo.</td></tr></tbody>'; return; }
+    const suma = (lista, id, fn) => lista.filter((x) => x.sucursal_id === id).reduce((a, x) => a + fn(x), 0);
+    const filas = sucursales.map((x) => {
+      const n = v.data.filter((y) => y.sucursal_id === x.id).length;
+      const ventas = suma(v.data, x.id, (y) => Number(y.monto)) + suma(p.data, x.id, importe);
+      const comis = suma(v.data, x.id, (y) => Number(y.monto) * Number(y.comision_pct ?? 0) / 100);
+      const gastos = suma(g.data, x.id, (y) => Number(y.monto));
+      return { nombre: x.nombre, n, ventas, comis, gastos, gana: ventas - comis - gastos };
+    });
+    const t = (k) => filas.reduce((a, x) => a + x[k], 0);
+    const celdas = (x) => `<td class="num">${x.n}</td><td class="num">${peso(x.ventas)}</td><td class="num">${peso(x.comis)}</td><td class="num">${peso(x.gastos)}</td><td class="num">${peso(x.gana)}</td>`;
+    $("repSucursales").innerHTML = `<thead><tr><th>Sucursal</th><th class="num">Clientes</th><th class="num">Ventas</th><th class="num">Comisiones</th><th class="num">Gastos</th><th class="num">Ganancia</th></tr></thead>
+      <tbody>${filas.map((x) => `<tr><td>${esc(x.nombre)}</td>${celdas(x)}</tr>`).join("")}</tbody>
+      <tfoot><tr><td>Total</td>${celdas({ n: t("n"), ventas: t("ventas"), comis: t("comis"), gastos: t("gastos"), gana: t("gana") })}</tr></tfoot>`;
+  }
+
   async function cargarReportes() {
     let desde = $("repDesde").value, hasta = $("repHasta").value;
     if (!desde || !hasta) return;
@@ -3077,6 +3236,7 @@
         .gte("fecha", desde).lte("fecha", hasta).order("fecha").order("creado_en")),
     ]);
     if (v.error || g.error) { toast("Falta ejecutar 04_admin.sql en Supabase"); return; }
+    compararSucursales(desde, hasta);
     const rows = repFilas = v.data;
     const vp = repProductos = p.data || [];
 
@@ -3404,7 +3564,7 @@
       const insignias = [
         p?.rol === "admin" ? `<span class="badge atendiendo">Administrador</span>` : "",
         yo ? `<span class="badge">tú</span>` : "",
-        !b ? `<span class="badge">no corta</span>` : "",
+        !b ? `<span class="badge">${p.barbero_id ? "corta en otra sucursal" : "no corta"}</span>` : "",
         b && !p ? `<span class="badge">sin cuenta</span>` : "",
       ].join(" ");
       const acc = [];
@@ -3775,8 +3935,15 @@
         if (pass.length < 8) return "La contraseña debe tener al menos 8 caracteres.";
         // Un admin que no corta (dueño, encargado) no se registra como barbero: no sale en la agenda ni abre lugares de citas
         const corta = !(nuevo && $("nRol").value === "admin" && !$("nCorta").checked);
-        const r = await llamarEquipo({ accion: "crear", nombre, email, password: pass, rol: $("nRol").value, comision_pct: com, barbero_id: barbero?.id || null, corta });
-        if (r.error) return r.error;
+        // El barbero se da de alta desde aquí para que quede en la sucursal que se está viendo; la función solo crea su cuenta
+        let bid = barbero?.id || null;
+        if (!bid && corta) {
+          const { data: nb, error: eb } = await db.from("barberos").insert({ nombre, comision_pct: com }).select("id").single();
+          if (eb) return "No se pudo agregar: " + eb.message;
+          bid = nb.id;
+        }
+        const r = await llamarEquipo({ accion: "crear", nombre, email, password: pass, rol: $("nRol").value, comision_pct: com, barbero_id: bid, corta });
+        if (r.error) { if (!barbero && bid) await db.from("barberos").delete().eq("id", bid); return r.error; }
         await pintarEquipo();
         setTimeout(() => mostrarAcceso(nombre, email, pass), 200);
         return null;
@@ -4008,6 +4175,7 @@
   function avisarLlegada(pl) {
     const n = pl?.new;
     if (!n || n.estado !== "llego" || n.fecha !== hoyISO()) return;
+    if (suc && n.sucursal_id && n.sucursal_id !== suc.id) return;   // llegó a otra sucursal
     if (marcadasAqui.has(n.id)) return;                    // la marcó alguien en este panel: ya se avisó
     const antes = citasHoy.find((x) => x.id === n.id);
     if (antes && antes.estado !== "agendada") return;
@@ -4780,7 +4948,7 @@
   }
   async function guardarDias(filas, afectadas) {
     if (afectadas.length && !confirm(`Hay ${afectadas.length} ${afectadas.length === 1 ? "cita apartada" : "citas apartadas"} que quedan fuera de este horario. Siguen apartadas, pero conviene avisarles. ¿Guardar de todos modos?`)) return false;
-    const { error } = await db.from("horario_especial").upsert(filas, { onConflict: "fecha" });
+    const { error } = await db.from("horario_especial").upsert(filas, { onConflict: claveDia() });
     if (error) { toast("No se pudo guardar: " + error.message); return false; }
     toast(filas.length === 1 ? "Día actualizado en la web" : `${filas.length} días actualizados en la web`, { accion: { texto: "Publicar en WhatsApp", fn: () => publicarHorario(filas[0]?.fecha) } });
     calSel.clear(); horarioSemana = []; cargarCalendario(); prepararHoy();
@@ -5072,7 +5240,7 @@
   // ---------- Primeros pasos (solo Alejandro, hasta que termine) ----------
   // Se marcan solos: al visitar Precios u Horario, al abrir el QR, al tener barberos y cuentas.
   document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => guardarLocal("visto-" + b.dataset.tab, "1")));
-  document.querySelector('a[href="qr.html"]')?.addEventListener("click", () => guardarLocal("visto-qr", "1"));
+  document.querySelector('#tab-ajustes a[href^="qr.html"]')?.addEventListener("click", () => guardarLocal("visto-qr", "1"));
 
   async function pintarPrimerosPasos() {
     const cont = $("primerosPasos");
@@ -5226,7 +5394,7 @@
       ["#apColores", "Tu color", "Elige el color del panel. Solo cambia en tu cuenta: cada barbero puede tener el suyo."],
       ['#personalizar [data-ap="tema"]', "Claro u oscuro", "Oscuro, negro (ahorra pila), claro, o «Auto» para que siga a tu celular."],
       ['#personalizar [data-ap="cajas"]', "Las cajas", "«Vidrio» las hace translúcidas como en iPhone. Abajo cambias las esquinas, el fondo, los títulos y el tamaño de la letra."],
-      ['#tab-ajustes a[href="qr.html"]', "Código QR", "Ábrelo, imprímelo y pégalo en la entrada o en el espejo. Los clientes lo escanean con la cámara, escriben su nombre y entran solos a la fila. En «Hoy» los ves aparecer."],
+      ['#tab-ajustes a[href^="qr.html"]', "Código QR", "Ábrelo, imprímelo y pégalo en la entrada o en el espejo. Los clientes lo escanean con la cámara, escriben su nombre y entran solos a la fila. En «Hoy» los ves aparecer."],
     ],
   };
   // «Ya lo vi»: se guarda en este celular y en la cuenta (así no se repite en otro celular)
@@ -5443,7 +5611,7 @@
   //  Publicar el horario en WhatsApp (Estado, grupos o difusión)
   //  Arma una imagen bonita tamaño Estado (1080×1920) + el texto con el enlace.
   // =========================================================
-  const URL_CITAS = new URL("cita.html", location.href).href;
+  const URL_CITAS = new URL("cita.html", location.href).href;   // para escribir la dirección corta en las imágenes
   const NOMBRES_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   const CORTO_DIA = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
@@ -5488,7 +5656,7 @@
       `💈 *Horario de ${cfg.nombre}*`, "",
       ...filas.map((f) => `${f.horas === "Cerrado" ? "🔒" : "🕐"} ${f.dias}: ${f.horas}`),
       ...(especiales.length ? ["", "📌 *Días especiales*", ...especiales.map((e) => `• ${rangoPub(e)}: ${e.txt}${e.nota ? ` (${e.nota})` : ""}`)] : []),
-      "", `📅 Agenda tu cita aquí 👉 ${URL_CITAS}`,
+      "", `📅 Agenda tu cita aquí 👉 ${enlaceCliente("cita.html")}`,
     ].join("\n");
   }
 
@@ -5628,7 +5796,7 @@
         info.yaCerramos && pubOp.mensaje.trim() ? `📣 ${pubOp.mensaje.trim()}` : "",
         prox ? `Te esperamos el ${tituloDia(prox.fecha).largo} desde las ${h12(prox.abre)}.` : "",
         prox && libres.length && pubOp.libres ? `⏰ Horarios libres ese día: ${libres.map(h12).join(" · ")}` : "",
-        "", `📅 Aparta tu cita 👉 ${URL_CITAS}`].filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0)).join("\n");
+        "", `📅 Aparta tu cita 👉 ${enlaceCliente("cita.html")}`].filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0)).join("\n");
     }
     return [
       `💈 *${cfg.nombre}*`, "\u200b",
@@ -5637,7 +5805,7 @@
       ...info.notas.map((n) => `⚠️ ${n}`),
       info.equipo.length && pubOp.barberos ? `✂️ Te atienden: ${info.equipo.join(", ")}` : "",
       !pubOp.libres ? "" : libres.length ? `⏰ Horarios libres para cita: ${libres.map(h12).join(" · ")}` : "⏰ Cupo de citas lleno; ven y tómate un turno",
-      "\u200b", `📅 Aparta el tuyo 👉 ${URL_CITAS}`,
+      "\u200b", `📅 Aparta el tuyo 👉 ${enlaceCliente("cita.html")}`,
     ].filter((x) => x !== "").join("\n").replace(/\u200b/g, "");
   }
 

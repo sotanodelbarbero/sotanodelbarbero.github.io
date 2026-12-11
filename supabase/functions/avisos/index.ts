@@ -140,6 +140,12 @@ Deno.serve(async (req) => {
     const jwk = JSON.parse(jwkTexto);
     const contacto = "https://sotanodelbarbero.github.io";
 
+    // Sucursales (24_sucursales.sql): con una sola no se menciona; con varias, el aviso dice cuál
+    const { data: listaSuc } = await sb.from("sucursales").select("id,nombre");
+    const sucs = listaSuc || [];
+    const enSuc = (id) => (sucs.length > 1 ? ` · ${sucs.find((x) => x.id === id)?.nombre || ""}` : "");
+    const panelDe = (id, extra = "") => PANEL + (id ? `?suc=${id}${extra ? "&" + extra : ""}` : extra ? "?" + extra : "");
+
     // Manda a una lista de suscripciones y borra las que ya no existen
     async function mandar(subs, mensaje, tabla = "push_suscripciones") {
       let enviados = 0, fallidos = 0;
@@ -167,7 +173,7 @@ Deno.serve(async (req) => {
       if (cuerpo.tipo === "recordatorios") {
         const hoy = hoyLocal(), pasado = new Date(Date.parse(hoy + "T12:00:00Z") + 2 * 864e5).toISOString().slice(0, 10);
         const { data: lista, error: eL } = await sb.from("citas")
-          .select("id,fecha,hora,token,servicio_id,barbero_id,aviso24_en,aviso2_en,cita_push(*)")
+          .select("*,cita_push(*)")
           .eq("estado", "agendada").eq("aviso_celular", true).gte("fecha", hoy).lte("fecha", pasado);
         if (eL) return responder({ error: eL.message }, 500);
         const [{ data: servs }, { data: barbs }] = await Promise.all([
@@ -185,10 +191,10 @@ Deno.serve(async (req) => {
           const url = `${SITIO}/cita.html?c=${c.token}`;
           let mensaje = null, marca = null;
           if (!c.aviso2_en && faltan <= 130) {
-            mensaje = { title: `Tu cita es a las ${String(c.hora).slice(0, 5)}`, body: `${serv}${con ? " con " + con : ""}. Te esperamos; si ya no puedes venir, cancélala aquí.`, tag: `recordatorio-${c.id}`, url };
+            mensaje = { title: `Tu cita es a las ${String(c.hora).slice(0, 5)}`, body: `${serv}${con ? " con " + con : ""}${enSuc(c.sucursal_id)}. Te esperamos; si ya no puedes venir, cancélala aquí.`, tag: `recordatorio-${c.id}`, url };
             marca = { aviso2_en: new Date().toISOString(), aviso24_en: c.aviso24_en || new Date().toISOString() };
           } else if (!c.aviso24_en && faltan > 130 && faltan <= 24 * 60 + 10) {
-            mensaje = { title: `Recordatorio: ${cuando(c.fecha, c.hora)}`, body: `Tienes cita para ${serv}${con ? " con " + con : ""}. Toca para confirmar tu asistencia o cancelar.`, tag: `recordatorio-${c.id}`, url };
+            mensaje = { title: `Recordatorio: ${cuando(c.fecha, c.hora)}`, body: `Tienes cita para ${serv}${con ? " con " + con : ""}${enSuc(c.sucursal_id)}. Toca para confirmar tu asistencia o cancelar.`, tag: `recordatorio-${c.id}`, url };
             marca = { aviso24_en: new Date().toISOString() };
           }
           if (!mensaje) continue;
@@ -203,7 +209,7 @@ Deno.serve(async (req) => {
       // ----- «¿Ya terminaste?»: cliente que lleva en la silla más de lo que dura su servicio + 10 min -----
       if (cuerpo.tipo === "pendientes") {
         const { data: lista, error: eL } = await sb.from("visitas")
-          .select("id,turno,cliente_nombre,barbero_id,servicio_id,atendido_en")
+          .select("*")
           .eq("estado", "atendiendo").eq("fecha", hoyLocal()).is("aviso_cobro_en", null).not("atendido_en", "is", null);
         if (eL) return responder({ error: eL.message.includes("aviso_cobro_en") ? "Falta ejecutar 21_automatico.sql en Supabase." : eL.message }, 500);
         const [{ data: servs }, { data: perfiles }] = await Promise.all([
@@ -225,7 +231,7 @@ Deno.serve(async (req) => {
           const r = await mandar(subs || [], {
             title: `¿Ya terminaste con ${String(v.cliente_nombre).split(" ")[0]}?`,
             body: `Lleva ${min} min en la silla (${s?.nombre || "servicio"}). En 5 min se cobra solo, en efectivo y sin propina. Si pagó con tarjeta o dejó propina, toca para cobrarle bien.`,
-            tag: `cobro-${v.id}`, url: `${PANEL}?cobrar=${v.id}#hoy`,
+            tag: `cobro-${v.id}`, url: `${panelDe(v.sucursal_id, `cobrar=${v.id}`)}#hoy`,
           });
           enviados += r.enviados; fallidos += r.fallidos;
         }
@@ -247,9 +253,9 @@ Deno.serve(async (req) => {
           const desc = pr.tipo === "porcentaje" ? `${Number(pr.valor)}% de descuento` : `$${Number(pr.valor)} de descuento`;
           const horas = pr.hora_ini ? ` de ${String(pr.hora_ini).slice(0, 5)} a ${String(pr.hora_fin).slice(0, 5)}` : " todo el día";
           const r = await mandar(subs || [], {
-            title: `💡 Día flojo: ${fechaBonita(pr.fecha, "")}`,
+            title: `💡 Día flojo: ${fechaBonita(pr.fecha, "")}${enSuc(pr.sucursal_id)}`,
             body: `Propuesta: ${desc} ${pr.texto}${horas}. ${pr.motivo || ""} Toca para aceptarla o cambiarla.`.trim(),
-            tag: `promo-${pr.id}`, url: `${PANEL}#inicio`,
+            tag: `promo-${pr.id}`, url: `${panelDe(pr.sucursal_id)}#inicio`,
           });
           total.enviados += r.enviados; total.fallidos += r.fallidos;
         }
@@ -261,15 +267,17 @@ Deno.serve(async (req) => {
       const [{ data: perfiles }, { data: serv }, { data: barberos }] = await Promise.all([
         sb.from("perfiles").select("user_id,rol,barbero_id").not("rol", "is", null),
         sb.from("servicios").select("nombre").eq("id", c.servicio_id).maybeSingle(),
-        sb.from("barberos").select("id,nombre"),
+        sb.from("barberos").select("*"),
       ]);
       const nomBarbero = (id) => barberos?.find((b) => b.id === id)?.nombre || "cualquier barbero";
-      // A quién: el barbero de la cita; si es «cualquiera», todo el equipo. Nunca a quien hizo el cambio.
+      // A quién: el barbero de la cita; si es «cualquiera», todo el equipo de ESA sucursal (y los
+      // administradores). Nunca a quien hizo el cambio.
+      const deAqui = (p) => p.rol === "admin" || (barberos?.find((b) => b.id === p.barbero_id)?.sucursal_id ?? c.sucursal_id) === c.sucursal_id;
       const usuariosDe = (barberoId) => (perfiles || [])
-        .filter((p) => (barberoId == null || p.barbero_id === barberoId) && p.user_id !== cuerpo.actor)
+        .filter((p) => (barberoId == null ? deAqui(p) : p.barbero_id === barberoId) && p.user_id !== cuerpo.actor)
         .map((p) => p.user_id);
-      const detalle = `${c.cliente_nombre} · ${serv?.nombre || "Servicio"} (${c.duracion_min} min)`;
-      const url = `${PANEL}#citas`;
+      const detalle = `${c.cliente_nombre} · ${serv?.nombre || "Servicio"} (${c.duracion_min} min)${enSuc(c.sucursal_id)}`;
+      const url = `${panelDe(c.sucursal_id)}#citas`;
       const envios = [];   // [usuarios, mensaje]
 
       if (cuerpo.tipo === "nueva") {

@@ -230,10 +230,11 @@
   <script src="config.js"></script>
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="sucursales.js"></script>
   <script src="novedades.js" defer></script>
   <script>
     const cfg = window.BARBERIA;
-    const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+    const db = SUC.cliente();   // sabe de qué sucursal es esta página (sucursales.js)
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const peso = (n) => Number(n).toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
@@ -579,12 +580,15 @@
     async function verCita() {
       const c = leer("cita");
       if (!c) return irAlFormulario();
+      await SUC.listo;
       const { data, error } = await db.rpc("estado_cita", { p_token: c.token });
       if (error) { mostrar("cita"); $("tarjetaCita").innerHTML = '<p class="muted">No se pudo cargar tu cita. Revisa tu conexión.</p>'; $("accionesCita").innerHTML = ""; return; }
       if (!data || data.estado === "no_vino") { guardar("cita", null); olvidarCita(c.token); return irAlFormulario(); }
       guardar("cita", { token: c.token, fecha: data.fecha, hora: data.hora });   // por si llegó con el enlace personal
       if (data.estado === "agendada" || data.estado === "llego") recordarCita({ token: c.token, fecha: data.fecha, hora: data.hora });
       else olvidarCita(c.token);
+      // Dirección y WhatsApp de la sucursal de ESTA cita; si el formulario era de otra, se vuelve a cargar
+      if (SUC.fijar(data.sucursal) && listo) reiniciarFormulario();
       mostrar("cita");
       pintarSellos(c.token);
       const d = data, card = $("tarjetaCita"), acc = $("accionesCita");
@@ -594,6 +598,7 @@
           <div><span>Servicio</span><span>${esc(d.servicio)} · ${peso(d.precio)}</span></div>
           <div><span>Barbero</span><span>${esc(d.barbero || "El primero disponible")}</span></div>
           <div><span>Duración</span><span>${d.duracion} min</span></div>
+          ${SUC.varias() && d.sucursal ? `<div><span>Sucursal</span><span>${esc(d.sucursal.nombre)}${d.sucursal.direccion ? `<br><span class="muted small">${esc(d.sucursal.direccion)}</span>` : ""}</span></div>` : ""}
         </div>`;
 
       // Ya llegó: mostrar su turno en la fila
@@ -782,7 +787,18 @@
 
     // ---------- Inicio ----------
     let listo = false;
+    // Al cambiar de sucursal: otros servicios, barberos y días
+    function reiniciarFormulario() {
+      listo = false; servicios = []; barberos = [];
+      Object.assign(sel, { servicio: null, barbero: null, fecha: null, hora: null });
+      for (const k of Object.keys(diasCal)) delete diasCal[k];
+      $("barberos").querySelectorAll("[data-id]:not([data-id=''])").forEach((x) => x.remove());
+      $("barberos").firstElementChild?.setAttribute("aria-pressed", "true");
+      $("turnoBarbero")?.classList.add("hidden"); $("fotosBarbero")?.classList.add("hidden");
+      for (const el of [$("paso2"), $("barberos"), $("paso2").nextElementSibling]) el.classList.remove("hidden");
+    }
     async function irAlFormulario() {
+      await SUC.asegurar();   // con varias sucursales, primero a cuál va
       mostrar("form");
       // Datos del cliente ya guardados (nombre y teléfono limpio)
       const cli = leer("cliente") || {};

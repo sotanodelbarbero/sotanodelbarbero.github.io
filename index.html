@@ -172,6 +172,13 @@
     .servicio .precio { font-size: .9375rem; color: #cfcfcb; margin: 0 0 14px; }
     .servicio .precio b { color: #fff; font-weight: 600; }
     .servicio .enlace { font-size: .6875rem; color: #fff; }
+    .suc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+    .suc-tarjeta { text-align: left; font: inherit; color: var(--tinta); background: var(--blanco); border: 1px solid var(--linea); padding: 20px; min-height: 88px; cursor: pointer; }
+    .suc-tarjeta:hover { border-color: var(--tinta); }
+    .suc-tarjeta:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+    .suc-tarjeta[aria-pressed="true"] { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+    .suc-tarjeta b { display: block; font-size: 1.125rem; }
+    .suc-tarjeta span { display: block; margin-top: 4px; font-size: .875rem; opacity: .75; }
     .franja .vacio { color: #bdbdb9; }
 
     /* ---------- Banner: tu silla te espera ---------- */
@@ -304,6 +311,14 @@
           </div>
           <div id="estado" class="estado mayus hidden" aria-live="polite"><span class="punto" aria-hidden="true"></span><span id="estadoTexto"></span></div>
         </div>
+      </div>
+    </section>
+
+    <!-- Solo aparece cuando hay más de una sucursal (se dan de alta en el panel → Ajustes) -->
+    <section id="sucursales" class="seccion hidden" aria-label="Sucursales">
+      <div class="contenedor">
+        <div class="cabeza"><div><h2>Sucursales</h2><p>Elige a cuál vas: precios, horario y fila son de esa sucursal.</p></div></div>
+        <div class="suc-grid" id="sucGrid"></div>
       </div>
     </section>
 
@@ -451,6 +466,7 @@
   <script src="config.js"></script>
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="sucursales.js"></script>
   <script src="novedades.js" defer></script>
   <script>
     const cfg = window.BARBERIA;
@@ -493,31 +509,42 @@
 
     // ---------- Redes y Visítanos (solo lo que esté en config.js) ----------
     if (cfg.instagram) { $("footIg").firstElementChild.href = cfg.instagram; mostrar($("footIg")); }
-    if (cfg.resenas) { $("footResena").firstElementChild.href = cfg.resenas; mostrar($("footResena")); }
-    // Datos del negocio para Google: dirección y mapa (de config.js)
-    try {
-      const ld = JSON.parse($("datosNegocio").textContent);
-      if (cfg.direccion) ld.address = { "@type": "PostalAddress", streetAddress: cfg.direccion, addressCountry: "MX" };
-      if (cfg.mapa) ld.hasMap = cfg.mapa;
-      $("datosNegocio").textContent = JSON.stringify(ld);
-    } catch {}
-    // Número de 10 dígitos de México → se le agrega el 52 para WhatsApp
-    const numWa = ((d) => d.length === 10 ? "52" + d : d)(String(cfg.whatsapp || "").replace(/\D/g, ""));
-    const wa = numWa ? "https://wa.me/" + numWa : "";
-    if (wa) { $("footWhats").firstElementChild.href = wa; mostrar($("footWhats")); }
     const horario = Array.isArray(cfg.horario) ? cfg.horario : [];
-    if (cfg.direccion) {
-      $("direccion").textContent = cfg.direccion; mostrar($("filaDireccion"));
-      $("filaMapa").href = cfg.mapa || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(cfg.direccion);
-      mostrar($("filaMapa"));
+    function pintarContacto() {
+      if (cfg.resenas) { $("footResena").firstElementChild.href = cfg.resenas; mostrar($("footResena")); }
+      // Datos del negocio para Google: dirección y mapa (de config.js)
+      try {
+        const ld = JSON.parse($("datosNegocio").textContent);
+        if (cfg.direccion) ld.address = { "@type": "PostalAddress", streetAddress: cfg.direccion, addressCountry: "MX" };
+        if (cfg.mapa) ld.hasMap = cfg.mapa;
+        $("datosNegocio").textContent = JSON.stringify(ld);
+      } catch {}
+      // Número de 10 dígitos de México → se le agrega el 52 para WhatsApp
+      const numWa = ((d) => d.length === 10 ? "52" + d : d)(String(cfg.whatsapp || "").replace(/\D/g, ""));
+      const wa = numWa ? "https://wa.me/" + numWa : "";
+      if (wa) { $("footWhats").firstElementChild.href = wa; mostrar($("footWhats")); }
+      if (cfg.direccion) {
+        $("direccion").textContent = cfg.direccion; mostrar($("filaDireccion"));
+        $("filaMapa").href = cfg.mapa || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(cfg.direccion);
+        mostrar($("filaMapa"));
+      }
+      if (wa) { $("filaWhats").href = wa; mostrar($("filaWhats")); }
+      if (cfg.direccion || wa) mostrar($("bloqueContacto"));
+      if (cfg.direccion || wa || horario.length) { mostrar($("visitanos")); document.querySelectorAll(".ir-visita").forEach(mostrar); }
     }
-    if (wa) { $("filaWhats").href = wa; mostrar($("filaWhats")); }
-    if (cfg.direccion || wa) mostrar($("bloqueContacto"));
+    pintarContacto();
+    // Con los datos que se llenan en el panel (Ajustes → Sucursales)
+    SUC.listo.then(() => {
+      pintarContacto();
+      if (!SUC.varias()) return;
+      $("sucGrid").innerHTML = SUC.lista.map((x) => `<button type="button" class="suc-tarjeta" data-s="${esc(x.slug)}" aria-pressed="${SUC.elegida && x.slug === SUC.actual.slug}"><b>${esc(x.nombre)}</b>${x.direccion ? `<span>${esc(x.direccion)}</span>` : ""}</button>`).join("");
+      $("sucGrid").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) SUC.ir("index.html", SUC.lista.find((x) => x.slug === b.dataset.s)); };
+      mostrar($("sucursales"));
+    });
     if (horario.length) {
       $("horario").innerHTML = horario.map(([d, h]) => `<div class="fila"><span>${esc(d)}</span><span class="valor">${esc(h)}</span></div>`).join("");
       mostrar($("bloqueHorario"));
     }
-    if (cfg.direccion || wa || horario.length) { mostrar($("visitanos")); document.querySelectorAll(".ir-visita").forEach(mostrar); }
 
     // ---------- Aparecer al hacer scroll ----------
     const io = "IntersectionObserver" in window ? new IntersectionObserver((entradas) => {
@@ -548,7 +575,7 @@
 
     // ---------- Datos en vivo ----------
     let db = null;
-    try { db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey); } catch {}
+    try { db = SUC.cliente(); } catch {}
 
     const iconos = [
       tijeras,
@@ -637,7 +664,8 @@
       const { data, error } = await db.rpc("cola_publica");
       if (error || !data) return;
       const c = textoCola(data);
-      $("estadoTexto").textContent = c.txt;
+      await SUC.listo;
+      $("estadoTexto").textContent = (SUC.varias() ? SUC.actual.nombre + ": " : "") + c.txt;
       $("estado").querySelector(".punto").style.background = c.cerrado ? "#ff5a4f" : "";
       $("estado").querySelector(".punto").style.animation = c.cerrado ? "none" : "";
       mostrar($("estado"));

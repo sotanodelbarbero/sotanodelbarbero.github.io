@@ -97,10 +97,11 @@
   <script src="config.js"></script>
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="sucursales.js"></script>
   <script src="novedades.js" defer></script>
   <script>
     const cfg = window.BARBERIA;
-    const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+    const db = SUC.cliente();   // sabe de qué sucursal es esta página (sucursales.js)
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const peso = (n) => Number(n).toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
@@ -283,6 +284,7 @@
 
       if (data.estado === "atendiendo" && ultimoEstado && ultimoEstado !== "atendiendo") avisar();
       ultimoEstado = data.estado;
+      if (SUC.fijar(data.sucursal)) { servicios = []; elegido = null; }   // su turno es de otra sucursal: lo siguiente también
       pintarTurno(data);
       pintarSellos(t.token);
       $("actualizado").textContent = data.estado === "espera" || data.estado === "atendiendo"
@@ -321,6 +323,7 @@
                  <div class="stat"><div class="v">${d.antes}</div><div class="l">${d.antes === 1 ? "persona" : "personas"} antes de ti</div></div>
                  <div class="stat"><div class="v">~${d.minutos}</div><div class="l">minutos aprox.</div></div>
                </div>`}
+          ${SUC.varias() ? `<p class="small" style="margin:16px 0 0">Sucursal <b>${esc(d.sucursal?.nombre)}</b>${d.sucursal?.direccion ? " · " + esc(d.sucursal.direccion) : ""}</p>` : ""}
           <p class="muted small" style="margin:16px 0 0">Deja esta página abierta: aquí te avisamos cuando sea tu turno.</p>`;
         acc.innerHTML = `<button id="btnCancelar" class="big danger" style="background:var(--surface)">Cancelar mi turno</button>`;
         $("btnCancelar").onclick = cancelar;
@@ -388,7 +391,7 @@
       }
       if (data.estado !== "agendada" || !("puede_llegar" in data)) return;   // sin 11_llegada.sql no se muestra
       box.innerHTML = `<p style="margin:0 0 4px;font-weight:600;font-size:1.0625rem">Tienes cita hoy a las ${esc(hora12(data.hora))}</p>
-        <p class="muted small" style="margin:0 0 12px">${esc(data.servicio)}${data.barbero ? " con " + esc(data.barbero) : ""}. No necesitas formarte.</p>
+        <p class="muted small" style="margin:0 0 12px">${esc(data.servicio)}${data.barbero ? " con " + esc(data.barbero) : ""}${SUC.varias() && data.sucursal ? " en la sucursal <b>" + esc(data.sucursal.nombre) + "</b>" : ""}. No necesitas formarte.</p>
         ${data.puede_llegar
           ? `<button class="primary big" id="btnLlegueTurno" style="margin:0">Ya llegué</button><div class="error" id="errLlegueTurno" role="alert"></div>`
           : `<p class="small" style="margin:0 0 8px">Desde las <b>${esc(hora12(data.llegar_desde))}</b> podrás avisar aquí que ya llegaste.</p>`}
@@ -414,7 +417,7 @@
 
     // ---------- Inicio ----------
     // Si ya tiene un turno de hoy en este celular, lo mostramos en lugar del formulario
-    if (leer("turno")) seguirTurno(); else irAlFormulario();
+    if (leer("turno")) SUC.listo.then(seguirTurno); else irAlFormulario();
     setInterval(() => { if (!document.hidden && $("vistaTurno").classList.contains("hidden")) cargarCola(); }, 30000);
   </script>
 </body>
