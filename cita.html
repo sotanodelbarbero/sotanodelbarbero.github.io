@@ -233,6 +233,7 @@
   <script src="config.js"></script>
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="conexion.js"></script>
   <script src="sucursales.js"></script>
   <script src="enlinea.js"></script>
   <script src="novedades.js" defer></script>
@@ -413,15 +414,17 @@
     // ---------- Horas libres ----------
     let pedido = 0;
     async function cargarHoras(suave = false) {
-      const cont = $("horas");
-      const elegida = suave ? sel.hora : null;
-      sel.hora = null;
-      if (!sel.servicio) { cont.innerHTML = '<div class="aviso-horas">Elige primero un servicio para ver los horarios libres.</div>'; return; }
-      if (!sel.fecha) { cont.innerHTML = '<div class="aviso-horas">No hay días abiertos en las próximas dos semanas.</div>'; return; }
       const n = ++pedido;
+      const cont = $("horas");
+      let elegida = suave ? sel.hora : null;
+      if (!suave) sel.hora = null;
+      if (!sel.servicio) { cont.innerHTML = '<div class="aviso-horas">Elige primero un servicio para ver los horarios libres.</div>'; return; }
+      if (!sel.fecha) { cont.innerHTML = '<div class="aviso-horas">No hay días abiertos en el próximo mes.</div>'; return; }
       if (!suave) cont.innerHTML = '<div class="cargando"></div>';
       const { data, error } = await db.rpc("horarios_disponibles", { p_fecha: sel.fecha, p_servicio_id: sel.servicio, p_barbero_id: sel.barbero });
       if (n !== pedido) return; // llegó una respuesta vieja
+      if (suave) elegida = sel.hora; // pudo elegir otra mientras se consultaba en segundo plano
+      sel.hora = null;
       if (error) { cont.innerHTML = '<div class="aviso-horas">No se pudieron cargar los horarios. Revisa tu conexión.</div>'; return; }
       if (!data?.length) {
         cont.innerHTML = `<div class="aviso-horas">No quedan horarios libres este día${sel.barbero ? " con este barbero" : ""}.
@@ -444,9 +447,12 @@
     // Revisa los días siguientes (hasta 30) y salta al primero que tenga horarios
     async function buscarSiguiente() {
       const btn = $("btnSiguiente"); btn.disabled = true; btn.textContent = "Buscando…";
+      const n = pedido, servicio = sel.servicio, barbero = sel.barbero;
       const dias = Object.values(diasCal).filter((d) => d.abierto && d.fecha > sel.fecha).map((d) => d.fecha).sort();
       for (const f of dias) {
-        const { data } = await db.rpc("horarios_disponibles", { p_fecha: f, p_servicio_id: sel.servicio, p_barbero_id: sel.barbero });
+        const { data, error } = await db.rpc("horarios_disponibles", { p_fecha: f, p_servicio_id: servicio, p_barbero_id: barbero });
+        if (n !== pedido) return;
+        if (error) { btn.disabled = false; btn.textContent = "No se pudo buscar. Intenta otra vez"; return; }
         if (data?.length) {
           sel.fecha = f; mesVista = f.slice(0, 7); pintarMes(); cambio();
           $("paso4").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -588,11 +594,14 @@
     };
     const check = `<div class="check-ok" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>`;
 
+    let consultaCita = 0;
     async function verCita() {
+      const n = ++consultaCita;
       const c = leer("cita");
       if (!c) return irAlFormulario();
       await SUC.listo;
       const [{ data, error }, pg] = await Promise.all([db.rpc("estado_cita", { p_token: c.token }), EnLinea.pagoDe(c.token)]);
+      if (n !== consultaCita || leer("cita")?.token !== c.token) return;
       if (error) { mostrar("cita"); $("tarjetaCita").innerHTML = '<p class="muted">No se pudo cargar tu cita. Revisa tu conexión.</p>'; $("accionesCita").innerHTML = ""; return; }
       if (!data || data.estado === "no_vino") { guardar("cita", null); olvidarCita(c.token); return irAlFormulario(); }
       guardar("cita", { token: c.token, fecha: data.fecha, hora: data.hora });   // por si llegó con el enlace personal
@@ -791,7 +800,16 @@
     async function refrescarEnVivo() {
       if (!listo || $("vistaForm")?.classList.contains("hidden")) return;
       const { data } = await db.rpc("calendario_publico", { p_desde: hoyISO(), p_hasta: sumarDias(hoyISO(), 30) });
-      if (Array.isArray(data)) { for (const d of data) diasCal[d.fecha] = d; pintarMes(); }
+      if (!listo || $("vistaForm").classList.contains("hidden")) return;
+      if (Array.isArray(data)) {
+        diasCal = Object.fromEntries(data.map((d) => [d.fecha, d]));
+        if (!diasCal[sel.fecha]?.abierto) {
+          sel.fecha = data.find((d) => d.abierto)?.fecha || null;
+          sel.hora = null;
+          mesVista = (sel.fecha || hoyISO()).slice(0, 7);
+        }
+        pintarMes();
+      }
       if (sel.servicio && sel.fecha) { await cargarHoras(true); resumen(); }
     }
     const enVivo = () => { clearTimeout(vivoTimer); vivoTimer = setTimeout(refrescarEnVivo, 250); };
@@ -803,6 +821,7 @@
     let listo = false;
     // Al cambiar de sucursal: otros servicios, barberos y días
     function reiniciarFormulario() {
+      ++pedido;
       listo = false; servicios = []; barberos = [];
       Object.assign(sel, { servicio: null, barbero: null, fecha: null, hora: null });
       for (const k of Object.keys(diasCal)) delete diasCal[k];
@@ -812,6 +831,8 @@
       for (const el of [$("paso2"), $("barberos"), $("paso2").nextElementSibling]) el.classList.remove("hidden");
     }
     async function irAlFormulario() {
+      ++consultaCita;
+      EnLinea.pago($("pagoBox"), null, null);
       await SUC.asegurar();   // con varias sucursales, primero a cuál va
       mostrar("form");
       // Datos del cliente ya guardados (nombre y teléfono limpio)

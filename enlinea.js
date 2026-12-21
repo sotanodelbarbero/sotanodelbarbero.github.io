@@ -52,10 +52,11 @@ window.EnLinea = (() => {
     const hora = d.toLocaleTimeString("es-MX", { ...z, hour: "numeric", minute: "2-digit", hour12: true });
     return dia(d) === dia(new Date()) ? `las ${hora}` : `el ${d.toLocaleDateString("es-MX", { ...z, weekday: "long", day: "numeric", month: "long" })} a las ${hora}`;
   };
-  let reloj = null;
+  let reloj = null, revisionPago = 0;
 
   // cont: dónde se pinta · de: «cita» o «pedido» · cancelado: la cita o el pedido ya no sigue
   function pago(cont, token, g, { de = "cita", cancelado = false, nombre = "", alCambiar } = {}) {
+    const revision = ++revisionPago;
     clearTimeout(reloj);
     cont.innerHTML = "";
     if (!g || g.estado === "cancelado") return;
@@ -119,8 +120,9 @@ window.EnLinea = (() => {
     // Mientras falte algo, se revisa solo. Solo se vuelve a pintar si cambió, para no borrar lo que escribe.
     if (!["pendiente", "por_confirmar"].includes(g.estado)) return;
     const otra = () => { reloj = setTimeout(async () => {
-      if (!cont.isConnected) return;
+      if (revision !== revisionPago || !cont.isConnected) return;
       const n = document.hidden ? null : await pagoDe(token);
+      if (revision !== revisionPago) return;
       if (n && n.estado !== g.estado) alCambiar?.(); else otra();
     }, 15000); };
     otra();
@@ -129,10 +131,11 @@ window.EnLinea = (() => {
   // ---------- Opinión ----------
   let opinionDe = null;
   async function opinion(cont, token) {
-    if (!cont || !token || opinionDe === token) return;
+    if (!cont || !token || (opinionDe === token && cont.hasChildNodes())) return;
     opinionDe = token;
     const { data: o } = await rpc("mi_opinion", { p_token: token });
-    if (!o) { cont.innerHTML = ""; return; }
+    if (opinionDe !== token) return;
+    if (!o) { opinionDe = null; cont.innerHTML = ""; return; }
     const hecha = () => {
       cont.innerHTML = `<div class="el-caja"><h3>Gracias por tu opinión</h3><p>${estrellas(o.estrellas)}</p>${o.comentario ? `<p>${esc(o.comentario)}</p>` : ""}<button type="button" class="el-copiar" style="padding-left:0">Cambiarla</button></div>`;
       cont.querySelector("button").onclick = forma;

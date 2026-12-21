@@ -28,9 +28,9 @@ window.SUC = (() => {
   // Cliente de Supabase que dice de qué sucursal se trata. Sin sesión: aunque en este celular
   // esté abierto el panel, estas páginas siempre se ven como las ve un cliente.
   const conSucursal = (url, op = {}) => {
-    if (!slug || !String(url).includes("/rest/v1/")) return fetch(url, op);
+    if (!slug || !String(url).includes("/rest/v1/")) return window.conexion(url, op);
     const headers = new Headers(op.headers); headers.set("x-sucursal", slug);
-    return fetch(url, { ...op, headers });
+    return window.conexion(url, { ...op, headers });
   };
   const cliente = () => window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: conSucursal },

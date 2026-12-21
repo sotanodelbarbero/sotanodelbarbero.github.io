@@ -104,6 +104,7 @@
 
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="conexion.js"></script>
   <script src="sucursales.js"></script>
   <script src="enlinea.js"></script>
   <script>
@@ -168,9 +169,14 @@
     });
 
     async function abrirTienda() {
+      const n = ++consultaPedido;
+      clearTimeout(reloj);
+      EnLinea.pago($("pagoBox"), null, null);
       await SUC.asegurar();
+      if (n !== consultaPedido) return;
       $("vistaPedido").classList.add("hidden"); $("intro").classList.remove("hidden"); $("wrap").classList.add("ancha");
       const { data, error } = await rpc("tienda_publica");
+      if (n !== consultaPedido) return;
       tienda = data || { activa: false, productos: [] };
       if (error) tienda.activa = false;
       carrito = {};
@@ -212,12 +218,18 @@
     // ---------- Mi pedido ----------
     const ESTADOS = { nuevo: ["Lo estamos preparando", "Te avisamos aquí cuando puedas pasar."], listo: ["Ya puedes recogerlo", "Da tu nombre en la barbería."],
       entregado: ["Pedido entregado", "Gracias por tu compra."], cancelado: ["Pedido cancelado", ""] };
-    let reloj = null;
+    let reloj = null, consultaPedido = 0;
     async function verPedido(token) {
+      const n = ++consultaPedido;
       clearTimeout(reloj);
       $("vistaTienda").classList.add("hidden"); $("intro").classList.add("hidden"); $("wrap").classList.remove("ancha"); $("vistaPedido").classList.remove("hidden");
       const [{ data: d, error }, g] = await Promise.all([rpc("estado_pedido", { p_token: token }), EnLinea.pagoDe(token)]);
-      if (error) { $("tarjeta").innerHTML = '<p class="muted">No se pudo cargar tu pedido. Revisa tu conexión.</p>'; return; }
+      if (n !== consultaPedido) return;
+      if (error) {
+        $("tarjeta").innerHTML = '<p class="muted">No se pudo cargar tu pedido. Revisa tu conexión.</p>';
+        reloj = setTimeout(() => { if (n === consultaPedido) verPedido(token); }, 30000);
+        return;
+      }
       if (!d) { history.replaceState(null, "", "tienda.html"); return abrirTienda(); }
       SUC.fijar(d.sucursal);
       const curso = d.items.every((i) => i.inicia), falta = g?.estado === "pendiente" && d.estado !== "cancelado";
@@ -234,7 +246,11 @@
         <button type="button" class="big" id="btnSeguir">Volver a la tienda</button>`;
       $("btnSeguir").onclick = () => { history.pushState(null, "", "tienda.html"); abrirTienda(); scrollTo(0, 0); };
       if (["entregado", "cancelado"].includes(d.estado)) guardar("pedidos", (leer("pedidos") || []).filter((x) => x.token !== token));
-      else reloj = setTimeout(function otra() { if (document.hidden || falta) reloj = setTimeout(otra, 30000); else verPedido(token); }, 30000);
+      else reloj = setTimeout(function otra() {
+        if (n !== consultaPedido) return;
+        const ref = $("elRef");   // no borrar el folio que está escribiendo (el pago se revisa aparte cada 15 s)
+        if (document.hidden || (ref && (ref.value || document.activeElement === ref))) reloj = setTimeout(otra, 30000); else verPedido(token);
+      }, 30000);
     }
 
     async function inicio() {
