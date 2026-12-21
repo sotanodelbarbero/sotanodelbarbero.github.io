@@ -1610,7 +1610,6 @@
   </dialog>
 
   <script src="config.js"></script>
-  <script src="conexion.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script>
   const cfg = window.BARBERIA;
@@ -1622,9 +1621,9 @@
     return localStorage.getItem("panel-suc");
   } catch { return null; } })();
   const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: (url, op = {}) => {
-    if (!sucId || !String(url).includes("/rest/v1/")) return window.conexion(url, op);
+    if (!sucId || !String(url).includes("/rest/v1/")) return fetch(url, op);
     const headers = new Headers(op.headers); if (!headers.has("x-sucursal")) headers.set("x-sucursal", String(sucId));
-    return window.conexion(url, { ...op, headers });
+    return fetch(url, { ...op, headers });
   } } });
   // Una consulta de TODAS las sucursales (solo el admin): todas(db.from("visitas").select("*"))
   const todas = (consulta) => { consulta.headers = { ...consulta.headers, "x-sucursal": "todas" }; return consulta; };

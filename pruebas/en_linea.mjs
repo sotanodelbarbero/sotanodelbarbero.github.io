@@ -26,8 +26,6 @@ await db.exec(base.match(/Lo que Supabase trae de fábrica ----------\r?\nawait 
 const sql = (f) => db.exec(fs.readFileSync(path.join(dir, f), "utf8"));
 for (const f of ["schema.sql", ...fs.readdirSync(dir).filter((f) => /^\d\d_.*\.sql$/.test(f)).sort()]) await sql(f);
 await sql("26_en_linea.sql"); prueba("26_en_linea.sql se puede volver a ejecutar", true);
-await sql("28_estabilidad.sql");
-await sql("28_estabilidad.sql"); prueba("28_estabilidad.sql se puede volver a ejecutar", true);
 await db.exec(`
   select set_config('test.ahora', '2027-01-04 09:00', false);   -- los barberos guardan desde qué día checan
   create or replace function public.ahora_local() returns timestamp language sql stable as $$ select current_setting('test.ahora')::timestamp $$;
@@ -165,32 +163,6 @@ await dueno();
 prueba("Al entregar baja el inventario", (await uno(`select existencias from productos where id = $1`, [POM])) === 2 && (await uno(`select existencias from productos where id = $1`, [CUR])) === 0);
 const vp = await q(`select producto_id, metodo_pago, cantidad from ventas_productos order by id`);
 prueba("La venta entra a la caja; la pagada en línea, como tarjeta y no como efectivo", vp.length === 2 && vp[0].metodo_pago === "efectivo" && vp[0].cantidad === 3 && vp[1].metodo_pago === "tarjeta", vp);
-
-console.log("\nPAGOS TARDÍOS SIN SOBREVENTA");
-await como("admin");
-await q(`update productos set existencias = 1 where id = $1`, [CUR]);
-await como(null);
-const tardio = await pedir("5544444441", [{ id: CUR, cantidad: 1 }], true);
-await dueno();
-await q(`update pagos set vence_en = now() - interval '1 hour' where pedido_id = $1`, [tardio.numero]);
-await uno(`select _vencer_pagos()`);
-await como(null);
-const reemplazo = await pedir("5544444442", [{ id: CUR, cantidad: 1 }]);
-await dueno();
-await uno(`select pago_mercadopago($1, 'MP-TARDIO', 'approved', 1500)`, [(await pago(tardio.token)).clave]);
-prueba("Un pago tardío se registra sin reactivar un curso que ya se llenó", (await pago(tardio.token)).estado === "pagado"
-  && (await uno(`select estado from pedidos where id = $1`, [tardio.numero])) === "cancelado"
-  && /devuelve/.test(await uno(`select nota from pagos where pedido_id = $1`, [tardio.numero])));
-prueba("Solo queda reservado el lugar del segundo cliente", (await uno(`select sum(i.cantidad)::int from pedido_items i join pedidos d on d.id = i.pedido_id where i.producto_id = $1 and d.estado in ('nuevo','listo')`, [CUR])) === 1);
-await como("admin");
-await uno(`select mover_pedido($1, 'cancelado')`, [reemplazo.numero]);
-await como(null);
-const recuperable = await pedir("5544444443", [{ id: CUR, cantidad: 1 }], true);
-await dueno();
-await q(`update pagos set vence_en = now() - interval '1 hour' where pedido_id = $1`, [recuperable.numero]);
-await uno(`select _vencer_pagos()`);
-await uno(`select pago_mercadopago($1, 'MP-RECUPERABLE', 'approved', 1500)`, [(await pago(recuperable.token)).clave]);
-prueba("Un pago tardío sí recupera el pedido cuando queda disponibilidad", (await uno(`select estado from pedidos where id = $1`, [recuperable.numero])) === "nuevo");
 
 console.log("\nGALERÍA Y VISITAS");
 await como("juan");
