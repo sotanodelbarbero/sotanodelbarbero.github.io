@@ -60,13 +60,14 @@ for (const f of ["07_citas.sql", "08_panel.sql", "09_calendario.sql", "10_equipo
 }
 
 // Del 20 al 24 van después, dos veces: 24 (sucursales) reemplaza funciones de los anteriores y siempre es el último
-for (const vuelta of [1, 2]) for (const f of ["20_retrasos.sql", "21_automatico.sql", "22_telegram.sql", "23_recomendados.sql", "24_sucursales.sql", "25_google_calendar.sql", "26_en_linea.sql"]) {
+for (const vuelta of [1, 2]) for (const f of ["20_retrasos.sql", "21_automatico.sql", "22_telegram.sql", "23_recomendados.sql", "24_sucursales.sql", "25_google_calendar.sql", "26_en_linea.sql", "27_checador.sql", "28_estabilidad.sql"]) {
   try { await db.exec(fs.readFileSync(path.join(dir, f), "utf8")); if (vuelta === 2) prueba(f + " se puede volver a ejecutar", true); }
   catch (e) { prueba(f + " carga sin error (vuelta " + vuelta + ")", false, e.message); try { await db.exec("rollback"); } catch {} }
 }
 
 // Reloj de pruebas: reemplaza la hora real por test.ahora
 await db.exec(`
+  select set_config('test.ahora', '2027-01-04 09:00', false);   -- los barberos guardan desde qué día checan
   create or replace function public.ahora_local() returns timestamp language sql stable as $$ select current_setting('test.ahora')::timestamp $$;
   create or replace function public.hoy_local() returns date language sql stable as $$ select public.ahora_local()::date $$;
 `);

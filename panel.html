@@ -374,6 +374,26 @@
       .sidebar.mas-der.mas-izq .tabs { -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); }
     }
 
+    /* ===== Checador (27_checador.sql) ===== */
+    .checa { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; border-color: color-mix(in srgb, var(--oro) 45%, transparent); }
+    .checa.urge { border-color: var(--warn); }
+    .checa .txt { flex: 1; min-width: 0; }
+    .checa h2 { font-size: 1.125rem; }
+    .checa p { margin: 4px 0 0; }
+    .checa .acc { display: flex; flex-direction: column; gap: 4px; flex: none; }
+    .checa .acc .primary { min-height: 52px; padding-inline: 28px; font-size: 1.0625rem; }
+    @media (max-width: 560px) { .checa { flex-direction: column; align-items: stretch; gap: 12px; } }
+    .asis { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+    .asis:first-child { border-top: 0; }
+    .asis .q { flex: 1 1 180px; min-width: 0; }
+    .asis .acc { display: flex; gap: 6px; flex: none; }
+    .asis .acc button { padding: 8px 12px; font-size: .875rem; }
+    .asis-e { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .8125rem; font-weight: 600; background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .asis-e.bien { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+    .asis-e.ojo { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+    .asis-e.mal { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+    .asis-sub { margin: 20px 0 8px; font-size: 1rem; }
+
     /* ===== Publicar horario en WhatsApp ===== */
     .publicar { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; border-color: rgba(37,211,102,.35);
       background: linear-gradient(160deg, rgba(37,211,102,.1), rgba(37,211,102,.02)), var(--surface); }
@@ -878,6 +898,8 @@
     </header>
     <div class="suc-movil no-print"><select class="suc-sel hidden" aria-label="Sucursal que estás viendo"></select></div>
 
+    <!-- Checador del barbero (27_checador.sql) -->
+    <div id="checaBarra" class="card checa hidden no-print"></div>
     <!-- Inicio -->
     <section id="tab-inicio">
       <div class="saludo">
@@ -1342,6 +1364,26 @@
         <div class="fila" style="flex:0 0 auto"><button class="primary" id="btnNuevoBarbero">+ Agregar barbero</button></div>
       </div>
       <p class="muted" style="margin:0 0 14px">Toca a un barbero para ver sus números, sus citas y sus días libres. Cada uno entra al panel con su correo y contraseña.</p>
+      <div class="card" id="cardAsistencia" style="margin-bottom:16px">
+        <div class="card-t" style="flex-wrap:wrap">
+          <div style="flex:1 1 220px"><h2>Asistencia</h2><p class="muted small" id="asisTxt" style="margin:4px 0 0"></p></div>
+          <button type="button" id="asisAjustes" class="hidden">Ajustes</button>
+        </div>
+        <div id="asisCuerpo" class="hidden">
+          <div id="asisHoy"></div>
+          <div id="asisRevisar"></div>
+          <h3 class="asis-sub">Por periodo</h3>
+          <div class="fila" style="flex-wrap:wrap;margin-bottom:8px">
+            <div class="seg" id="asisRango" role="group" aria-label="Periodo" style="flex:2 1 280px">
+              <button type="button" data-r="semana" aria-pressed="true">Esta semana</button>
+              <button type="button" data-r="mes" aria-pressed="false">Este mes</button>
+              <button type="button" data-r="pasado" aria-pressed="false">Mes pasado</button>
+            </div>
+            <button type="button" id="asisCsv" style="flex:0 1 auto">Exportar a Excel</button>
+          </div>
+          <div class="tabla-scroll"><table id="asisTabla" class="tabla-cards"></table></div>
+        </div>
+      </div>
       <div class="eq-barra">
         <div class="seg" id="eqFiltro" role="group" aria-label="Mostrar">
           <button type="button" data-f="activos" aria-pressed="true">Activos</button>
@@ -1568,6 +1610,7 @@
   </dialog>
 
   <script src="config.js"></script>
+  <script src="conexion.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script>
   const cfg = window.BARBERIA;
@@ -1579,9 +1622,9 @@
     return localStorage.getItem("panel-suc");
   } catch { return null; } })();
   const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: (url, op = {}) => {
-    if (!sucId || !String(url).includes("/rest/v1/")) return fetch(url, op);
+    if (!sucId || !String(url).includes("/rest/v1/")) return window.conexion(url, op);
     const headers = new Headers(op.headers); if (!headers.has("x-sucursal")) headers.set("x-sucursal", String(sucId));
-    return fetch(url, { ...op, headers });
+    return window.conexion(url, { ...op, headers });
   } } });
   // Una consulta de TODAS las sucursales (solo el admin): todas(db.from("visitas").select("*"))
   const todas = (consulta) => { consulta.headers = { ...consulta.headers, "x-sucursal": "todas" }; return consulta; };
@@ -1770,6 +1813,7 @@
       if (esAdmin()) { pintarAvisoPublicar(); setTimeout(prepararHoy, 1500); }
       suscribir();
       suscribirSitio().then(() => { if (hay26() && visible("inicio")) cargarInicio(); });
+      arrancarChecador();
       try { localStorage.setItem("equipo", "1"); } catch {}   // las visitas de este celular a la página no se cuentan
       prepararPush();
       prepararTelegram();
@@ -2034,6 +2078,7 @@
     ["gastos", "Gastos"], ["servicios", "Servicios"], ["productos", "Productos"], ["barberos", "Barberos"], ["perfiles", "Cuentas"],
     ["sucursales", "Sucursales"], ["horario", "Horario"], ["horario_especial", "Días especiales"], ["bloqueos", "Bloqueos"], ["barbero_turno", "Turnos"], ["barbero_turno_dia", "Turnos por día"],
     ["pagos", "Pagos en línea"], ["pedidos", "Pedidos"], ["pedido_items", "Artículos de pedidos"], ["opiniones", "Opiniones"],
+    ["checadas", "Asistencia"], ["checadas_cambios", "Cambios de asistencia"],
   ];
   const ultimoRespaldo = () => { try { return user?.user_metadata?.ultimo_respaldo || localStorage.getItem("ultimo-respaldo") || null; } catch { return user?.user_metadata?.ultimo_respaldo || null; } };
   function pintarRespaldo() {
@@ -2422,8 +2467,9 @@
     if (tab === "precios") pintarPrecios();
     if (tab === "productos") { cargarCatalogos().then(pintarProductos); cargarPedidos(); }
     if (tab === "sitio") cargarSitio();
-    if (tab === "equipo") pintarEquipo();
+    if (tab === "equipo") pintarEquipo().then(cargarAsistencia);
     if (tab === "fotos") cargarFotos();
+    pintarChecador();
     try { localStorage.setItem("panel-tab", tab); localStorage.setItem("visto-" + tab, "1"); } catch {}
     if (historial && location.hash !== "#" + tab) history.pushState({ tab }, "", "#" + tab);
     if ($("dlgMas").open) $("dlgMas").close();
@@ -2619,6 +2665,8 @@
   function ponerseAlDia() {
     cargarHoy(); cargarCitasHoy();
     if (visible("inicio")) cargarInicio();
+    if (che.mio) cargarMiChecador();
+    if (visible("equipo")) cargarAsistencia();
     if (visible("citas")) cargarCitas();
     if (visible("corte")) cargarCorte();
     if (visible("sitio")) cargarSitio();
@@ -3789,6 +3837,238 @@
     const alCambiar = () => pronto("sitio", () => { if (visible("sitio")) cargarSitio(); if (visible("productos")) cargarPedidos(); if (visible("inicio")) cargarInicio(); }, 400);
     canalSitio = ["pedidos", "pagos", "opiniones"].reduce((c, t) => c.on("postgres_changes", { event: "*", schema: "public", table: t }, alCambiar), db.channel("panel-sitio"));
     canalSitio.subscribe();
+  }
+
+  // =========================================================
+  //  Checador: entrada y salida del equipo (27_checador.sql)
+  // =========================================================
+  const FALTA_27 = "Falta ejecutar supabase/27_checador.sql en Supabase.";
+  const che = { instalado: false, mio: null, config: null, reciente: [], filas: [], periodo: "semana", ocupado: false, detalle: null };
+  const horaMx = (ts) => ts ? new Intl.DateTimeFormat("en-GB", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ts)) : "";
+  const durTxt = (min) => min > 0 && min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
+  const metrosTxt = (m) => m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`;
+  // Ubicación del celular en este momento. Si no se puede, { falla } y se checa sin ella.
+  const ubicar = () => new Promise((ok) => {
+    if (!navigator.geolocation) return ok({ falla: "Este celular no da su ubicación." });
+    setTimeout(() => ok({ falla: "El celular tardó mucho en dar la ubicación." }), 45000);
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude, precision: p.coords.accuracy }),
+      (e) => ok({ falla: e.code === 1 ? "El permiso de ubicación está apagado." : "El celular no encontró la ubicación." }),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 20000 });
+  });
+
+  // ---------- El barbero ----------
+  async function cargarMiChecador() {
+    if (!user || esAdmin() || che.ocupado) return;
+    const { data, error } = await db.rpc("mi_checador");
+    if (!error) che.mio = data; else if (/schema cache/i.test(error.message)) che.mio = null;
+    pintarChecador();
+  }
+  // En Inicio sale siempre; en las demás secciones, solo cuando le falta checar
+  function pintarChecador() {
+    const caja = $("checaBarra"), m = che.mio;
+    if (che.ocupado) return;
+    if (!m?.activo) return caja.classList.add("hidden");
+    if (m.fecha !== hoyISO()) { che.mio = null; caja.classList.add("hidden"); return void cargarMiChecador(); }   // empezó otro día
+    const ahora = ahoraMin(), de = m.entra ? aMin(m.entra) : null, ds = m.sale ? aMin(m.sale) : null;
+    const faltaE = !m.entrada && m.trabaja && ahora >= de - 30 && ahora < ds, faltaS = !!m.entrada && !m.salida && ds != null && ahora >= ds;
+    caja.classList.toggle("hidden", !visible("inicio") && !faltaE && !faltaS);
+    const tarde = faltaE && ahora > de + m.tolerancia;
+    caja.classList.toggle("urge", tarde || faltaS);
+    const turno = m.trabaja ? `Tu turno: ${hhmm(m.entra)} a ${hhmm(m.sale)}` : "Hoy no tienes turno";
+    const raro = (r) => r === "lejos" ? " · fuera del local" : r === "sin_ubicacion" ? " · sin ubicación" : "";
+    const [titulo, txt, boton] = !m.entrada
+      ? [tarde ? "No has checado tu entrada" : m.trabaja ? "Checa tu entrada" : "Hoy descansas", turno + (m.ubicacion ? ". Al checar te pide tu ubicación; solo se guarda a cuántos metros estás del local." : ""), ["entrada", "Checar entrada", m.trabaja]]
+      : !m.salida ? [faltaS ? "No olvides checar tu salida" : `Entraste a las ${horaMx(m.entrada)}`, (faltaS ? `Entraste a las ${horaMx(m.entrada)}. ` : "") + turno + raro(m.entrada_rev), ["salida", "Checar salida", faltaS]]
+      : ["Listo por hoy ✓", `Entraste a las ${horaMx(m.entrada)} y saliste a las ${horaMx(m.salida)}${raro(m.entrada_rev) || raro(m.salida_rev)}`, null];
+    const h = `<div class="txt"><h2>${titulo}</h2><p class="muted small">${txt}</p></div>
+      <div class="acc">${boton ? `<button type="button" class="${boton[2] ? "primary" : ""}" data-checar="${boton[0]}">${boton[1]}</button>` : ""}<button type="button" class="ghost small" data-mis-checadas>Mis checadas</button></div>`;
+    if (caja.dataset.h !== h) { caja.dataset.h = h; caja.innerHTML = h; }
+  }
+  async function checar(tipo, btn) {
+    const m = che.mio; if (!m || che.ocupado) return;
+    if (tipo === "salida" && !confirm(m.sale && ahoraMin() < aMin(m.sale) ? `Tu turno termina a las ${hhmm(m.sale)}. ¿Checar tu salida ahora?` : "¿Checar tu salida?")) return;
+    che.ocupado = true; btn.disabled = true;
+    try {
+      let u = {};
+      if (m.ubicacion) { btn.textContent = "Buscando ubicación…"; u = await ubicar(); }
+      btn.textContent = "Guardando…";
+      const { data, error } = await db.rpc("checar", { p_tipo: tipo, p_lat: u.lat ?? null, p_lon: u.lon ?? null, p_precision: u.precision ?? null });
+      if (error) toast(/fetch|network/i.test(error.message) ? "No se pudo checar. Revisa tu internet e intenta otra vez." : error.message, { tipo: "error" });
+      else {
+        che.mio = data;
+        const rev = data[tipo + "_rev"];
+        toast(`${tipo === "entrada" ? "Entrada" : "Salida"} a las ${horaMx(data[tipo])}${rev === "lejos" ? ". Quedó como fuera del local; Alejandro la va a revisar." : rev === "sin_ubicacion" ? `. Quedó sin ubicación${u.falla ? ` (${u.falla.replace(/\.$/, "").toLowerCase()})` : ""}; Alejandro la va a revisar.` : ""}`);
+      }
+    } finally { che.ocupado = false; delete $("checaBarra").dataset.h; pintarChecador(); cargarMiChecador(); }
+  }
+  $("checaBarra").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-checar]"); if (b) return checar(b.dataset.checar, b);
+    if (e.target.closest("[data-mis-checadas]")) abrirMisChecadas();
+  });
+  async function abrirMisChecadas() {
+    const { data, error } = await db.from("checadas").select("*").eq("barbero_id", miBarbero).gte("fecha", sumarDia(hoyISO(), -31)).order("fecha", { ascending: false });
+    if (error) return toast("No se pudieron cargar tus checadas. Revisa tu conexión.", { tipo: "error" });
+    $("dcTitulo").textContent = "Mis checadas"; $("dcAcciones").innerHTML = ""; $("dcCuerpo").onclick = null;
+    $("dcCuerpo").innerHTML = `<p class="muted small" style="margin:0 0 8px">Los últimos 31 días. Si algo está mal, dile a Alejandro para que lo corrija.</p>` + (data.map((r) => `<div class="asis"><div class="q"><b>${esc(fechaCorta(r.fecha))}</b><div class="muted small">${r.entrada
+      ? `${horaMx(r.entrada)} a ${r.salida ? horaMx(r.salida) : "—"}${r.salida ? " · " + durTxt(Math.round((new Date(r.salida) - new Date(r.entrada)) / 60000)) : r.fecha < hoyISO() ? " · no checaste salida" : ""}${r.corregida_en ? " · corregida" : ""}`
+      : r.justificada ? "Falta justificada" : "No checaste"}${r.nota ? " · " + esc(r.nota) : ""}</div></div></div>`).join("") || '<p class="muted">Todavía no tienes checadas.</p>');
+    $("dlgCita").showModal();
+  }
+
+  // ---------- Alejandro: Equipo › Asistencia ----------
+  const nombreDe = (id) => barbero(id)?.nombre || "Barbero";
+  const ESTADO_ASIS = { puntual: ["bien", "A tiempo"], retardo: ["ojo", "Retardo"], extra: ["", "Día extra"], falta: ["mal", "Falta"], justificada: ["", "Justificada"], tarde: ["mal", "No ha llegado"], pendiente: ["", "Aún no entra"] };
+  const etiquetaAsis = (r) => { const [cls, txt] = r.estado === "puntual" && r.retardo_min ? ["", "Retardo justificado"] : ESTADO_ASIS[r.estado] || ["", r.estado]; return `<span class="asis-e ${cls}">${txt}${r.estado === "retardo" ? ` · ${durTxt(r.retardo_min)}` : ""}</span>`; };
+  const horasAsis = (r) => r.entrada ? `${horaMx(r.entrada)}${r.salida ? ` a ${horaMx(r.salida)}` : r.sin_salida ? " · no checó salida" : " · sigue aquí"}` : r.debe_entrar ? `Su turno: ${hhmm(r.debe_entrar)} a ${hhmm(r.debe_salir)}` : "";
+  const lugarAsis = (r) => [["entrada", "Entrada"], ["salida", "Salida"]].map(([k, t]) => r[k + "_rev"] === "lejos" ? `${t} a ${metrosTxt(r[k + "_metros"] || 0)} del local` : r[k + "_rev"] === "sin_ubicacion" ? `${t} sin ubicación` : "").filter(Boolean).join(" · ");
+  const pideOjo = (r) => r.por_revisar || (r.sin_salida && !r.revisada);
+  function rangoAsis() {
+    const hoy = hoyISO(), ini = hoy.slice(0, 8) + "01";
+    if (che.periodo === "semana") return [sumarDia(hoy, -((partesFecha(hoy).dow + 6) % 7)), hoy];
+    if (che.periodo === "mes") return [ini, hoy];
+    const fin = sumarDia(ini, -1); return [fin.slice(0, 8) + "01", fin];
+  }
+  async function cargarAsistencia() {
+    if (!esAdmin()) return;
+    const c = await db.from("checador_config").select("*").eq("sucursal_id", suc?.id || 1).maybeSingle();
+    che.instalado = !c.error; che.config = c.error ? null : c.data;
+    const on = !!che.config?.activo;
+    $("asisCuerpo").classList.toggle("hidden", !on);
+    $("asisAjustes").classList.toggle("hidden", !!c.error);
+    $("asisAjustes").textContent = on ? "Ajustes" : "Encender"; $("asisAjustes").classList.toggle("primary", !on);
+    if (c.error) return void ($("asisTxt").textContent = /schema cache|does not exist/i.test(c.error.message) ? FALTA_27 : "No se pudo cargar. Revisa tu conexión.");
+    const sinCuenta = barberos.filter((b) => b.activo && !perfiles.some((p) => p.barbero_id === b.id && p.rol)).map((b) => b.nombre);
+    $("asisTxt").textContent = !on ? "Tu equipo checa su entrada y su salida desde su celular, y aquí ves retardos, faltas y horas trabajadas."
+      : `Tolerancia: ${che.config.tolerancia} min. ${che.config.lat == null ? "No se pide ubicación." : `Se revisa que estén a ${che.config.radio_m} m del local.`}${sinCuenta.length ? ` Sin cuenta no pueden checar: ${sinCuenta.join(", ")}.` : ""}`;
+    if (!on) return;
+    const hoy = hoyISO(), [d, h] = rangoAsis();
+    const [a, b] = await Promise.all([db.rpc("reporte_asistencia", { p_desde: sumarDia(hoy, -30), p_hasta: hoy }), db.rpc("reporte_asistencia", { p_desde: d, p_hasta: h })]);
+    if (a.error || b.error) return toast("No se pudo cargar la asistencia: " + (a.error || b.error).message, { tipo: "error" });
+    che.reciente = a.data || []; che.filas = b.data || [];
+    pintarAsistencia();
+  }
+  const filaAsis = (r, conFecha) => `<div class="asis"><div class="q"><b>${esc(conFecha === "fecha" ? fechaCorta(r.fecha) : nombreDe(r.barbero_id))}</b>${conFecha === "ambos" ? ` <span class="muted small">${esc(fechaCorta(r.fecha))}</span>` : ""}
+      <div class="muted small">${esc([horasAsis(r), r.salida ? durTxt(r.minutos) : "", r.antes_min ? `salió ${durTxt(r.antes_min)} antes` : "", lugarAsis(r), r.corregida ? "corregida" : "", r.nota].filter(Boolean).join(" · "))}</div></div>
+      ${etiquetaAsis(r)}<div class="acc">${r.id && pideOjo(r) ? `<button type="button" data-asis-ok="${r.id}">Está bien</button>` : ""}<button type="button" class="ghost" data-asis-ed="${r.barbero_id}|${r.fecha}">Corregir</button></div></div>`;
+  function pintarAsistencia() {
+    const hoy = hoyISO(), deHoy = che.reciente.filter((r) => r.fecha === hoy), rev = che.reciente.filter((r) => r.fecha < hoy && pideOjo(r)).reverse();
+    $("asisHoy").innerHTML = `<h3 class="asis-sub" style="margin-top:4px">Hoy</h3>` + (deHoy.map((r) => filaAsis(r)).join("") || '<p class="muted small" style="margin:0">Hoy nadie con cuenta tiene turno.</p>');
+    $("asisRevisar").innerHTML = rev.length ? `<h3 class="asis-sub">Por revisar (${rev.length})</h3>` + rev.map((r) => filaAsis(r, "ambos")).join("") : "";
+    const por = new Map();
+    for (const r of che.filas) {
+      const x = por.get(r.barbero_id) || { id: r.barbero_id, dias: 0, min: 0, ret: 0, retMin: 0, faltas: 0, just: 0, sin: 0 };
+      if (r.entrada) x.dias++; x.min += r.minutos;
+      if (r.estado === "retardo") { x.ret++; x.retMin += r.retardo_min; }
+      if (r.estado === "falta") x.faltas++; if (r.estado === "justificada") x.just++; if (r.sin_salida) x.sin++;
+      por.set(r.barbero_id, x);
+    }
+    const lista = [...por.values()].sort((a, b) => nombreDe(a.id).localeCompare(nombreDe(b.id)));
+    $("asisTabla").innerHTML = `<thead><tr><th>Barbero</th><th class="num">Días</th><th class="num">Horas</th><th class="num">Retardos</th><th class="num">Faltas</th><th></th></tr></thead><tbody>` + (lista.map((x) => `<tr>
+      <td><b>${esc(nombreDe(x.id))}</b>${x.sin ? `<div class="muted small">${cuantos(x.sin, "día", "días")} sin checar salida: ${x.sin === 1 ? "no suma" : "no suman"} horas</div>` : ""}</td>
+      <td class="num" data-l="Días">${x.dias}</td><td class="num" data-l="Horas">${durTxt(x.min)}</td>
+      <td class="num" data-l="Retardos">${x.ret}${x.ret ? ` <span class="muted small">(${durTxt(x.retMin)})</span>` : ""}</td>
+      <td class="num" data-l="Faltas">${x.faltas}${x.just ? ` <span class="muted small">+ ${x.just} just.</span>` : ""}</td>
+      <td class="num"><button type="button" data-asis-b="${x.id}">Ver días</button></td></tr>`).join("") || '<tr><td colspan="6" class="muted">Sin checadas en este periodo.</td></tr>') + "</tbody>";
+    if ($("dlgCita").open && $("dcCuerpo").dataset.vista === "asistencia") pintarDiasAsis();
+  }
+  function pintarDiasAsis() {
+    const dias = che.filas.filter((r) => r.barbero_id === che.detalle).reverse();
+    $("dcCuerpo").innerHTML = `<button type="button" data-asis-ed="${che.detalle}|">+ Capturar un día que falta</button>` + (dias.map((r) => filaAsis(r, "fecha")).join("") || '<p class="muted">Sin checadas en este periodo.</p>');
+  }
+  $("asisCuerpo").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-asis-b]"); if (!b) return clicAsis(e);
+    che.detalle = Number(b.dataset.asisB);
+    $("dcTitulo").textContent = "Asistencia de " + nombreDe(che.detalle); $("dcAcciones").innerHTML = "";
+    $("dcCuerpo").dataset.vista = "asistencia"; $("dcCuerpo").onclick = clicAsis;
+    pintarDiasAsis(); $("dlgCita").showModal();
+  });
+  async function clicAsis(e) {
+    const o = e.target.closest("[data-asis-ok]"), ed = e.target.closest("[data-asis-ed]");
+    if (ed) { const [b, f] = ed.dataset.asisEd.split("|"); return corregirAsis(Number(b), f || null); }
+    if (!o) return;
+    o.disabled = true;
+    const { error } = await db.rpc("aprobar_checada", { p_id: Number(o.dataset.asisOk) });
+    if (error) { o.disabled = false; return toast("No se pudo guardar: " + error.message, { tipo: "error" }); }
+    toast("Marcada como revisada"); cargarAsistencia();
+  }
+  function corregirAsis(bid, fecha) {
+    const r = [...che.filas, ...che.reciente].find((x) => x.barbero_id === bid && x.fecha === fecha) || {};
+    abrirSimple(`${nombreDe(bid)}${fecha ? " · " + fechaCorta(fecha) : ""}`, `
+      ${fecha ? "" : `<label for="asF">Día</label><input type="date" id="asF" max="${hoyISO()}" value="${hoyISO()}">`}
+      <div class="fila"><div><label for="asE">Entrada</label><input type="time" id="asE" value="${horaMx(r.entrada)}"></div><div><label for="asS">Salida</label><input type="time" id="asS" value="${horaMx(r.salida)}"></div></div>
+      <p class="muted small" style="margin:6px 0 0">${r.debe_entrar ? `Su turno: ${hhmm(r.debe_entrar)} a ${hhmm(r.debe_salir)}. ` : ""}Deja la hora en blanco si no vino.</p>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:12px"><input type="checkbox" id="asJ" style="width:auto" ${r.justificada ? "checked" : ""}> Justificar (no cuenta como falta ni retardo)</label>
+      <label for="asN">Nota (opcional; la ve el barbero)</label><input id="asN" maxlength="200" value="${esc(r.nota || "")}" placeholder="Se le olvidó, cita con el doctor…">
+      <div id="asHist" class="muted small" style="margin-top:12px"></div>`, async () => {
+      const f = fecha || $("asF").value; if (!f) return "Elige el día.";
+      const { error } = await db.rpc("corregir_checada", { p_barbero: bid, p_fecha: f, p_entrada: $("asE").value || null, p_salida: $("asS").value || null, p_justificada: $("asJ").checked, p_nota: $("asN").value });
+      if (error) return error.message;
+      toast("Corrección guardada"); cargarAsistencia();
+    });
+    if (r.id) db.from("checadas_cambios").select("*").eq("checada_id", r.id).order("id", { ascending: false }).limit(5).then(({ data }) => {
+      const caja = $("asHist"); if (!caja || !data?.length) return;
+      const quien = (id) => (perfiles.find((p) => p.user_id === id)?.email || "administrador").split("@")[0];
+      caja.innerHTML = "<b>Cambios:</b>" + data.map((c) => `<div>${esc(quien(c.por))}, ${esc(fechaCorta(diaMx(c.en)))} ${horaMx(c.en)}. Antes: ${c.antes?.entrada ? `${horaMx(c.antes.entrada)} a ${horaMx(c.antes.salida) || "—"}` : "sin checar"}</div>`).join("");
+    });
+  }
+  $("asisRango").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-r]"); if (!b) return;
+    che.periodo = b.dataset.r; $("asisRango").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    cargarAsistencia();
+  });
+  $("asisAjustes").onclick = () => {
+    const c = che.config || {}; let punto = c.lat != null ? { lat: c.lat, lon: c.lon } : null;
+    const pinta = (txt) => { $("acUbi").textContent = txt || (punto ? "Ubicación del local guardada ✓" : "Sin ubicación: no se revisa dónde están al checar."); $("acQuitar").classList.toggle("hidden", !punto); };
+    abrirSimple("Checador del equipo", `
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="acOn" style="width:auto" ${c.activo || !che.config ? "checked" : ""}> Encendido</label>
+      <label for="acTol">Minutos de tolerancia</label><input type="number" id="acTol" min="0" max="60" inputmode="numeric" value="${c.tolerancia ?? 10}">
+      <label>Ubicación del local</label>
+      <p class="muted small" id="acUbi" style="margin:0 0 8px"></p>
+      <div class="fila"><button type="button" id="acPoner">Usar mi ubicación actual</button><button type="button" class="ghost" id="acQuitar" style="flex:0 0 auto">Quitar</button></div>
+      <label for="acRadio">Qué tan cerca deben estar</label><select id="acRadio">${[...new Set([100, 150, 300, 500, c.radio_m || 150])].sort((a, b) => a - b).map((m) => `<option value="${m}" ${m === (c.radio_m || 150) ? "selected" : ""}>${m} metros</option>`).join("")}</select>
+      <p class="muted small" style="margin:10px 0 0">Toca «Usar mi ubicación» estando en la barbería. Si alguien checa lejos o sin ubicación no se bloquea: te queda por revisar. Avísale a tu equipo antes de encenderlo.</p>`, async () => {
+      const tol = Number($("acTol").value); if ($("acTol").value === "" || !Number.isInteger(tol) || tol < 0 || tol > 60) return "La tolerancia va de 0 a 60 minutos.";
+      const { error } = await db.from("checador_config").upsert({ sucursal_id: suc?.id || 1, activo: $("acOn").checked, tolerancia: tol, lat: punto?.lat ?? null, lon: punto?.lon ?? null, radio_m: Number($("acRadio").value) }, { onConflict: "sucursal_id" });
+      if (error) return "No se pudo guardar: " + error.message;
+      toast($("acOn").checked ? "Checador encendido" : "Checador apagado"); cargarAsistencia();
+    });
+    pinta();
+    $("acPoner").onclick = async () => {
+      $("acPoner").disabled = true; pinta("Buscando ubicación…");
+      const u = await ubicar(); if (!$("acPoner")) return;
+      $("acPoner").disabled = false;
+      if (u.falla) return pinta(u.falla + " Actívala en los ajustes del celular e intenta otra vez.");
+      if (u.precision > 200) return pinta(`La ubicación salió muy imprecisa (${Math.round(u.precision)} m). Hazlo desde tu celular, cerca de la entrada.`);
+      punto = u; pinta(`Ubicación tomada (margen de ${Math.round(u.precision)} m). Toca Aceptar para guardarla.`);
+    };
+    $("acQuitar").onclick = () => { punto = null; pinta(); };
+  };
+  $("asisCsv").onclick = () => {
+    if (!che.filas.length) return toast("No hay checadas en este periodo");
+    const campo = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`, [d, h] = rangoAsis();
+    const lineas = [["Fecha", "Barbero", "Debía entrar", "Debía salir", "Entrada", "Salida", "Horas", "Estado", "Minutos tarde", "Salió antes (min)", "Ubicación", "Corregida", "Nota"].map(campo).join(",")];
+    for (const r of che.filas) lineas.push([r.fecha, nombreDe(r.barbero_id), hhmm(r.debe_entrar), hhmm(r.debe_salir), horaMx(r.entrada), horaMx(r.salida), r.salida ? (r.minutos / 60).toFixed(2) : "", (ESTADO_ASIS[r.estado] || [])[1], r.retardo_min, r.antes_min, lugarAsis(r), r.corregida ? "Sí" : "", r.nota].map(campo).join(","));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = `asistencia_${d}_a_${h}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  // En vivo aparte: si aún no se ejecuta 27_checador.sql, lo demás sigue funcionando
+  let canalChecador = null;
+  async function arrancarChecador() {
+    if (canalChecador) return;
+    if (esAdmin()) {
+      const { data, error } = await db.from("checador_config").select("*").eq("sucursal_id", suc?.id || 1).maybeSingle();
+      if (error) return;
+      che.instalado = true; che.config = data;
+      if (data?.activo && visible("inicio")) cargarInicio();
+    } else { await cargarMiChecador(); if (!che.mio) return; }
+    canalChecador = db.channel("panel-checador").on("postgres_changes", { event: "*", schema: "public", table: "checadas" }, () => pronto("checador", () => {
+      if (!esAdmin()) return cargarMiChecador();
+      if (visible("equipo")) cargarAsistencia(); if (visible("inicio")) cargarInicio();
+    }, 400));
+    canalChecador.subscribe();
+    setInterval(() => { if (document.hidden) return; if (!esAdmin()) cargarMiChecador(); else if (visible("equipo") && che.config?.activo) cargarAsistencia(); }, 60000);
   }
 
   // ---------- Precios (solo el admin edita; la base de datos lo exige) ----------
@@ -5270,7 +5550,7 @@
     $("saludo").textContent = hora < 720 ? "Buenos días" : hora < 1140 ? "Buenas tardes" : "Buenas noches";
     $("saludoFecha").textContent = mayus(fechaLarga(hoy, { weekday: "long", day: "numeric", month: "long" }));
 
-    const [rv, rp, rc, rb, rk, rpf, rpg, rpd] = await Promise.all([
+    const [rv, rp, rc, rb, rk, rpf, rpg, rpd, ras] = await Promise.all([
       db.from("visitas").select("fecha,estado,monto,propina,barbero_id").gte("fecha", desde).lte("fecha", hoy),
       db.from("ventas_productos").select("*").gte("fecha", desde).lte("fecha", hoy),
       db.from("citas").select("*").gte("fecha", hoy).lte("fecha", sumarDia(hoy, 1)).eq("estado", "agendada").order("fecha").order("hora"),
@@ -5279,6 +5559,7 @@
       esAdmin() ? db.from("perfiles").select("user_id").is("rol", null) : Promise.resolve({ data: [] }),
       esAdmin() && hay26() ? db.from("pagos").select("estado,monto,cliente_nombre,citas(estado),pedidos(estado)").in("estado", ["por_confirmar", "pagado"]).order("id", { ascending: false }).limit(200) : Promise.resolve({ data: [] }),
       hay26() ? db.from("pedidos").select("id,cliente_nombre").eq("estado", "nuevo") : Promise.resolve({ data: [] }),
+      esAdmin() && che.config?.activo ? db.rpc("reporte_asistencia", { p_desde: sumarDia(hoy, -30), p_hasta: hoy }) : Promise.resolve({ data: [] }),
     ]);
     const vis = mias(rv.data || []), vp = mias(rp.data || []);
     const ventasDia = (f) => vis.filter((v) => v.fecha === f && v.estado === "cobrado").reduce((a, v) => a + Number(v.monto) + Number(v.propina), 0)
@@ -5336,6 +5617,9 @@
     if (porConf.length) al.push(["", icoAlerta, `<b>${cuantos(porConf.length, "transferencia por confirmar", "transferencias por confirmar")}:</b> ${porConf.slice(0, 3).map((g) => `${esc(g.cliente_nombre.split(" ")[0])} ${peso(g.monto)}`).join(", ")}. Revisa tu banco.`, "sitio"]);
     if (devolver.length) al.push(["", icoAlerta, `<b>${cuantos(devolver.length, "pago por devolver", "pagos por devolver")}.</b> Cancelaron después de pagar.`, "sitio"]);
     if (pedN.length) al.push(["", icoInfo, `<b>${cuantos(pedN.length, "pedido nuevo", "pedidos nuevos")}:</b> ${pedN.slice(0, 3).map((d) => esc(d.cliente_nombre.split(" ")[0])).join(", ")}. Prepáralos y márcalos como listos.`, "productos"]);
+    const noLlegan = (ras.data || []).filter((r) => r.estado === "tarde"), porVer = (ras.data || []).filter(pideOjo);
+    if (noLlegan.length) al.push(["roja", icoAlerta, `<b>${noLlegan.length === 1 ? "No ha checado" : "No han checado"} su entrada:</b> ${noLlegan.map((r) => `${esc(nombreDe(r.barbero_id))} (entraba ${hhmm(r.debe_entrar)})`).join(", ")}.`, "equipo"]);
+    if (porVer.length) al.push(["", icoAlerta, `<b>${cuantos(porVer.length, "checada por revisar", "checadas por revisar")}</b> en Equipo › Asistencia.`, "equipo"]);
     const bajos = productos.filter((p) => p.activo && p.tipo !== "curso" && p.existencias <= p.minimo);
     if (bajos.length) al.push(["", icoAlerta, `<b>${bajos.length} ${bajos.length === 1 ? "producto por agotarse" : "productos por agotarse"}:</b> ${bajos.slice(0, 4).map((p) => `${esc(p.nombre)} (${p.existencias})`).join(", ")}${bajos.length > 4 ? "…" : ""}`, "productos"]);
     if (esAdmin() && atendidos(ayer) && !rk.data?.cerrado_en) al.push(["", icoAlerta, `<b>El corte de caja de ayer no se cerró.</b> Revisa el efectivo y ciérralo.`, "corte"]);
@@ -5788,6 +6072,7 @@
       [null, "Tu Inicio", "Es el resumen de tu día. De un vistazo ves cómo va la barbería sin entrar a cada sección. Te enseño qué es cada cosa."],
       ["#avisoPublicar", "Publica tu horario", "Este aviso sale cada día hasta que publiques. Tócalo, elige WhatsApp y luego «Mi estado». Desaparece solo cuando ya publicaste."],
       ["#primerosPasos", "Primeros pasos", "Lo que falta para dejar todo listo. Toca cada punto y te lleva directo. Se van palomeando solos."],
+      ["#checaBarra", "Tu entrada y salida", "Toca «Checar entrada» al llegar y «Checar salida» al irte. Si se te olvida, dile a Alejandro para que lo corrija."],
       ["#alertas", "Avisos", "Cuando algo necesita tu atención (alguien lleva mucho esperando, una cita por llegar, productos por agotarse) sale aquí en color. Tócalo y te lleva a resolverlo."],
       ["#tab-inicio .kpis", "Los números de hoy", esAdmin() ? "Lo vendido hoy, clientes atendidos, cuántos esperan ahora y las citas que faltan. Abajo de cada número te dice cómo vas contra ayer." : "Tus ventas de hoy, clientes atendidos, cuántos esperan ahora y las citas que faltan."],
       ["#grafica", "Ventas de la semana", "Cada barra es un día. Así ves rápido cuál fue tu mejor día."],
@@ -5882,6 +6167,7 @@
     equipo: () => [
       [null, "Equipo", "Tus barberos: sus cuentas para entrar al panel, sus comisiones y sus números."],
       ["#btnNuevoBarbero", "+ Agregar barbero", "Escribe su nombre y su comisión. Luego créale su cuenta con correo y contraseña para que entre desde su celular."],
+      ["#cardAsistencia", "Asistencia", "Enciéndelo y cada barbero checa su entrada y su salida desde su celular. Aquí ves quién llegó, los retardos, las faltas y las horas de la semana o el mes, y corriges si a alguien se le olvidó."],
       ["#eqFiltro", "Activos y de baja", "Si alguien deja de trabajar, dalo de baja en vez de borrarlo: así no se pierden sus ventas pasadas."],
       ["#eqOrden", "Ordenar", "Mira quién hizo más cortes o vendió más este mes."],
       ["#listaEquipo", "Cada barbero", "Tócalo para ver sus números, sus citas y sus días libres, cambiar su comisión, cambiar su contraseña o darlo de baja."],
