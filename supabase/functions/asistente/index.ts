@@ -209,12 +209,13 @@ async function datosCaja(fecha: string, suc: number | null) {
   const sb = deSuc(suc);
   const [{ data: corte }, { data: vs }, { data: vp }, { data: gs }] = await Promise.all([
     sb.from("cortes").select("fondo_inicial,efectivo_contado,notas,cerrado_en").eq("fecha", fecha).maybeSingle(),
-    sb.from("visitas").select("estado,monto,propina,metodo_pago,cobro_auto,cobro_revisado_en").eq("fecha", fecha),
+    sb.from("visitas").select("*").eq("fecha", fecha),
     sb.from("ventas_productos").select("cantidad,precio_unit,metodo_pago").eq("fecha", fecha),
     sb.from("gastos").select("concepto,monto").eq("fecha", fecha),
   ]);
   const cob = (vs || []).filter((v) => v.estado === "cobrado");
-  const porMetodo = (m: string) => cob.filter((v) => v.metodo_pago === m).reduce((a, v) => a + Number(v.monto || 0) + Number(v.propina || 0), 0)
+  // Lo que ya había pagado en la página (26_en_linea.sql) no entró a la caja en efectivo: cuenta con su propio método
+  const porMetodo = (m: string) => cob.reduce((a, v) => a + (v.metodo_pago === m ? Number(v.monto || 0) + Number(v.propina || 0) - Number(v.anticipo || 0) : 0) + (v.anticipo_metodo === m ? Number(v.anticipo || 0) : 0), 0)
     + (vp || []).filter((x) => x.metodo_pago === m).reduce((a, x) => a + x.cantidad * Number(x.precio_unit), 0);
   const fondo = Number(corte?.fondo_inicial || 0), efectivo = porMetodo("efectivo"), gastos = (gs || []).reduce((a, g) => a + Number(g.monto), 0);
   const esperado = Math.round((fondo + efectivo - gastos) * 100) / 100;

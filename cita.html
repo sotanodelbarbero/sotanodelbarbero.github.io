@@ -209,6 +209,7 @@
       </div>
       <div id="amigoBox"></div>
       <p class="nota-paso" style="margin-top:4px">Lo usamos solo para avisarte si hay algún cambio con tu cita. Lee el <a href="privacidad.html" style="color:inherit;text-decoration:underline">aviso de privacidad</a>.</p>
+      <div id="notaAnticipo" class="aviso-llegada hidden" style="margin:0 0 12px"></div>
       <div id="error" class="error" role="alert"></div>
 
       <div class="enviar-barra">
@@ -221,7 +222,9 @@
 
     <!-- ===== Mi cita ===== -->
     <section id="vistaCita" class="hidden" aria-live="polite">
+      <div id="pagoBox"></div>
       <div id="tarjetaCita" class="card estado-card confirmada"></div>
+      <div id="opinionBox"></div>
       <div id="sellosBox"></div>
       <div id="accionesCita" class="acciones-cita"></div>
     </section>
@@ -231,6 +234,7 @@
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="sucursales.js"></script>
+  <script src="enlinea.js"></script>
   <script src="novedades.js" defer></script>
   <script>
     const cfg = window.BARBERIA;
@@ -474,6 +478,10 @@
     const corta = (c) => c.fecha ? `${mayus(fmt(c.fecha, { weekday: "short", day: "numeric", month: "short" })).replace(/\./g, "")}${c.hora ? ", " + hora12(c.hora) : ""}` : "Tu cita";
     function abrirCita(token) { const c = misCitas().find((x) => x.token === token); guardar("cita", c || { token }); recienAgendada = false; verCita(); }
     function marcar(campo, msg, texto) { $(campo).classList.toggle("mal", !!texto); $(msg).textContent = texto || ""; }
+    // Anticipo al agendar (26_en_linea.sql). La base de datos calcula el monto de verdad; esto solo lo muestra antes.
+    let cobro = null;
+    const anticipo = (s) => !s || !cobro || cobro.modo === "no" ? 0
+      : Math.min(s.precio, cobro.modo === "total" ? s.precio : cobro.anticipo_tipo === "fijo" ? cobro.anticipo_valor : Math.ceil(s.precio * cobro.anticipo_valor / 100));
     function resumen() {
       const s = servicios.find((x) => x.id === sel.servicio);
       const partes = [];
@@ -481,7 +489,10 @@
       if (sel.hora) partes.push(hora12(sel.hora));
       $("resumen").innerHTML = s
         ? `<b>${esc(s.nombre)} · ${peso(s.precio)}</b>${sel.hora ? esc(partes.join(", ")) : "Elige una hora"}`
-        : `<b>Elige servicio, día y hora</b>Pagas al terminar`;
+        : `<b>Elige servicio, día y hora</b>${cobro && cobro.modo !== "no" ? "" : "Pagas al terminar"}`;
+      const ant = anticipo(s), min = cobro?.minutos;
+      $("notaAnticipo").classList.toggle("hidden", !ant);
+      if (ant) $("notaAnticipo").innerHTML = `<b>Para apartar tu lugar se paga${ant >= s.precio ? "n" : " un anticipo de"} ${peso(ant)}.</b> Al confirmar te decimos cómo; tienes ${min % 60 ? min + " minutos" : min === 60 ? "1 hora" : min / 60 + " horas"} para pagar.${cobro.politica ? " " + esc(cobro.politica) : ""}`;
       $("paso1").classList.toggle("listo", !!s);
       $("paso2").classList.toggle("listo", !!s);
       $("paso3").classList.toggle("listo", !!sel.fecha);
@@ -581,7 +592,7 @@
       const c = leer("cita");
       if (!c) return irAlFormulario();
       await SUC.listo;
-      const { data, error } = await db.rpc("estado_cita", { p_token: c.token });
+      const [{ data, error }, pg] = await Promise.all([db.rpc("estado_cita", { p_token: c.token }), EnLinea.pagoDe(c.token)]);
       if (error) { mostrar("cita"); $("tarjetaCita").innerHTML = '<p class="muted">No se pudo cargar tu cita. Revisa tu conexión.</p>'; $("accionesCita").innerHTML = ""; return; }
       if (!data || data.estado === "no_vino") { guardar("cita", null); olvidarCita(c.token); return irAlFormulario(); }
       guardar("cita", { token: c.token, fecha: data.fecha, hora: data.hora });   // por si llegó con el enlace personal
@@ -592,6 +603,9 @@
       mostrar("cita");
       pintarSellos(c.token);
       const d = data, card = $("tarjetaCita"), acc = $("accionesCita");
+      const faltaPago = d.estado === "agendada" && pg?.estado === "pendiente", conPago = ["pagado", "por_confirmar"].includes(pg?.estado) ? pg : null;
+      EnLinea.pago($("pagoBox"), c.token, pg, { cancelado: d.estado === "cancelada", nombre: d.nombre, alCambiar: verCita });
+      if (d.turno_estado === "cobrado") EnLinea.opinion($("opinionBox"), c.token); else $("opinionBox").innerHTML = "";
       const num = numeroBarberia(), esHoy = d.fecha === hoyISO();
       const filas = `
         <div class="detalle">
@@ -621,14 +635,14 @@
         const avisoLlegada = d.puede_llegar
           ? `<div class="aviso-llegada"><b>¿Ya estás en la barbería?</b> Toca «Ya llegué» y entras a la fila con prioridad.</div>`
           : esHoy && d.llegar_desde ? `<div class="aviso-llegada">Hoy es tu cita. Desde las <b>${esc(hora12(d.llegar_desde))}</b> podrás avisar aquí que ya llegaste.</div>` : "";
-        card.innerHTML = `${check}
-          <div class="muted">${esc(d.nombre)}, tu cita está confirmada</div>
+        card.innerHTML = `${faltaPago ? "" : check}
+          <div class="muted">${esc(d.nombre)}, ${faltaPago ? "tu lugar está apartado, solo falta el pago" : pg?.estado === "por_confirmar" ? "tu lugar está apartado" : "tu cita está confirmada"}</div>
           <div class="cuando">${esc(fechaLarga(d.fecha))}</div>
           <div class="turno-num">${hora12(d.hora).replace(/ (am|pm)$/, "")}<span style="font-size:.3em;margin-left:.15em">${hora12(d.hora).slice(-2)}</span></div>
           ${filas}
           ${d.retraso_min ? `<div class="aviso-llegada"><b>Vamos unos ${Number(d.retraso_min)} min atrasados.</b> Una disculpa: tu cita empezaría cerca de las ${esc(hora12(sumarMinutos(d.hora, Number(d.retraso_min))))}. Si prefieres otro horario, cancela aquí y agenda otra.</div>` : ""}
           ${avisoLlegada}
-          ${recienAgendada && num ? `<div class="ultimo-paso"><b>Último paso:</b> manda tus datos por WhatsApp para que la barbería los tenga.</div>` : ""}
+          ${recienAgendada && num && !faltaPago ? `<div class="ultimo-paso"><b>Último paso:</b> manda tus datos por WhatsApp para que la barbería los tenga.</div>` : ""}
           <p class="muted small" style="margin:16px 0 0">Llega 5 minutos antes. Si no puedes venir, cancela aquí para liberar el lugar.</p>`;
         acc.innerHTML = `
           ${d.puede_llegar ? `<button class="big btn-oro btn-llegue" id="btnLlegue">${ICO.llegue}Ya llegué</button><div class="error" id="errLlegue" role="alert"></div>` : ""}
@@ -649,7 +663,7 @@
         if ($("btnLlegue")) $("btnLlegue").onclick = llegue;
         if ($("btnConfirmar")) $("btnConfirmar").onclick = confirmarAsistencia;
         if ($("btnAvisame")) $("btnAvisame").onclick = activarAvisoCita;
-        if ($("btnCancelar")) $("btnCancelar").onclick = cancelar;
+        if ($("btnCancelar")) $("btnCancelar").onclick = () => cancelar(conPago);
       }
       // Sus otras citas y la opción de agendar otra
       const otras = misCitas().filter((x) => x.token !== c.token);
@@ -742,8 +756,8 @@
       setTimeout(() => (btn.innerHTML = antes), 1800);
     }
 
-    async function cancelar() {
-      if (!confirm("¿Seguro que quieres cancelar tu cita?")) return;
+    async function cancelar(pagado) {
+      if (!confirm("¿Seguro que quieres cancelar tu cita?" + (pagado ? `\n\nYa pagaste ${peso(pagado.monto)}. ${pagado.politica || "Escríbenos para ver tu devolución."}` : ""))) return;
       const c = leer("cita");
       const { data, error } = await db.rpc("cancelar_cita", { p_token: c?.token });
       if (error || !data) { alert("No se pudo cancelar. Si ya pasó la hora, avísanos por teléfono."); return; }
@@ -812,7 +826,7 @@
       if (listo) return;
       listo = true;
       $("horas").innerHTML = '<div class="aviso-horas">Elige primero un servicio para ver los horarios libres.</div>';
-      await Promise.all([cargarServicios(), cargarBarberos(), cargarDias()]);
+      await Promise.all([cargarServicios(), cargarBarberos(), cargarDias(), EnLinea.rpc("cobro_publico").then(({ data }) => { cobro = data || null; })]);
       // El primer servicio (Corte) ya viene marcado para que los horarios salgan desde el inicio
       if (servicios.length && !sel.servicio) { sel.servicio = servicios[0].id; marcarBoton($("servicios"), $("servicios").firstChild); cambio(); }
       resumen();
@@ -823,7 +837,11 @@
     // Celulares que guardaron una cita antes de este cambio: pasarla a la lista
     if (!leer("citas") && leer("cita")?.token && leer("cita").fecha) recordarCita(leer("cita"));   // solo una vez
     if (new URLSearchParams(location.search).has("nueva")) { guardar("cita", null); irAlFormulario(); }   // «Agendar otra / próximo corte»
-    else if (leer("cita")) verCita();
+    else if (leer("cita")) verCita().then(async () => {
+      if (new URLSearchParams(location.search).get("pago") !== "vuelta") return;   // regresa de Mercado Pago
+      const t = leer("cita")?.token; history.replaceState(null, "", "cita.html?c=" + t);
+      if (await EnLinea.revisar(t)) verCita();
+    });
     else if (misCitas().length) abrirCita(misCitas()[0].token);
     else irAlFormulario();
   </script>

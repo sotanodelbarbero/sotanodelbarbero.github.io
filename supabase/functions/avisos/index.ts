@@ -7,6 +7,7 @@
 //  propuesta para un día flojo (18_promos.sql, aviso al administrador), y el panel para
 //  «Activar avisos», «Probar» y los avisos de retraso a clientes (20_retrasos.sql),
 //  y cada 5 minutos el «¿Ya terminaste?» a los barberos (21_automatico.sql).
+//  También avisa al administrador de pedidos, pagos y opiniones (26_en_linea.sql).
 //
 //  Cómo instalarla (una sola vez, después de ejecutar 15_notificaciones.sql):
 //  Supabase → Edge Functions → Deploy a new function → Via Editor,
@@ -260,6 +261,28 @@ Deno.serve(async (req) => {
           total.enviados += r.enviados; total.fallidos += r.fallidos;
         }
         return responder({ ok: true, ...total });
+      }
+
+      // ----- Pedidos, pagos y opiniones de la página (26_en_linea.sql): a los administradores -----
+      if (cuerpo.tipo === "sitio") {
+        const TABLA = { pedido: "pedidos", transferencia: "pagos", pago: "pagos", opinion: "opiniones" }[cuerpo.que];
+        if (!TABLA) return responder({ ok: true, nada: "aviso desconocido" });
+        const [{ data: x }, { data: admins }] = await Promise.all([
+          sb.from(TABLA).select("*").eq("id", Number(cuerpo.id)).maybeSingle(),
+          sb.from("perfiles").select("user_id").eq("rol", "admin"),
+        ]);
+        const usuarios = (admins || []).map((a) => a.user_id);
+        if (!x || !usuarios.length) return responder({ ok: true, nada: "sin datos o sin administradores" });
+        const $$ = (n) => "$" + Number(n).toLocaleString("es-MX");
+        const [title, body, tab] = {
+          pedido: () => [`Pedido nuevo de ${$$(x.total)}`, `${x.cliente_nombre}, pedido ${x.id}`, "productos"],
+          transferencia: () => [`Revisa una transferencia de ${$$(x.monto)}`, `${x.cliente_nombre}: ${x.concepto}${x.referencia ? `. Referencia ${x.referencia}` : ""}`, "sitio"],
+          pago: () => [`Pagaron ${$$(x.monto)} con tarjeta`, `${x.cliente_nombre}: ${x.concepto}${x.nota ? `. ${x.nota}` : ""}`, "sitio"],
+          opinion: () => [`Opinión nueva: ${x.estrellas} de 5 estrellas`, `${x.nombre}${x.comentario ? `: ${x.comentario.slice(0, 120)}` : ""}`, "sitio"],
+        }[cuerpo.que]();
+        const { data: subs } = await sb.from("push_suscripciones").select("*").in("user_id", usuarios);
+        const r = await mandar(subs || [], { title: title + enSuc(x.sucursal_id), body, tag: `${cuerpo.que}-${x.id}`, url: `${panelDe(x.sucursal_id)}#${tab}` });
+        return responder({ ok: true, ...r });
       }
 
       const { data: c } = await sb.from("citas").select("*").eq("id", Number(cuerpo.cita)).maybeSingle();

@@ -1,5 +1,5 @@
 // =========================================================
-//  Sucursales para los clientes (index.html, cita.html, turno.html).
+//  Sucursales para los clientes (index.html, cita.html, turno.html, tienda.html).
 //  Va después de config.js y de supabase, y ANTES del script de la página.
 //
 //  - Con una sola sucursal no cambia nada de lo que se ve.
@@ -82,7 +82,7 @@ window.SUC = (() => {
     p.innerHTML = `<span>Sucursal <b>${esc(actual.nombre)}</b>${actual.direccion ? ` · ${esc(actual.direccion)}` : ""}</span><button type="button">Cambiar</button>`;
     p.querySelector("button").onclick = async () => {
       const s = await preguntar(); if (!s || s.slug === actual.slug) return;
-      ir(aqui === "cita" ? "cita.html?nueva" : aqui === "turno" ? "turno.html" : "index.html", s);
+      ir(aqui === "cita" ? "cita.html?nueva" : ["turno", "tienda"].includes(aqui) ? aqui + ".html" : "index.html", s);
     };
   }
   function ir(href, s) {
@@ -118,7 +118,7 @@ window.SUC = (() => {
   document.addEventListener("click", async (e) => {
     const a = e.target.closest?.("a[href]"); if (!a || !varias()) return;
     const u = new URL(a.href, location.href), destino = pagina(u.pathname);
-    if (u.origin !== location.origin || !["turno", "cita", "index"].includes(destino) || u.searchParams.has("s") || u.searchParams.has("c")) return;
+    if (u.origin !== location.origin || !["turno", "cita", "index", "tienda"].includes(destino) || u.searchParams.has("s") || u.searchParams.has("c") || u.searchParams.has("p")) return;
     if (u.hash && destino === aqui && !u.search) return;   // «#servicios» en la misma página
     if (elegida || aqui === "turno" || u.searchParams.has("b")) { u.searchParams.set("s", actual.slug); a.href = u.href; return; }
     if (destino !== "turno") return;                       // la página de cita pregunta sola; la portada no lo necesita

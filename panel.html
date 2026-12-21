@@ -830,6 +830,9 @@
         <button role="tab" data-tab="fotos" aria-selected="false" class="en-mas">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.8l1.4-2h6.6l1.4 2h1.8A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.5" r="3.6"/></svg>
           <span class="lbl"><span class="largo">Fotos de cortes</span><span class="corto">Fotos</span></span></button>
+        <button role="tab" data-tab="sitio" aria-selected="false" class="solo-admin hidden en-mas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.600 12 3z"/></svg>
+          <span class="lbl">Mi página</span></button>
         <div class="tabs-grupo" role="presentation">Configuración</div>
         <button role="tab" data-tab="precios" aria-selected="false" class="en-mas">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.2V4.5A1.5 1.5 0 0 1 4.5 3h7.7l8.8 8.8a1.5 1.5 0 0 1 0 2.1l-7.1 7.1a1.5 1.5 0 0 1-2.1 0z"/><circle cx="8" cy="8" r="1.6"/></svg>
@@ -980,6 +983,13 @@
           <button type="button" data-v="semana" aria-pressed="true">Semana</button>
           <button type="button" data-v="agenda" aria-pressed="false">Día</button>
           <button type="button" data-v="lista" aria-pressed="false">Lista</button>
+        </div>
+      </div>
+      <div class="card aviso-push hidden" id="avisoGoogle" style="margin-bottom:12px">
+        <div class="publicar-txt"><h2 id="gcAvisoTit">📅 Tus citas en Google Calendar</h2><p class="muted small" style="margin:4px 0 0" id="gcAvisoTxt">Aparecen solas en tu calendario, con recordatorio 1 hora y 10 minutos antes.</p></div>
+        <div class="fila" style="flex:0 0 auto;gap:8px">
+          <button type="button" class="primary" id="gcAvConectar">Conectar</button>
+          <button type="button" class="ghost" id="gcLuego">Ahora no</button>
         </div>
       </div>
       <p class="muted small" id="citaResumen" style="margin:0 0 10px"></p>
@@ -1161,6 +1171,15 @@
         <div class="card"><h2 style="margin-bottom:8px">Por producto</h2><div class="tabla-scroll"><table id="repProductos"></table></div></div>
         <div class="card"><h2 style="margin-bottom:8px">Por método de pago</h2><div class="tabla-scroll"><table id="repMetodos"></table></div></div>
       </div>
+      <div class="card" style="margin-top:16px" id="cardHistorial">
+        <h2>Historial</h2>
+        <div class="fila" style="flex-wrap:wrap;margin:12px 0">
+          <div class="seg" id="histTipo" role="group" aria-label="Qué ver" style="flex:1 1 200px"><button type="button" data-m="citas" aria-pressed="true">Citas</button><button type="button" data-m="cobros" aria-pressed="false">Cobros</button></div>
+          <input type="search" id="histBuscar" placeholder="Buscar por nombre o teléfono" aria-label="Buscar en el historial" style="flex:2 1 220px">
+        </div>
+        <div class="tabla-scroll"><table id="histTabla"></table></div>
+        <button type="button" class="ghost hidden" id="histMas" style="margin-top:8px"></button>
+      </div>
     </section>
 
     <!-- Precios (solo el admin edita; lo exige la base de datos) -->
@@ -1186,6 +1205,7 @@
         <div class="kpi solo-admin hidden"><div class="v" id="pValor">$0</div><div class="l">Valor del inventario (costo)</div></div>
         <div class="kpi"><div class="v" id="pBajos">0</div><div class="l">Por agotarse</div></div>
       </div>
+      <div class="card hidden" id="cardPedidos" style="margin-top:8px"><h2 style="margin-bottom:8px">Pedidos de la página</h2><div id="listaPedidos"></div></div>
       <div class="card" style="margin-top:8px">
         <div class="tabla-scroll"><table id="tablaProductos" class="tabla-cards"></table></div>
         <form id="formProducto" class="fila solo-admin hidden" style="margin-top:12px;flex-wrap:wrap">
@@ -1195,6 +1215,7 @@
           <input id="nuevoProdExist" type="number" min="0" step="1" inputmode="numeric" placeholder="Piezas" style="flex:1 1 80px">
           <button class="primary" style="flex:0 0 auto">Agregar</button>
         </form>
+        <button type="button" class="hidden" id="btnCurso" style="margin-top:12px">+ Curso</button>
       </div>
       <p class="footnote solo-admin hidden">Cuando llegue mercancía usa <b>+ Entrada</b>. Cada venta descuenta las piezas sola. Los productos no generan comisión para el barbero.</p>
       <p class="footnote solo-barbero">Solo Alejandro puede cambiar productos y existencias.</p>
@@ -1253,6 +1274,66 @@
       <p class="muted" style="margin:0 0 14px">Las fotos de tus mejores cortes salen en la página principal y cuando el cliente te elige al agendar. Tócala para ponerle nombre al corte, ocultarla o borrarla.</p>
       <div class="pub-sugerencias fotos-filtro" id="fotosFiltro" role="group" aria-label="De quién"></div>
       <div id="fotosGrid" class="fotos-grid"></div>
+    </section>
+
+    <!-- Mi página: visitas, pagos en línea, tienda, galería y opiniones (solo admin) -->
+    <section id="tab-sitio" class="hidden">
+      <div class="topbar" style="margin-top:12px">
+        <h1 class="page-title" style="margin:0">Mi página</h1>
+        <div class="fila" style="flex:0 0 auto"><a class="boton" id="sitioVer" href="index.html" target="_blank" rel="noopener">Ver mi página</a></div>
+      </div>
+      <p id="sitioFalta" class="card hidden"></p>
+      <div id="sitioCuerpo" class="hidden">
+        <div class="kpis">
+          <div class="kpi"><div class="l">Visitantes hoy</div><div class="v" id="vHoy">0</div></div>
+          <div class="kpi"><div class="l">Últimos 7 días</div><div class="v" id="vSemana">0</div></div>
+          <div class="kpi"><div class="l">Últimos 30 días</div><div class="v" id="vMes">0</div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2 style="margin-bottom:10px">Personas por día</h2>
+          <div id="vGrafica" class="grafica"></div>
+          <p class="muted small" id="vPaginas" style="margin:8px 0 0"></p>
+          <p class="muted small" style="margin:4px 0 0">Cada celular cuenta una vez al día. Los que usan este panel no cuentan.</p>
+        </div>
+        <div class="card" style="margin-top:16px"><h2 style="margin-bottom:8px">Pagos en línea</h2><div id="listaPagos"></div></div>
+        <form class="card" style="margin-top:16px" id="formCobros" novalidate>
+          <h2>Cobrar al agendar</h2>
+          <div class="seg" id="coModo" role="group" aria-label="Qué se pide al agendar" style="margin:12px 0 8px">
+            <button type="button" data-m="no" aria-pressed="true">No pedir</button><button type="button" data-m="anticipo" aria-pressed="false">Anticipo</button><button type="button" data-m="total" aria-pressed="false">Pago completo</button>
+          </div>
+          <p class="muted small" id="coExplica" style="margin:0"></p>
+          <div class="fila hidden" id="coAnticipo">
+            <div><label for="coTipo">Anticipo</label><select id="coTipo"><option value="porcentaje">Un porcentaje</option><option value="fijo">Una cantidad fija</option></select></div>
+            <div><label for="coValor" id="coValorL">Porcentaje (%)</label><input id="coValor" type="number" min="1" step="1" inputmode="decimal"></div>
+          </div>
+          <h2 style="margin-top:24px">Con qué te pagan en la página</h2>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="coTarjeta" style="width:auto"> Tarjeta</label>
+          <p class="muted small" id="coTarjetaTxt" style="margin:0"></p>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="coTransf" style="width:auto"> Transferencia</label>
+          <div id="coBanco" class="hidden">
+            <p class="muted small" style="margin:0">El cliente ve estos datos solo cuando tiene algo por pagar. Tú confirmas cada transferencia arriba, en «Pagos en línea».</p>
+            <div class="fila"><div><label for="coBancoN">Banco</label><input id="coBancoN" maxlength="60" autocomplete="off"></div>
+            <div><label for="coTitular">A nombre de</label><input id="coTitular" maxlength="80" autocomplete="off"></div></div>
+            <label for="coClabe">CLABE o número de tarjeta</label><input id="coClabe" inputmode="numeric" maxlength="24" autocomplete="off">
+          </div>
+          <label for="coMinutos">Tiempo para pagar</label>
+          <select id="coMinutos"><option value="30">30 minutos</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="240">4 horas</option><option value="1440">1 día</option></select>
+          <label for="coPolitica">Qué pasa si cancela (lo lee antes de pagar)</label>
+          <textarea id="coPolitica" rows="2" maxlength="300" placeholder="Si cancelas con 24 horas de anticipación te devolvemos tu anticipo."></textarea>
+          <h2 style="margin-top:24px">Tienda</h2>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="coTienda" style="width:auto"> Tienda abierta</label>
+          <p class="muted small" style="margin:0">Se vende lo que publiques en <a href="#productos">Productos</a>. <a id="sitioTienda" href="tienda.html" target="_blank" rel="noopener">Ver la tienda</a></p>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="coRecoger" style="width:auto"> Pueden pagar al recoger</label>
+          <div id="coError" class="error" role="alert"></div>
+          <button class="primary" id="coGuardar" style="margin-top:12px">Guardar</button>
+        </form>
+        <div class="card" style="margin-top:16px">
+          <div class="card-t"><div><h2>Galería</h2><p class="muted small" id="galCuenta" style="margin:4px 0 0"></p></div><button type="button" id="galSubir" style="flex:0 0 auto">+ Subir fotos</button></div>
+          <input type="file" id="galArchivo" accept="image/*" multiple class="hidden">
+          <div id="galLista" class="fotos-grid"></div>
+        </div>
+        <div class="card" style="margin-top:16px"><h2>Opiniones</h2><p class="muted small" id="opResumen" style="margin:4px 0 8px"></p><div id="opLista"></div></div>
+      </div>
     </section>
 
     <section id="tab-equipo" class="hidden">
@@ -1315,6 +1396,16 @@
         <div id="listaSucursales"></div>
         <button class="primary" type="button" id="btnSucursal" style="margin-top:12px">+ Abrir sucursal</button>
       </div>
+      <div class="card" style="margin-top:16px" id="cardGoogle">
+        <h2>📅 Google Calendar</h2>
+        <p class="muted" style="margin:6px 0 4px">Tus citas aparecen solas en tu calendario, con recordatorio 1 hora y 10 minutos antes. Si se mueven o se cancelan, se corrigen solas. Solo usa un calendario aparte: no ve tus eventos personales.</p>
+        <p class="small" id="gcEstadoTxt" style="margin:8px 0 12px">Revisando…</p>
+        <label class="hidden" id="gcTodasFila" style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0 0 12px"><input type="checkbox" id="gcTodas" style="width:auto"> Ver las citas de todo el equipo (si no, solo las mías)</label>
+        <div class="fila" style="flex-wrap:wrap;gap:8px">
+          <button class="primary" type="button" id="gcConectar" style="flex:0 0 auto" disabled>Conectar Google Calendar</button>
+          <button type="button" class="ghost danger hidden" id="gcQuitar" style="flex:0 0 auto">Desconectar</button>
+        </div>
+      </div>
       <div class="card" style="margin-top:16px" id="cardTelegram">
         <h2>🤖 Asistente en Telegram</h2>
         <p class="muted" style="margin:6px 0 4px">Te avisa de citas, te pregunta «¿ya terminaste? ¿cómo pagó?» con botones y te manda el resumen del día. Y le puedes escribir como a un compañero: «¿cómo va la fila?», «cobra al 5 con tarjeta», «vendí 2 pomadas», «bloquéame mañana de 2 a 4».</p>
@@ -1372,6 +1463,7 @@
         <button type="button" data-m="tarjeta" aria-pressed="false">Tarjeta</button>
         <button type="button" data-m="transferencia" aria-pressed="false">Transferencia</button>
       </div>
+      <div id="cobroAnticipo" class="lealtad-box hidden"></div>
       <div id="cobroPromo" class="lealtad-box hidden"></div>
       <div id="cobroLealtad" class="lealtad-box hidden"></div>
       <label>Productos</label>
@@ -1677,8 +1769,11 @@
       arrancarAyuda();
       if (esAdmin()) { pintarAvisoPublicar(); setTimeout(prepararHoy, 1500); }
       suscribir();
+      suscribirSitio().then(() => { if (hay26() && visible("inicio")) cargarInicio(); });
+      try { localStorage.setItem("equipo", "1"); } catch {}   // las visitas de este celular a la página no se cuentan
       prepararPush();
       prepararTelegram();
+      prepararGoogle();
     }
   }
 
@@ -1868,11 +1963,77 @@
   };
   $("tgLuego").onclick = () => { guardarLocal("telegram-luego", hoyISO()); pintarTelegram(); };
 
+  // ---------- Google Calendar (función «calendario», 25_google_calendar.sql) ----------
+  const gc = { listo: false, conectado: false, reconectar: false, correo: null, todas: true, falta: "" };
+  async function llamarCalendario(cuerpo) {
+    const falta = "Falta instalar la función «calendario» en Supabase (ver LEEME).";
+    let r;
+    try { r = await db.functions.invoke("calendario", { body: cuerpo }); } catch { return { error: falta }; }
+    if (!r.error) return { data: r.data };
+    let msg = "";
+    try { const j = await r.error.context.json(); msg = j.error || j.message || ""; } catch {}
+    if (r.error.context?.status === 404 || r.error.name === "FunctionsFetchError" || r.error.name === "FunctionsRelayError") return { error: falta };
+    return { error: msg || "No se pudo completar." };
+  }
+  async function prepararGoogle() {
+    // Al volver de Google: panel.html?google=listo#ajustes
+    const u = new URL(location.href), vuelta = u.searchParams.get("google");
+    if (vuelta) {
+      u.searchParams.delete("google"); history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+      if (vuelta === "listo") toast("Google Calendar conectado. Tus citas aparecen en un momento");
+      else toast({ cancelado: "No se conectó: cancelaste en Google.", vencido: "El permiso tardó demasiado. Intenta otra vez.",
+                   permiso: "Falta el permiso: al conectar, deja marcada la casilla de calendarios." }[vuelta] || "No se pudo conectar. Intenta otra vez.", { tipo: "error" });
+    }
+    const { data, error } = await llamarCalendario({ accion: "estado" });
+    Object.assign(gc, { listo: false, conectado: false, reconectar: false }, data || {});
+    gc.falta = error || (gc.listo ? "" : "Falta poner las llaves de Google en Supabase (ver LEEME).");
+    pintarGoogle();
+  }
+  function pintarGoogle() {
+    $("cardGoogle").classList.toggle("hidden", !gc.listo && !esAdmin());   // al barbero no le sirve saber qué falta instalar
+    $("avisoGoogle").classList.toggle("hidden", !gc.listo || gc.conectado || (!gc.reconectar && leerLocal("google-luego") === "1"));
+    $("gcAvisoTit").textContent = gc.reconectar ? "📅 Google Calendar se desconectó" : "📅 Tus citas en Google Calendar";
+    $("gcAvisoTxt").textContent = gc.reconectar ? "Google ya no acepta el permiso. Conéctalo otra vez para seguir viendo tus citas." : "Aparecen solas en tu calendario, con recordatorio 1 hora y 10 minutos antes.";
+    $("gcLuego").classList.toggle("hidden", gc.reconectar);
+    $("gcEstadoTxt").innerHTML = gc.falta ? `<span style="color:var(--warn)">${esc(gc.falta)}</span>`
+      : gc.reconectar ? '<span style="color:var(--warn)">Google ya no acepta el permiso. Conéctalo otra vez.</span>'
+      : gc.conectado ? `Estado: <b>conectado</b> ✅${gc.correo ? " · " + esc(gc.correo) : ""}` : "Estado: <b>sin conectar</b>";
+    $("gcConectar").textContent = gc.conectado ? "Cambiar de cuenta" : gc.reconectar ? "Volver a conectar" : "Conectar Google Calendar";
+    $("gcConectar").className = gc.conectado ? "ghost" : "primary";
+    $("gcConectar").disabled = !gc.listo;
+    $("gcQuitar").classList.toggle("hidden", !gc.conectado && !gc.reconectar);
+    $("gcTodasFila").classList.toggle("hidden", !(gc.conectado && esAdmin() && miBarbero));   // si no corta, no hay «las mías»
+    $("gcTodas").checked = gc.todas;
+  }
+  async function conectarGoogle(e) {
+    const btn = e.currentTarget; btn.disabled = true;
+    const { data, error } = await llamarCalendario({ accion: "conectar" });
+    if (error || !data?.url) { btn.disabled = false; return toast(error || "No se pudo conectar.", { tipo: "error" }); }
+    location.href = data.url;   // Google regresa solo al panel
+  }
+  $("gcConectar").onclick = $("gcAvConectar").onclick = conectarGoogle;
+  window.addEventListener("pageshow", (e) => { if (e.persisted) { $("gcConectar").disabled = !gc.listo; $("gcAvConectar").disabled = false; } });   // volvió con «Atrás»
+  $("gcLuego").onclick = () => { guardarLocal("google-luego", "1"); pintarGoogle(); toast("Cuando quieras: Ajustes → Google Calendar"); };
+  $("gcTodas").onchange = async () => {
+    const valor = $("gcTodas").checked; $("gcTodas").disabled = true;
+    const { error } = await llamarCalendario({ accion: "todas", valor });
+    $("gcTodas").disabled = false;
+    if (error) { $("gcTodas").checked = !valor; return toast(error, { tipo: "error" }); }
+    gc.todas = valor; toast("Listo: tu calendario se acomoda en un momento");
+  };
+  $("gcQuitar").onclick = async () => {
+    if (!confirm("¿Desconectar Google Calendar? Se quita de tu Google el calendario con las citas. Aquí en el panel no se borra nada.")) return;
+    const { error } = await llamarCalendario({ accion: "desconectar" });
+    if (error) return toast(error, { tipo: "error" });
+    gc.conectado = gc.reconectar = false; gc.correo = null; toast("Google Calendar desconectado"); pintarGoogle();
+  };
+
   // ---------- Respaldo: un Excel con todas las tablas (solo admin) ----------
   const TABLAS_RESPALDO = [
     ["visitas", "Cortes y turnos"], ["citas", "Citas"], ["ventas_productos", "Ventas de productos"], ["cortes", "Cierres de caja"],
     ["gastos", "Gastos"], ["servicios", "Servicios"], ["productos", "Productos"], ["barberos", "Barberos"], ["perfiles", "Cuentas"],
     ["sucursales", "Sucursales"], ["horario", "Horario"], ["horario_especial", "Días especiales"], ["bloqueos", "Bloqueos"], ["barbero_turno", "Turnos"], ["barbero_turno_dia", "Turnos por día"],
+    ["pagos", "Pagos en línea"], ["pedidos", "Pedidos"], ["pedido_items", "Artículos de pedidos"], ["opiniones", "Opiniones"],
   ];
   const ultimoRespaldo = () => { try { return user?.user_metadata?.ultimo_respaldo || localStorage.getItem("ultimo-respaldo") || null; } catch { return user?.user_metadata?.ultimo_respaldo || null; } };
   function pintarRespaldo() {
@@ -2241,7 +2402,7 @@
   });
 
   // ---------- Pestañas ----------
-  const TABS = ["inicio", "hoy", "citas", "corte", "clientes", "reportes", "precios", "productos", "fotos", "equipo", "horario", "ajustes"];
+  const TABS = ["inicio", "hoy", "citas", "corte", "clientes", "reportes", "precios", "productos", "fotos", "sitio", "equipo", "horario", "ajustes"];
   const botonTab = (t) => document.querySelector(`.tabs [data-tab="${t}"]`);
   // Cambia de sección. Guarda la pestaña (para recargar ahí) y deja que el «atrás» del celular regrese.
   function irTab(tab, { historial = true } = {}) {
@@ -2259,7 +2420,8 @@
     if (tab === "clientes") cargarClientes();
     if (tab === "reportes") cargarReportes();
     if (tab === "precios") pintarPrecios();
-    if (tab === "productos") cargarCatalogos().then(pintarProductos);
+    if (tab === "productos") { cargarCatalogos().then(pintarProductos); cargarPedidos(); }
+    if (tab === "sitio") cargarSitio();
     if (tab === "equipo") pintarEquipo();
     if (tab === "fotos") cargarFotos();
     try { localStorage.setItem("panel-tab", tab); localStorage.setItem("visto-" + tab, "1"); } catch {}
@@ -2291,11 +2453,11 @@
 
   // ---------- «Más» (celular): el resto de las secciones, agrupadas y explicadas ----------
   const DESC_TAB = {
-    clientes: "Quién viene y quién ya no regresa", reportes: "Ventas y ganancia de la semana o el mes", productos: "Pomadas, ceras e inventario", fotos: "Tus mejores cortes para la página",
+    clientes: "Quién viene y quién ya no regresa", reportes: "Ventas y ganancia de la semana o el mes", productos: "Pomadas, ceras e inventario", fotos: "Tus mejores cortes para la página", sitio: "Visitas, pagos, tienda y opiniones",
     precios: "Lo que cobras y cuánto tarda", horario: "Días y horas que abres", equipo: "Barberos, cuentas y comisiones", ajustes: "Colores del panel y código QR",
   };
   $("tabMas").onclick = () => {
-    const grupos = [["Negocio", ["clientes", "reportes", "productos", "fotos"]], ["Configuración", ["precios", "horario", "equipo", "ajustes"]]];
+    const grupos = [["Negocio", ["clientes", "reportes", "productos", "fotos", "sitio"]], ["Configuración", ["precios", "horario", "equipo", "ajustes"]]];
     const actual = TABS.find((t) => botonTab(t)?.getAttribute("aria-selected") === "true");
     $("masCuerpo").innerHTML = grupos.map(([titulo, tabs]) => {
       const vis = tabs.filter((t) => !botonTab(t).classList.contains("hidden"));
@@ -2459,6 +2621,8 @@
     if (visible("inicio")) cargarInicio();
     if (visible("citas")) cargarCitas();
     if (visible("corte")) cargarCorte();
+    if (visible("sitio")) cargarSitio();
+    if (visible("productos")) cargarPedidos();
     if (visible("horario")) { pintarHorario(); cargarCalendario(); }
     cargarCatalogos().then(() => { if (visible("productos")) pintarProductos(); if (visible("precios")) pintarPrecios(); });
   }
@@ -2616,7 +2780,7 @@
   const carritoCobro = crearCarrito($("cobroProductos"), () => pintarTotalCobro());
   function pintarTotalCobro() {
     const monto = Number($("cobroMonto").value || 0), propina = Number($("cobroPropina").value || 0), prod = carritoCobro.total();
-    const total = monto + propina + prod;
+    const previo = Math.min(pagoPrevio, monto), total = monto + propina + prod - previo;   // lo que ya pagó en la página no se cobra otra vez
     $("cobroGuardar").textContent = `Cobrar ${peso(total)}`;
     $("cobroChips").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.p) === propina)));
     $("cobroCambioBox").classList.toggle("hidden", metodo !== "efectivo");
@@ -2624,7 +2788,18 @@
     $("cobroCambio").textContent = !recibe ? "" : recibe < total ? `Faltan ${peso(total - recibe)}` : `Cambio: ${peso(recibe - total)}`;
     $("cobroCambio").classList.toggle("falta", !!recibe && recibe < total);
     $("cobroTotal").innerHTML = `Total a cobrar: ${peso(total)}`
-      + (prod ? `<div class="muted small" style="font-weight:400">servicio ${peso(monto)} + productos ${peso(prod)}${propina ? " + propina " + peso(propina) : ""}</div>` : "");
+      + (prod ? `<div class="muted small" style="font-weight:400">servicio ${peso(monto)} + productos ${peso(prod)}${propina ? " + propina " + peso(propina) : ""}</div>` : "")
+      + (previo ? `<div class="muted small" style="font-weight:400">ya descontados ${peso(previo)} que pagó en la página</div>` : "");
+  }
+  let pagoPrevio = 0;
+  async function pintarAnticipoCobro(v) {
+    pagoPrevio = 0; $("cobroAnticipo").classList.add("hidden");
+    const { data } = await db.from("pagos").select("monto,metodo,estado,citas!inner(visita_id)").eq("citas.visita_id", v.id).in("estado", ["pagado", "por_confirmar", "pendiente"]).maybeSingle();
+    if (!data || cobrando?.id !== v.id) return;
+    if (data.estado === "pagado") pagoPrevio = Number(data.monto);
+    $("cobroAnticipo").innerHTML = data.estado === "pagado" ? `<b>Ya pagó ${peso(data.monto)} en la página (${METODOS[data.metodo].toLowerCase()}).</b> Deja el monto completo del servicio: aquí se descuenta solo.`
+      : data.estado === "por_confirmar" ? `<b>Dice que transfirió ${peso(data.monto)}.</b> Todavía no se confirma en Mi página, así que se cobra completo.` : `<b>No pagó su anticipo de ${peso(data.monto)}.</b> Cóbrale completo.`;
+    $("cobroAnticipo").classList.remove("hidden"); pintarTotalCobro();
   }
   $("cobroMonto").oninput = $("cobroPropina").oninput = $("cobroRecibe").oninput = pintarTotalCobro;
   $("cobroChips").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) { $("cobroPropina").value = b.dataset.p; pintarTotalCobro(); } };
@@ -2690,9 +2865,11 @@
     $("cobroPropina").value = v.propina || 0;
     setMetodo(v.metodo_pago || "efectivo");
     $("cobroRecibe").value = "";
+    pagoPrevio = 0;
     carritoCobro.poner(ventasDe(v.id));
     $("cobroError").textContent = "";
     pintarTotalCobro();
+    pintarAnticipoCobro(v);
     pintarLealtadCobro(v);
     pintarPromoCobro(v);
     $("dlgCobro").showModal();
@@ -2826,7 +3003,7 @@
     const vp = mias(vpRes.data || []);
     const tot = (arr) => arr.reduce((a, v) => a + Number(v.monto) + Number(v.propina), 0);
     const totProd = sumaVentas(vp);
-    const porMetodo = (m) => tot(cob.filter((v) => v.metodo_pago === m)) + sumaVentas(vp.filter((x) => x.metodo_pago === m));
+    const porMetodo = (m) => cob.reduce((a, v) => a + cobradoCon(v, m), 0) + sumaVentas(vp.filter((x) => x.metodo_pago === m));
 
     $("cEfectivo").textContent = peso(porMetodo("efectivo"));
     $("cTarjeta").textContent = peso(porMetodo("tarjeta"));
@@ -3237,6 +3414,7 @@
     ]);
     if (v.error || g.error) { toast("Falta ejecutar 04_admin.sql en Supabase"); return; }
     compararSucursales(desde, hasta);
+    cargarHistorial(desde, hasta);
     const rows = repFilas = v.data;
     const vp = repProductos = p.data || [];
 
@@ -3277,7 +3455,7 @@
     const tot = serv + prop + prod || 1;
     $("repMetodos").innerHTML = `<thead><tr><th>Método</th><th class="num">Total</th><th class="num">%</th></tr></thead><tbody>` +
       Object.keys(METODOS).map((m) => {
-        const t = rows.filter((x) => x.metodo_pago === m).reduce((a, x) => a + Number(x.monto) + Number(x.propina), 0)
+        const t = rows.reduce((a, x) => a + cobradoCon(x, m), 0)
           + sumaVentas(vp.filter((x) => x.metodo_pago === m));
         return `<tr><td>${METODOS[m]}</td><td class="num">${peso(t)}</td><td class="num">${Math.round((t / tot) * 100)}%</td></tr>`; }).join("") + "</tbody>";
 
@@ -3298,15 +3476,320 @@
   $("repCsv").onclick = () => {
     if (!repFilas.length && !repProductos.length) return toast("No hay ventas en este periodo");
     const campo = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
-    const lineas = [["Fecha", "Turno", "Hora", "Cliente", "Teléfono", "Concepto", "Barbero", "Método", "Monto", "Propina"].map(campo).join(",")];
-    for (const x of repFilas) lineas.push([x.fecha, x.turno, hora(x.cobrado_en), x.cliente_nombre, x.telefono, servicio(x.servicio_id)?.nombre, barbero(x.barbero_id)?.nombre, METODOS[x.metodo_pago], x.monto, x.propina].map(campo).join(","));
-    for (const x of repProductos) lineas.push([x.fecha, "", hora(x.creado_en), x.cliente_nombre, "", `Producto: ${producto(x.producto_id)?.nombre || "—"} x${x.cantidad}`, barbero(x.barbero_id)?.nombre, METODOS[x.metodo_pago], importe(x), 0].map(campo).join(","));
+    const lineas = [["Fecha", "Turno", "Hora", "Cliente", "Teléfono", "Concepto", "Barbero", "Método", "Monto", "Propina", "Pagado en la página", "Método en la página"].map(campo).join(",")];
+    for (const x of repFilas) lineas.push([x.fecha, x.turno, hora(x.cobrado_en), x.cliente_nombre, x.telefono, servicio(x.servicio_id)?.nombre, barbero(x.barbero_id)?.nombre, METODOS[x.metodo_pago], x.monto, x.propina, x.anticipo || 0, METODOS[x.anticipo_metodo]].map(campo).join(","));
+    for (const x of repProductos) lineas.push([x.fecha, "", hora(x.creado_en), x.cliente_nombre, "", `Producto: ${producto(x.producto_id)?.nombre || "—"} x${x.cantidad}`, barbero(x.barbero_id)?.nombre, METODOS[x.metodo_pago], importe(x), 0, 0, ""].map(campo).join(","));
     const blob = new Blob(["﻿" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `ventas_${$("repDesde").value}_a_${$("repHasta").value}.csv`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
+
+  // =========================================================
+  //  Mi página: visitas, pagos en línea, tienda, galería y opiniones (26_en_linea.sql)
+  // =========================================================
+  const FALTA_26 = "Falta ejecutar supabase/26_en_linea.sql en Supabase.";
+  const hay26 = () => sitio.instalado;
+  const sitio = { instalado: false, cobros: null, tarjeta: null, pagos: [], opiniones: [], galeria: [], pedidos: [] };
+  const uno = (x) => (Array.isArray(x) ? x[0] : x) || null;   // relación uno a uno
+  const diaMx = (ts) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date(ts));
+  const urlSitio = (ruta) => `${cfg.supabaseUrl}/storage/v1/object/public/sitio/${ruta.split("/").map(encodeURIComponent).join("/")}`;
+  const PAGO = { pendiente: "Falta pagar", por_confirmar: "Por confirmar", pagado: "Pagado", vencido: "Venció", cancelado: "Cancelado", devuelto: "Devuelto" };
+  const CLASE_PAGO = { pendiente: "espera", por_confirmar: "atendiendo", pagado: "cobrado" };
+  // Pagó y su cita o pedido se canceló: hay que devolverle o reagendar
+  const porDevolver = (g) => g.estado === "pagado" && (uno(g.citas)?.estado === "cancelada" || uno(g.pedidos)?.estado === "cancelado");
+  // Cuánto de una visita entró con cada método: el anticipo pagado en la página no está en la caja
+  const cobradoCon = (v, m) => (v.metodo_pago === m ? Number(v.monto) + Number(v.propina) - Number(v.anticipo || 0) : 0) + (v.anticipo_metodo === m ? Number(v.anticipo || 0) : 0);
+
+  async function subirASitio(archivo, carpeta, max) {
+    const blob = await comprimirFoto(archivo, max);
+    const ruta = `${suc?.id || 1}/${carpeta}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+    const { error } = await db.storage.from("sitio").upload(ruta, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
+    if (error) throw error;
+    return ruta;
+  }
+
+  async function cargarSitio() {
+    const [c, g, o, f, v] = await Promise.all([
+      db.from("cobros_config").select("*").maybeSingle(),
+      db.from("pagos").select("*,citas(estado,fecha,hora,telefono),pedidos(estado,telefono)").order("id", { ascending: false }).limit(60),
+      db.from("opiniones").select("*").order("id", { ascending: false }).limit(60),
+      db.from("galeria").select("*").order("id"),
+      db.rpc("visitas_resumen"),
+    ]);
+    sitio.instalado = !c.error;
+    $("sitioFalta").classList.toggle("hidden", !c.error);
+    $("sitioFalta").textContent = c.error ? (/schema cache|does not exist/i.test(c.error.message) ? FALTA_26 : "No se pudo cargar. Revisa tu conexión.") : "";
+    $("sitioCuerpo").classList.toggle("hidden", !!c.error);
+    if (c.error) return;
+    sitio.cobros = c.data; sitio.pagos = g.data || []; sitio.opiniones = o.data || []; sitio.galeria = f.data || [];
+    pintarVisitas(v.data); pintarPagos(); pintarGaleria(); pintarOpiniones();
+    if (!$("formCobros").contains(document.activeElement)) pintarCobros();   // no borrar lo que está escribiendo
+    $("sitioVer").href = enlaceCliente("index.html"); $("sitioTienda").href = enlaceCliente("tienda.html");
+    if (sitio.tarjeta == null) {
+      try { const { data } = await db.functions.invoke("pagos", { body: { accion: "estado" } }); sitio.tarjeta = !!data?.listo; } catch { sitio.tarjeta = false; }
+      pintarTarjetaLista();
+    }
+  }
+
+  // ---------- Visitas a la página ----------
+  function pintarVisitas(d) {
+    if (!d) return;
+    $("vHoy").textContent = d.hoy; $("vSemana").textContent = d.semana; $("vMes").textContent = d.mes;
+    const max = Math.max(1, ...d.dias.map((x) => x.personas)), W = 560, H = 120, paso = W / d.dias.length, bw = paso - 8;
+    $("vGrafica").innerHTML = `<svg viewBox="0 -16 ${W} ${H + 40}" role="img" aria-label="Personas por día, últimos 14 días">${d.dias.map((x, i) => {
+      const h = Math.max(x.personas / max * H, x.personas ? 4 : 2), cx = i * paso + paso / 2, esHoy = i === d.dias.length - 1;
+      return `<rect x="${cx - bw / 2}" y="${H - h}" width="${bw}" height="${h}" rx="5" style="fill:${esHoy ? "var(--oro)" : "color-mix(in srgb, var(--oro) 35%, transparent)"}"><title>${fechaLarga(x.fecha)}: ${cuantos(x.personas, "persona", "personas")}</title></rect>
+        ${x.personas ? `<text x="${cx}" y="${H - h - 5}" text-anchor="middle" font-size="12" style="fill:var(--muted)">${x.personas}</text>` : ""}
+        <text x="${cx}" y="${H + 18}" text-anchor="middle" font-size="12" style="fill:var(--muted)">${Number(x.fecha.slice(8))}</text>`;
+    }).join("")}</svg>`;
+    const NOM = { inicio: "portada", cita: "agendar cita", turno: "tomar turno", tienda: "tienda" };
+    const pags = Object.entries(d.paginas || {}).sort((a, b) => b[1] - a[1]);
+    $("vPaginas").textContent = pags.length ? `En 30 días: ${pags.map(([p, n]) => `${n} en ${NOM[p] || p}`).join(", ")}.` : "Todavía no hay visitas registradas.";
+  }
+
+  // ---------- Pagos en línea ----------
+  let pagosTodos = false;
+  function pintarPagos() {
+    const orden = (g) => (g.estado === "por_confirmar" || porDevolver(g) || g.nota ? 0 : 1);
+    const lista = [...sitio.pagos].sort((a, b) => orden(a) - orden(b)), ver = pagosTodos ? lista : lista.slice(0, Math.max(6, lista.filter((g) => !orden(g)).length));
+    $("listaPagos").innerHTML = ver.length ? ver.map((g) => {
+      const c = uno(g.citas), p = uno(g.pedidos), tel = telWa(c?.telefono || p?.telefono);
+      const det = [g.concepto, c ? `cita ${fechaLarga(c.fecha, { day: "numeric", month: "short" })} ${hhmm(c.hora)}` : "", g.metodo ? METODOS[g.metodo].toLowerCase() : "", g.referencia ? "ref. " + g.referencia : ""].filter(Boolean).join(", ");
+      const aviso = g.nota || (porDevolver(g) ? "Se canceló y ya había pagado: devuélvele o reagéndalo." : "");
+      const btn = g.estado === "por_confirmar" ? `<button class="primary" data-pago="recibido" data-id="${g.id}">Recibido</button><button data-pago="no_llego" data-id="${g.id}">No llegó</button>`
+        : g.estado === "pagado" && p?.estado !== "entregado" ? `<button data-pago="devuelto" data-id="${g.id}">Ya lo devolví</button>`
+        : ["pendiente", "vencido"].includes(g.estado) ? `<button data-pago="recibido" data-id="${g.id}">Sí pagó</button>` : "";
+      return `<div class="rec-fila" style="flex-wrap:wrap"><div class="q" style="flex:1 1 200px"><b>${esc(g.cliente_nombre)}: ${peso(g.monto)}</b><span class="muted small">${esc(det)}</span>${aviso ? `<br><span class="small" style="color:var(--warn)">${esc(aviso)}</span>` : ""}</div>
+        <span class="badge ${porDevolver(g) ? "cancelado" : CLASE_PAGO[g.estado] || ""}">${porDevolver(g) ? "Por devolver" : PAGO[g.estado]}</span>
+        <div class="fila" style="flex:0 0 auto;gap:6px">${btn}${tel ? `<a class="boton ghost" target="_blank" rel="noopener" href="https://wa.me/${tel}">WhatsApp</a>` : ""}</div></div>`;
+    }).join("") + (lista.length > ver.length ? `<button class="ghost" data-pagos-todos>Ver los ${lista.length}</button>` : "") : `<p class="muted" style="margin:0">Aquí salen los anticipos y pagos de pedidos.</p>`;
+  }
+  $("listaPagos").addEventListener("click", async (e) => {
+    if (e.target.closest("[data-pagos-todos]")) { pagosTodos = true; return pintarPagos(); }
+    const b = e.target.closest("[data-pago]"); if (!b) return;
+    const g = sitio.pagos.find((x) => x.id === Number(b.dataset.id)), a = b.dataset.pago;
+    if (a === "recibido" && !confirm(`¿Ya viste ${peso(g.monto)} de ${g.cliente_nombre} en tu cuenta?`)) return;
+    if (a === "devuelto" && !confirm(`Esto solo lo anota: el dinero lo devuelves tú ${g.metodo === "tarjeta" ? "desde Mercado Pago" : "desde tu banco"}.\n\n¿Ya le devolviste ${peso(g.monto)} a ${g.cliente_nombre}?`)) return;
+    b.disabled = true;
+    const { error } = await db.rpc("resolver_pago", { p_id: g.id, p_accion: a });
+    if (error) toast(error.message, { tipo: "error" });
+    else toast({ recibido: "Pago confirmado. El cliente ya lo ve", no_llego: "Listo: el cliente tiene otra vez tiempo para pagar", devuelto: "Anotado como devuelto" }[a]);
+    cargarSitio();
+  });
+
+  // ---------- Cómo se cobra ----------
+  const modoCobro = () => $("coModo").querySelector('[aria-pressed="true"]')?.dataset.m || "no";
+  function ajustarCobros() {
+    const m = modoCobro(), porc = $("coTipo").value === "porcentaje", tr = $("coTransf").checked;
+    $("coAnticipo").classList.toggle("hidden", m !== "anticipo");
+    $("coBanco").classList.toggle("hidden", !tr);
+    $("coValorL").textContent = porc ? "Porcentaje (%)" : "Cantidad ($)";
+    $("coExplica").textContent = m === "no" ? "El cliente agenda y paga al terminar, como hasta ahora."
+      : `El cliente aparta el lugar y tiene el tiempo de abajo para pagar. Si no paga, el lugar se libera solo. Las citas que agendas tú desde el panel no piden pago.`;
+  }
+  function pintarTarjetaLista() {
+    $("coTarjeta").disabled = !sitio.tarjeta && !$("coTarjeta").checked;
+    $("coTarjetaTxt").textContent = sitio.tarjeta == null ? "" : sitio.tarjeta ? "Mercado Pago está conectado. Cobra su comisión por cada pago." : "Falta conectar Mercado Pago (ver LEEME, sección Pagos en línea).";
+  }
+  function pintarCobros() {
+    const c = sitio.cobros || {};
+    ponerMetodo("coModo", c.modo || "no");
+    $("coTipo").value = c.anticipo_tipo || "porcentaje"; $("coValor").value = Number(c.anticipo_valor || 50);
+    $("coTarjeta").checked = !!c.tarjeta; $("coTransf").checked = !!c.transferencia;
+    $("coBancoN").value = c.banco || ""; $("coTitular").value = c.titular || ""; $("coClabe").value = c.clabe || "";
+    $("coMinutos").value = c.minutos_limite || 60; $("coPolitica").value = c.politica || "";
+    $("coTienda").checked = !!c.tienda; $("coRecoger").checked = c.pagar_al_recoger !== false;
+    ajustarCobros(); pintarTarjetaLista();
+  }
+  $("coModo").onclick = (e) => { const b = e.target.closest("button"); if (b) { ponerMetodo("coModo", b.dataset.m); ajustarCobros(); } };
+  $("coTipo").onchange = $("coTransf").onchange = ajustarCobros;
+  $("formCobros").addEventListener("submit", async (e) => {
+    e.preventDefault(); $("coError").textContent = "";
+    const mal = (t) => { $("coError").textContent = t; };
+    const modo = modoCobro(), tipo = $("coTipo").value, valor = Number($("coValor").value), clabe = $("coClabe").value.replace(/\D/g, "");
+    const tarjeta = $("coTarjeta").checked, transferencia = $("coTransf").checked;
+    if (modo !== "no" && !tarjeta && !transferencia) return mal("Elige con qué te pueden pagar: tarjeta o transferencia.");
+    if (modo === "anticipo" && (!(valor > 0) || (tipo === "porcentaje" && valor > 100))) return mal(tipo === "porcentaje" ? "El porcentaje va de 1 a 100." : "Escribe la cantidad del anticipo.");
+    if (transferencia && !$("coTitular").value.trim()) return mal("Escribe a nombre de quién está la cuenta.");
+    if (transferencia && ![16, 18].includes(clabe.length)) return mal("La CLABE lleva 18 números (o 16 si es una tarjeta).");
+    const d = { sucursal_id: suc?.id || 1, modo, anticipo_tipo: tipo, anticipo_valor: valor > 0 && (tipo === "fijo" || valor <= 100) ? valor : 50, tarjeta, transferencia,
+      banco: $("coBancoN").value.trim() || null, titular: $("coTitular").value.trim() || null, clabe: [16, 18].includes(clabe.length) ? clabe : null,
+      minutos_limite: Number($("coMinutos").value), politica: $("coPolitica").value.trim() || null, tienda: $("coTienda").checked, pagar_al_recoger: $("coRecoger").checked };
+    $("coGuardar").disabled = true;
+    const { data, error } = await db.from("cobros_config").upsert(d, { onConflict: "sucursal_id" }).select("*");
+    $("coGuardar").disabled = false;
+    if (error || !data?.length) return mal("No se pudo guardar: " + (error?.message || "sin permiso"));
+    sitio.cobros = data[0]; pintarCobros(); toast("Guardado. Ya se ve en tu página");
+  });
+
+  // ---------- Galería (hasta 10) ----------
+  function pintarGaleria() {
+    const n = sitio.galeria.length;
+    $("galCuenta").textContent = `${n} de 10 fotos. Tócala para ponerle texto o borrarla.`;
+    $("galSubir").disabled = n >= 10;
+    $("galLista").innerHTML = sitio.galeria.map((f) => `<button type="button" class="ft" data-gal="${f.id}" aria-label="${esc(f.descripcion || "Foto de la galería")}"><img src="${esc(urlSitio(f.ruta))}" alt="" loading="lazy">${f.descripcion ? `<span class="pie"><b>${esc(f.descripcion)}</b></span>` : ""}</button>`).join("")
+      || `<div class="fotos-vacio">Sube fotos del local, el equipo o tus productos.</div>`;
+  }
+  $("galSubir").onclick = () => $("galArchivo").click();
+  $("galArchivo").onchange = async (e) => {
+    const lista = [...e.target.files].slice(0, 10 - sitio.galeria.length); e.target.value = "";
+    if (!lista.length) return;
+    $("galSubir").disabled = true; $("galSubir").textContent = "Subiendo…";
+    let bien = 0, mal = "";
+    for (const a of lista) {
+      try {
+        const ruta = await subirASitio(a, "galeria", 1600);
+        const { error } = await db.from("galeria").insert({ ruta, sucursal_id: suc?.id || 1 });
+        if (error) { await db.storage.from("sitio").remove([ruta]); throw error; }
+        bien++;
+      } catch (x) { mal = x?.message || "no se pudo leer la imagen"; }
+    }
+    $("galSubir").textContent = "+ Subir fotos";
+    if (mal) toast(`No se pudieron subir ${lista.length - bien}: ${mal}`, { tipo: "error" }); else toast(bien === 1 ? "Foto subida" : `${bien} fotos subidas`);
+    cargarSitio();
+  };
+  $("galLista").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-gal]"); if (!b) return;
+    const f = sitio.galeria.find((x) => x.id === Number(b.dataset.gal));
+    abrirSimple("Foto de la galería", `<img src="${esc(urlSitio(f.ruta))}" alt="" style="width:100%;max-height:52vh;object-fit:contain;border-radius:12px;background:var(--surface-2)">
+      <label for="ggDesc">Texto (opcional)</label><input id="ggDesc" maxlength="80" value="${esc(f.descripcion || "")}">
+      <button type="button" class="ghost danger" id="ggBorrar" style="margin-top:14px;width:100%">Borrar foto</button>`, async () => {
+      const { error } = await db.from("galeria").update({ descripcion: $("ggDesc").value.trim() || null }).eq("id", f.id);
+      if (error) return "No se pudo guardar: " + error.message;
+      toast("Guardado"); cargarSitio(); return null;
+    });
+    $("ggBorrar").onclick = async () => {
+      if (!confirm("¿Borrar esta foto?")) return;
+      const { error } = await db.from("galeria").delete().eq("id", f.id);
+      if (error) return toast("No se pudo borrar: " + error.message, { tipo: "error" });
+      await db.storage.from("sitio").remove([f.ruta]);
+      $("dlgSimple").close(); toast("Foto borrada"); cargarSitio();
+    };
+  });
+
+  // ---------- Opiniones ----------
+  function pintarOpiniones() {
+    const o = sitio.opiniones, prom = o.length ? (o.reduce((a, x) => a + x.estrellas, 0) / o.length).toFixed(1) : null;
+    $("opResumen").textContent = o.length ? `${prom} de 5 en ${cuantos(o.length, "opinión", "opiniones")}.` : "Cuando cobras, el cliente puede calificar su corte en la página de su turno o su cita.";
+    $("opLista").innerHTML = o.map((x) => `<div class="rec-fila" style="flex-wrap:wrap;${x.visible ? "" : "opacity:.6"}"><div class="q" style="flex:1 1 220px"><b>${"★".repeat(x.estrellas)}${"☆".repeat(5 - x.estrellas)} ${esc(x.nombre)}</b>
+        <span class="muted small">${esc(fechaLarga(diaMx(x.creado_en), { day: "numeric", month: "short" }))}${barbero(x.barbero_id) ? ", con " + esc(barbero(x.barbero_id).nombre) : ""}${x.visible ? "" : ", oculta"}</span>
+        ${x.comentario ? `<div style="margin-top:4px;overflow-wrap:anywhere">${esc(x.comentario)}</div>` : ""}${x.respuesta ? `<div class="muted small" style="margin-top:4px">Tu respuesta: ${esc(x.respuesta)}</div>` : ""}</div>
+      <div class="fila" style="flex:0 0 auto;gap:6px"><button data-op="responder" data-id="${x.id}">${x.respuesta ? "Editar respuesta" : "Responder"}</button><button class="ghost" data-op="ocultar" data-id="${x.id}">${x.visible ? "Ocultar" : "Mostrar"}</button></div></div>`).join("");
+  }
+  $("opLista").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-op]"); if (!b) return;
+    const x = sitio.opiniones.find((y) => y.id === Number(b.dataset.id));
+    const guardar = async (vis, resp) => { const { error } = await db.rpc("moderar_opinion", { p_id: x.id, p_visible: vis, p_respuesta: resp }); if (!error) cargarSitio(); return error ? "No se pudo guardar: " + error.message : null; };
+    if (b.dataset.op === "ocultar") { const m = await guardar(!x.visible, x.respuesta); return toast(m || (x.visible ? "Ya no se ve en la página" : "Ya se ve en la página")); }
+    abrirSimple(`Responder a ${x.nombre}`, `<label for="orTxt">Tu respuesta se ve debajo de su opinión</label><textarea id="orTxt" rows="4" maxlength="500">${esc(x.respuesta || "")}</textarea>`, async () => guardar(x.visible, $("orTxt").value));
+  });
+
+  // ---------- Pedidos en línea (en Productos, los atiende todo el equipo) ----------
+  async function cargarPedidos() {
+    const { data, error } = await db.from("pedidos").select("*,pedido_items(*),pagos(estado,monto,metodo)").in("estado", ["nuevo", "listo"]).order("id");
+    sitio.instalado = !error;
+    sitio.pedidos = data || [];
+    $("cardPedidos").classList.toggle("hidden", !sitio.pedidos.length);
+    $("btnCurso").classList.toggle("hidden", !!error || !esAdmin());
+    $("listaPedidos").innerHTML = sitio.pedidos.map((d) => {
+      const g = uno(d.pagos), listo = g && g.estado === "pagado";
+      const pagoTxt = !g ? "Paga al recoger" : listo ? `Pagado con ${METODOS[g.metodo].toLowerCase()}` : g.estado === "por_confirmar" ? "Transferencia por confirmar" : "Falta que pague en línea";
+      return `<div class="rec-fila" style="flex-wrap:wrap"><div class="q" style="flex:1 1 220px"><b>${esc(d.cliente_nombre)}: ${peso(d.total)}</b>
+          <span class="small">${d.pedido_items.map((i) => `${i.cantidad} ${esc(i.nombre)}`).join(", ")}</span><br><span class="muted small">Pedido ${d.id}, ${esc(fechaLarga(diaMx(d.creado_en), { day: "numeric", month: "short" }))}. ${pagoTxt}.${d.nota ? ` Nota: ${esc(d.nota)}` : ""}</span></div>
+        ${d.estado === "listo" ? '<span class="badge cobrado">Listo</span>' : ""}
+        <div class="fila" style="flex:0 0 auto;gap:6px;flex-wrap:wrap">${d.estado === "nuevo" ? `<button data-ped="listo" data-id="${d.id}">Listo</button>` : ""}<button class="primary" data-ped="entregado" data-id="${d.id}">Entregar</button>
+          <a class="boton ghost" target="_blank" rel="noopener" href="https://wa.me/${telWa(d.telefono)}?text=${encodeURIComponent(`Hola ${d.cliente_nombre.split(" ")[0]}, ${d.estado === "listo" ? "tu pedido ya está listo para que pases por él" : "te escribimos por tu pedido"}. ${cfg.nombre}`)}">WhatsApp</a>
+          <button class="ghost danger" data-ped="cancelado" data-id="${d.id}">Cancelar</button></div></div>`;
+    }).join("");
+  }
+  $("listaPedidos").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-ped]"); if (!b) return;
+    const d = sitio.pedidos.find((x) => x.id === Number(b.dataset.id)), a = b.dataset.ped, g = uno(d.pagos);
+    const mover = async (metodoPago) => {
+      const { error } = await db.rpc("mover_pedido", { p_id: d.id, p_estado: a, p_metodo: metodoPago || null });
+      if (error) return "No se pudo: " + error.message;
+      toast({ listo: "Listo. El cliente ya lo ve en su pedido", entregado: "Entregado. La venta ya está en la caja", cancelado: "Pedido cancelado" }[a]);
+      cargarPedidos(); cargarCatalogos().then(pintarProductos); cargarHoy(); return null;
+    };
+    if (a === "entregado") {
+      if (g?.estado === "por_confirmar") return toast(esAdmin() ? "Primero confirma la transferencia en Mi página" : "Falta que Alejandro confirme la transferencia", { tipo: "error" });
+      if (g?.estado !== "pagado") return abrirSimple(`Entregar pedido ${d.id}`, `<p style="margin:0">Cobra <b>${peso(d.total)}</b> a ${esc(d.cliente_nombre)}.</p><label for="peMetodo">¿Cómo pagó?</label>
+        <select id="peMetodo">${Object.entries(METODOS).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>`, () => mover($("peMetodo").value));
+    }
+    if (a === "cancelado" && !confirm(`¿Cancelar el pedido de ${d.cliente_nombre}?${g?.estado === "pagado" ? `\n\nYa pagó ${peso(g.monto)}: después hay que devolvérselo.` : ""}`)) return;
+    b.disabled = true;
+    const m = await mover(); if (m) { toast(m, { tipo: "error" }); b.disabled = false; }
+  });
+
+  // ---------- Ficha de un producto o curso para la tienda ----------
+  function abrirFicha(p, tipo = p?.tipo || "producto") {
+    const curso = tipo === "curso";
+    abrirSimple(p ? p.nombre : "Nuevo curso", `
+      ${p ? "" : `<label for="fiNombre">Nombre</label><input id="fiNombre" maxlength="80" required>
+      <div class="fila"><div><label for="fiPrecio">Precio</label><input id="fiPrecio" type="number" min="0" step="1" inputmode="decimal" required></div>
+        <div><label for="fiLugares">Lugares</label><input id="fiLugares" type="number" min="1" step="1" inputmode="numeric" required></div></div>`}
+      ${curso ? `<label for="fiInicia">Fecha</label><input id="fiInicia" type="date" value="${esc(p?.inicia || "")}">
+      <label for="fiDetalle">Horario y qué incluye</label><input id="fiDetalle" maxlength="120" placeholder="De 10:00 a 14:00, incluye material" value="${esc(p?.detalle || "")}">` : ""}
+      <label for="fiDesc">Descripción</label><textarea id="fiDesc" rows="4" maxlength="600">${esc(p?.descripcion || "")}</textarea>
+      <label for="fiFoto">Foto</label>
+      ${p?.foto ? `<img src="${esc(urlSitio(p.foto))}" alt="" style="width:120px;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-bottom:8px;display:block">` : ""}
+      <input type="file" id="fiFoto" accept="image/*">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:16px"><input type="checkbox" id="fiLinea" style="width:auto" ${!p || p.en_linea ? "checked" : ""}> Vender en la página</label>
+      <p class="aviso-form">Se ve cuando la tienda está abierta (Mi página). ${curso ? "Después de la fecha se quita solo." : "Lo que ya apartaron en pedidos se descuenta solo."}</p>`,
+      async () => {
+        const d = { descripcion: $("fiDesc").value.trim() || null, en_linea: $("fiLinea").checked };
+        if (curso) Object.assign(d, { tipo: "curso", inicia: $("fiInicia").value || null, detalle: $("fiDetalle").value.trim() || null });
+        if (!p) {
+          Object.assign(d, { nombre: $("fiNombre").value.trim(), precio: Number($("fiPrecio").value), existencias: Math.trunc(Number($("fiLugares").value)), minimo: 0, costo: 0 });
+          if (d.nombre.length < 2) return "Escribe el nombre."; if (!(d.precio >= 0) || $("fiPrecio").value === "") return "Escribe el precio."; if (!(d.existencias >= 1)) return "Escribe cuántos lugares hay.";
+        }
+        const archivo = $("fiFoto").files[0];
+        if (archivo) { try { d.foto = await subirASitio(archivo, "productos", 1100); } catch (x) { return "No se pudo subir la foto: " + (x?.message || "revisa el archivo"); } }
+        const { data, error } = await (p ? db.from("productos").update(d).eq("id", p.id) : db.from("productos").insert(d)).select("id");
+        if (error || !data?.length) { if (d.foto) db.storage.from("sitio").remove([d.foto]); return "No se pudo guardar: " + (error?.message || "sin permiso"); }
+        if (d.foto && p?.foto) db.storage.from("sitio").remove([p.foto]);
+        await cargarCatalogos(); pintarProductos(); toast("Guardado"); return null;
+      });
+  }
+  $("btnCurso").onclick = () => abrirFicha(null, "curso");
+
+  // ---------- Historial de citas y cobros (Reportes) ----------
+  let histTipo = "citas", histCitas = [], histN = 40;
+  async function cargarHistorial(desde, hasta) {
+    const { data } = await traerTodo(() => db.from("citas").select("*").gte("fecha", desde).lte("fecha", hasta).order("fecha", { ascending: false }).order("hora", { ascending: false }).order("id"));
+    histCitas = data || []; histN = 40; pintarHistorial();
+  }
+  function pintarHistorial() {
+    const q = $("histBuscar").value.trim().toLowerCase(), pasa = (x) => !q || `${x.cliente_nombre || ""} ${x.telefono || ""}`.toLowerCase().includes(q);
+    const filas = histTipo === "citas"
+      ? histCitas.filter(pasa).map((c) => [c.fecha, hhmm(c.hora), c.cliente_nombre, servicio(c.servicio_id)?.nombre || "—", barbero(c.barbero_id)?.nombre || "Cualquiera", ESTADO_CITA[c.estado] || c.estado])
+      : [...repFilas.map((x) => ({ ...x, en: x.cobrado_en, que: servicio(x.servicio_id)?.nombre || "—", total: Number(x.monto) + Number(x.propina), como: METODOS[x.metodo_pago] + (Number(x.anticipo) ? ` (${peso(x.anticipo)} en línea)` : "") })),
+         ...repProductos.map((x) => ({ ...x, en: x.creado_en, que: `${producto(x.producto_id)?.nombre || "Producto"} x${x.cantidad}`, total: importe(x), como: METODOS[x.metodo_pago] }))]
+          .filter(pasa).sort((a, b) => (b.fecha + (b.en || "")).localeCompare(a.fecha + (a.en || "")))
+          .map((x) => [x.fecha, hora(x.en), x.cliente_nombre || "Mostrador", x.que, barbero(x.barbero_id)?.nombre || "—", x.como, peso(x.total)]);
+    const cobros = histTipo === "cobros";
+    $("histTabla").innerHTML = `<thead><tr><th>Día</th><th>Hora</th><th>Cliente</th><th>${cobros ? "Concepto" : "Servicio"}</th><th>Barbero</th><th>${cobros ? "Método" : "Estado"}</th>${cobros ? '<th class="num">Total</th>' : ""}</tr></thead><tbody>${
+      filas.slice(0, histN).map((f) => `<tr>${f.map((x, i) => `<td${i === 6 ? ' class="num"' : ""}>${i ? esc(x) : esc(fechaCorta(x))}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="7" class="muted">${q ? "Nadie con ese nombre o teléfono en estas fechas" : cobros ? "Sin cobros en estas fechas" : "Sin citas en estas fechas"}</td></tr>`}</tbody>`;
+    $("histMas").classList.toggle("hidden", filas.length <= histN);
+    $("histMas").textContent = `Ver más (${filas.length - histN})`;
+  }
+  $("histTipo").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; histTipo = b.dataset.m; histN = 40; ponerMetodo("histTipo", histTipo); pintarHistorial(); };
+  $("histBuscar").oninput = () => { histN = 40; pintarHistorial(); };
+  $("histMas").onclick = () => { histN += 100; pintarHistorial(); };
+
+  // En vivo aparte: si aún no se ejecuta 26_en_linea.sql, el canal principal sigue funcionando
+  let canalSitio = null;
+  async function suscribirSitio() {
+    if (canalSitio) return;
+    const { error } = await db.from("pedidos").select("id").limit(1);
+    sitio.instalado = !error;
+    if (error) return;
+    const alCambiar = () => pronto("sitio", () => { if (visible("sitio")) cargarSitio(); if (visible("productos")) cargarPedidos(); if (visible("inicio")) cargarInicio(); }, 400);
+    canalSitio = ["pedidos", "pagos", "opiniones"].reduce((c, t) => c.on("postgres_changes", { event: "*", schema: "public", table: t }, alCambiar), db.channel("panel-sitio"));
+    canalSitio.subscribe();
+  }
 
   // ---------- Precios (solo el admin edita; la base de datos lo exige) ----------
   function pintarPrecios() {
@@ -3358,10 +3841,11 @@
   // ---------- Productos: catálogo e inventario ----------
   function pintarProductos() {
     const abierto = esAdmin();
-    const bajo = (p) => p.activo && p.existencias <= p.minimo;
+    const bajo = (p) => p.activo && p.tipo !== "curso" && p.existencias <= p.minimo;   // en un curso, las existencias son lugares
+    const web = productos.some((p) => "en_linea" in p);   // ya está 26_en_linea.sql
     const activos = productos.filter((p) => p.activo);
     $("pTotal").textContent = activos.length;
-    $("pPiezas").textContent = activos.reduce((a, p) => a + Math.max(0, p.existencias), 0);
+    $("pPiezas").textContent = activos.filter((p) => p.tipo !== "curso").reduce((a, p) => a + Math.max(0, p.existencias), 0);
     $("pValor").textContent = peso(activos.reduce((a, p) => a + Math.max(0, p.existencias) * Number(p.costo), 0));
     $("pBajos").textContent = productos.filter(bajo).length;
     $("pBajos").style.color = productos.some(bajo) ? "var(--warn)" : "";
@@ -3371,15 +3855,16 @@
     const num = (f, val, ancho, extra = "") => `<input type="number" step="1" ${extra} value="${val}" data-f="${f}" style="max-width:${ancho}px;text-align:right">`;
 
     $("tablaProductos").innerHTML = abierto
-      ? `<thead><tr><th>Producto</th><th class="num">Precio</th><th class="num" title="Lo que le cuesta al negocio">Costo</th><th class="num">Existencias</th><th class="num" title="Avisar cuando queden estas o menos">Mínimo</th><th>Estado</th></tr></thead><tbody>` +
+      ? `<thead><tr><th>Producto</th><th class="num">Precio</th><th class="num" title="Lo que le cuesta al negocio">Costo</th><th class="num">Existencias</th><th class="num" title="Avisar cuando queden estas o menos">Mínimo</th>${web ? "<th>En la página</th>" : ""}<th>Estado</th></tr></thead><tbody>` +
         productos.map((p) => `<tr data-pid="${p.id}">
           <td data-l="Producto"><input value="${esc(p.nombre)}" data-f="nombre" maxlength="80" aria-label="Nombre del producto"></td>
           <td class="num" data-l="Precio de venta">${num("precio", Number(p.precio), 96, 'min="0" aria-label="Precio de venta"')}</td>
           <td class="num" data-l="Me cuesta">${num("costo", Number(p.costo), 96, 'min="0" aria-label="Costo"')}</td>
-          <td class="num ex" data-l="Piezas" style="white-space:nowrap">${piezas(p)} <button type="button" data-a="entrada" style="padding:4px 10px;margin-left:6px">+ Entrada</button></td>
+          <td class="num ex" data-l="${p.tipo === "curso" ? "Lugares" : "Piezas"}" style="white-space:nowrap">${piezas(p)} <button type="button" data-a="entrada" style="padding:4px 10px;margin-left:6px">+ Entrada</button></td>
           <td class="num" data-l="Avisar con">${num("minimo", p.minimo, 64, 'min="0" aria-label="Avisar cuando queden"')}</td>
+          ${web ? `<td data-l="En la página"><button type="button" data-a="ficha">${p.en_linea ? "Se vende (editar)" : "Publicar"}</button></td>` : ""}
           <td data-l="Estado"><button type="button" data-a="activo">${p.activo ? "Visible" : "Oculto"}</button></td>
-        </tr>`).join("") + (productos.length ? "" : '<tr><td colspan="6" class="muted">Aún no hay productos. Agrega el primero abajo.</td></tr>') + "</tbody>"
+        </tr>`).join("") + (productos.length ? "" : '<tr><td colspan="7" class="muted">Aún no hay productos. Agrega el primero abajo.</td></tr>') + "</tbody>"
       : `<thead><tr><th>Producto</th><th class="num">Precio</th><th class="num">Existencias</th></tr></thead><tbody>` +
         activos.map((p) => `<tr><td data-l="Producto">${esc(p.nombre)}</td><td class="num" data-l="Precio">${peso(p.precio)}</td><td class="num" data-l="Piezas">${piezas(p)}</td></tr>`).join("")
         + (activos.length ? "" : '<tr><td colspan="3" class="muted">No hay productos.</td></tr>') + "</tbody>";
@@ -3408,6 +3893,7 @@
     const b = e.target.closest("button[data-a]"); if (!b || !esAdmin()) return;
     const p = producto(Number(b.closest("[data-pid]").dataset.pid));
     if (b.dataset.a === "activo") return guardarProducto(p.id, { activo: !p.activo });
+    if (b.dataset.a === "ficha") return abrirFicha(p);
     // Entrada de mercancía (negativo para corregir un conteo)
     const r = prompt(`¿Cuántas piezas de "${p.nombre}" llegaron?\n(Usa un número negativo para corregir, ej. -2)`, "");
     if (r === null || r.trim() === "") return;
@@ -4608,6 +5094,10 @@
       if (ok || btn.dataset.dc === "mover") $("dlgCita").close();
     };
     $("dlgCita").showModal();
+    db.from("pagos").select("monto,metodo,estado,tipo").eq("cita_id", c.id).maybeSingle().then(({ data: g }) => {
+      if (!g || $("dcTitulo").textContent !== c.cliente_nombre) return;
+      $("dcCuerpo").querySelector(".dc-datos")?.insertAdjacentHTML("beforeend", `<div><span>${g.tipo === "anticipo" ? "Anticipo" : "Pago en línea"}</span><span>${peso(g.monto)}, ${PAGO[g.estado].toLowerCase()}${g.metodo ? " (" + METODOS[g.metodo].toLowerCase() + ")" : ""}</span></div>`);
+    });
   }
   $("dcCerrar").onclick = () => $("dlgCita").close();
 
@@ -4780,13 +5270,15 @@
     $("saludo").textContent = hora < 720 ? "Buenos días" : hora < 1140 ? "Buenas tardes" : "Buenas noches";
     $("saludoFecha").textContent = mayus(fechaLarga(hoy, { weekday: "long", day: "numeric", month: "long" }));
 
-    const [rv, rp, rc, rb, rk, rpf] = await Promise.all([
+    const [rv, rp, rc, rb, rk, rpf, rpg, rpd] = await Promise.all([
       db.from("visitas").select("fecha,estado,monto,propina,barbero_id").gte("fecha", desde).lte("fecha", hoy),
       db.from("ventas_productos").select("*").gte("fecha", desde).lte("fecha", hoy),
       db.from("citas").select("*").gte("fecha", hoy).lte("fecha", sumarDia(hoy, 1)).eq("estado", "agendada").order("fecha").order("hora"),
       db.from("bloqueos").select("*").lte("fecha_ini", hoy).gte("fecha_fin", hoy),
       esAdmin() ? db.from("cortes").select("fecha,cerrado_en").eq("fecha", ayer).maybeSingle() : Promise.resolve({ data: null }),
       esAdmin() ? db.from("perfiles").select("user_id").is("rol", null) : Promise.resolve({ data: [] }),
+      esAdmin() && hay26() ? db.from("pagos").select("estado,monto,cliente_nombre,citas(estado),pedidos(estado)").in("estado", ["por_confirmar", "pagado"]).order("id", { ascending: false }).limit(200) : Promise.resolve({ data: [] }),
+      hay26() ? db.from("pedidos").select("id,cliente_nombre").eq("estado", "nuevo") : Promise.resolve({ data: [] }),
     ]);
     const vis = mias(rv.data || []), vp = mias(rp.data || []);
     const ventasDia = (f) => vis.filter((v) => v.fecha === f && v.estado === "cobrado").reduce((a, v) => a + Number(v.monto) + Number(v.propina), 0)
@@ -4840,7 +5332,11 @@
     if (autosHoy.length) al.push(["", icoAlerta, `<b>${cuantos(autosHoy.length, "cobro automático por revisar", "cobros automáticos por revisar")}.</b> El sistema los cobró en efectivo porque nadie tocó «Cobrar». Si fue con tarjeta o dejaron propina, corrígelo.`, esAdmin() ? "corte" : "hoy"]);
     const olvidados = visitas.filter((v) => pasadoSilla(v) && (esAdmin() || v.barbero_id === miBarbero));
     if (olvidados.length) al.push(["roja", icoAlerta, `<b>¿Ya terminaron?</b> ${olvidados.map((v) => `${esc(v.cliente_nombre.split(" ")[0])} lleva ${enSilla(v)} min en la silla${v.barbero_id && esAdmin() ? " con " + esc(barbero(v.barbero_id)?.nombre || "") : ""}`).join(", ")}. Si ya se fue, cóbralo para que cuadre la caja.`, "hoy"]);
-    const bajos = productos.filter((p) => p.activo && p.existencias <= p.minimo);
+    const porConf = (rpg.data || []).filter((g) => g.estado === "por_confirmar"), devolver = (rpg.data || []).filter(porDevolver), pedN = rpd.data || [];
+    if (porConf.length) al.push(["", icoAlerta, `<b>${cuantos(porConf.length, "transferencia por confirmar", "transferencias por confirmar")}:</b> ${porConf.slice(0, 3).map((g) => `${esc(g.cliente_nombre.split(" ")[0])} ${peso(g.monto)}`).join(", ")}. Revisa tu banco.`, "sitio"]);
+    if (devolver.length) al.push(["", icoAlerta, `<b>${cuantos(devolver.length, "pago por devolver", "pagos por devolver")}.</b> Cancelaron después de pagar.`, "sitio"]);
+    if (pedN.length) al.push(["", icoInfo, `<b>${cuantos(pedN.length, "pedido nuevo", "pedidos nuevos")}:</b> ${pedN.slice(0, 3).map((d) => esc(d.cliente_nombre.split(" ")[0])).join(", ")}. Prepáralos y márcalos como listos.`, "productos"]);
+    const bajos = productos.filter((p) => p.activo && p.tipo !== "curso" && p.existencias <= p.minimo);
     if (bajos.length) al.push(["", icoAlerta, `<b>${bajos.length} ${bajos.length === 1 ? "producto por agotarse" : "productos por agotarse"}:</b> ${bajos.slice(0, 4).map((p) => `${esc(p.nombre)} (${p.existencias})`).join(", ")}${bajos.length > 4 ? "…" : ""}`, "productos"]);
     if (esAdmin() && atendidos(ayer) && !rk.data?.cerrado_en) al.push(["", icoAlerta, `<b>El corte de caja de ayer no se cerró.</b> Revisa el efectivo y ciérralo.`, "corte"]);
     if (esAdmin() && !barberos.some((b) => b.activo)) al.push(["roja", icoAlerta, `<b>No hay barberos dados de alta.</b> Agrégalos para poder asignar citas y repartir la espera.`, "equipo"]);
@@ -5352,6 +5848,7 @@
       ["#repDias", "Ventas por día", "Para ver qué días se trabaja más y cuáles flojean."],
       ["#repBarberos", "Por barbero", "Cuánto vendió, cuántos cortes hizo y cuánto ganó cada uno."],
       ["#repServicios", "Por servicio", "Qué servicio se vende más y cuánto deja."],
+      ["#cardHistorial", "Historial", "Todas las citas y cobros de esas fechas. Busca a un cliente por su nombre o teléfono."],
       ["#repCsv", "Exportar a Excel", "Descarga todo en una hoja de cálculo para guardarlo o mandárselo al contador."],
     ],
     precios: () => esAdmin() ? [

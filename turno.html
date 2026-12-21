@@ -88,6 +88,7 @@
     <!-- ===== 2. Mi turno (se actualiza solo) ===== -->
     <section id="vistaTurno" class="hidden" aria-live="polite">
       <div id="tarjetaTurno" class="card estado-card"></div>
+      <div id="opinionBox"></div>
       <div id="sellosBox"></div>
       <div id="accionesTurno"></div>
       <div class="actualizado" id="actualizado"></div>
@@ -98,6 +99,7 @@
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="sucursales.js"></script>
+  <script src="enlinea.js"></script>
   <script src="novedades.js" defer></script>
   <script>
     const cfg = window.BARBERIA;
@@ -287,6 +289,7 @@
       if (SUC.fijar(data.sucursal)) { servicios = []; elegido = null; }   // su turno es de otra sucursal: lo siguiente también
       pintarTurno(data);
       pintarSellos(t.token);
+      if (data.estado === "cobrado") EnLinea.opinion($("opinionBox"), t.token); else $("opinionBox").innerHTML = "";
       $("actualizado").textContent = data.estado === "espera" || data.estado === "atendiendo"
         ? "Actualizado " + new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) + " · se actualiza solo"
         : "";

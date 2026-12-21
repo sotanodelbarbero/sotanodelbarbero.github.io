@@ -253,6 +253,29 @@
     .fila .accion::after { content: " →"; }
     @media (max-width: 760px) { .visita { grid-template-columns: 1fr; } }
 
+    .mapa { width: 100%; height: clamp(260px, 40vw, 420px); border: 0; display: block; margin-top: clamp(24px, 5vw, 48px); filter: grayscale(1); background: var(--papel); }
+
+    /* ---------- Tienda, galería y opiniones (26_en_linea.sql) ---------- */
+    .ti-foto { cursor: pointer; }
+    .ti-foto .img { display: grid; place-items: center; }
+    .ti-foto .img i { font: 500 3.5rem/1 var(--titulo); font-style: normal; color: rgba(10,10,10,.16); text-transform: uppercase; }
+    .gal { columns: 4; column-gap: 14px; }
+    .gal button { display: block; width: 100%; padding: 0; margin: 0 0 14px; border: 0; background: var(--papel); cursor: zoom-in; break-inside: avoid; }
+    .gal img { width: 100%; height: auto; }
+    .gal button:focus-visible, .wa-flota:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+    @media (max-width: 900px) { .gal { columns: 3; } } @media (max-width: 600px) { .gal { columns: 2; column-gap: 10px; } .gal button { margin-bottom: 10px; } }
+    .op-nota { text-align: right; } .op-nota b { font: 600 3rem/1 var(--titulo); display: block; }
+    .op-nota span { color: var(--gris); font-size: .875rem; } .op-nota .el-est { color: var(--tinta); font-size: 1rem; }
+    .op-grid { columns: 3; column-gap: 20px; }
+    .op { break-inside: avoid; background: #fff; padding: 22px 20px; margin: 0 0 20px; }
+    .op p { margin: 12px 0; overflow-wrap: anywhere; } .op footer { color: var(--gris); font-size: .8125rem; }
+    .op .resp { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--linea); font-size: .875rem; color: var(--gris); }
+    @media (max-width: 900px) { .op-grid { columns: 2; } } @media (max-width: 600px) { .op-grid { columns: 1; } .op-nota { text-align: left; } }
+    .wa-flota { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 39; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+      background: #25d366; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.22); transition: transform .35s var(--facil); }
+    .wa-flota svg { width: 30px; height: 30px; }
+    @media (max-width: 700px) { .barra-cta.visible ~ .wa-flota { transform: translateY(-68px); } }
+
     /* ---------- Pie ---------- */
     .footer { background: var(--tinta); color: #bdbdb9; padding: 64px 0 28px; font-size: .875rem; }
     .footer-arriba { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; padding-bottom: 40px; border-bottom: 1px solid #2a2a2a; }
@@ -288,6 +311,7 @@
       <nav class="nav-links" aria-label="Secciones">
         <a href="#servicios">Servicios</a>
         <a href="#como-funciona">Cómo funciona</a>
+        <a href="tienda.html" class="ir-tienda hidden">Tienda</a>
         <a href="#visitanos" class="ir-visita hidden">Visítanos</a>
       </nav>
       <a class="marca" href="#" aria-label="Inicio"><img src="logo.jpg" alt=""><span>Sótano</span></a>
@@ -368,6 +392,39 @@
       <button type="button" class="tr-cerrar" id="trCerrar" aria-label="Cerrar">✕</button>
     </dialog>
 
+    <!-- Tienda: aparece al activarla en el panel → Mi página -->
+    <section id="tienda" class="seccion hidden">
+      <div class="contenedor">
+        <div class="cabeza">
+          <div><h2>Tienda</h2><p>Haz tu pedido desde aquí y recógelo en la barbería.</p></div>
+          <a class="enlace" href="tienda.html">Ver todo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="tr-grid" id="tiGrid"></div>
+      </div>
+    </section>
+
+    <section id="galeria" class="seccion hidden">
+      <div class="contenedor">
+        <div class="cabeza"><h2>Galería</h2></div>
+        <div class="gal" id="galGrid"></div>
+      </div>
+    </section>
+    <dialog id="galVer" class="tr-ver" aria-label="Foto de la galería">
+      <img id="galImg" alt="">
+      <div class="tr-info" id="galInfo"><b id="galDesc"></b></div>
+      <button type="button" class="tr-cerrar" id="galCerrar" aria-label="Cerrar">✕</button>
+    </dialog>
+
+    <section id="opiniones" class="seccion hidden">
+      <div class="contenedor">
+        <div class="cabeza">
+          <div><h2>Opiniones</h2><p>De clientes que ya vinieron.</p></div>
+          <div class="op-nota" id="opNota"></div>
+        </div>
+        <div class="op-grid" id="opGrid"></div>
+      </div>
+    </section>
+
     <section id="como-funciona" class="seccion">
       <div class="contenedor">
         <div class="cabeza revelar">
@@ -414,6 +471,7 @@
             <div id="horario" class="grupo"></div>
           </div>
         </div>
+        <iframe id="mapa" class="mapa hidden" title="Mapa de la barbería" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
       </div>
     </section>
   </main>
@@ -423,6 +481,7 @@
     <a class="btn" href="turno.html" tabindex="-1">Tomar turno</a>
     <a class="btn linea" href="cita.html" tabindex="-1">Agendar cita</a>
   </div>
+  <a id="waFlota" class="wa-flota hidden" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4 5.2 5.2 0 0 0 3.2.6 2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>
 
   <footer class="footer">
     <div class="contenedor">
@@ -433,6 +492,7 @@
           <ul>
             <li><a href="#servicios">Servicios y precios</a></li>
             <li><a href="#como-funciona">Cómo funciona</a></li>
+            <li class="ir-tienda hidden"><a href="tienda.html">Tienda</a></li>
             <li class="ir-visita hidden"><a href="#visitanos">Visítanos</a></li>
           </ul>
         </div>
@@ -467,6 +527,7 @@
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="sucursales.js"></script>
+  <script src="enlinea.js"></script>
   <script src="novedades.js" defer></script>
   <script>
     const cfg = window.BARBERIA;
@@ -527,8 +588,11 @@
         $("direccion").textContent = cfg.direccion; mostrar($("filaDireccion"));
         $("filaMapa").href = cfg.mapa || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(cfg.direccion);
         mostrar($("filaMapa"));
+        const src = "https://www.google.com/maps?output=embed&q=" + encodeURIComponent(cfg.direccion);
+        if ($("mapa").src !== src) $("mapa").src = src;
+        mostrar($("mapa"));
       }
-      if (wa) { $("filaWhats").href = wa; mostrar($("filaWhats")); }
+      if (wa) { $("filaWhats").href = wa; mostrar($("filaWhats")); $("waFlota").href = wa; mostrar($("waFlota")); }
       if (cfg.direccion || wa) mostrar($("bloqueContacto"));
       if (cfg.direccion || wa || horario.length) { mostrar($("visitanos")); document.querySelectorAll(".ir-visita").forEach(mostrar); }
     }
@@ -626,6 +690,33 @@
     $("trCerrar").onclick = () => $("trVer").close();
     $("trVer").addEventListener("click", (e) => { if (e.target === $("trVer")) $("trVer").close(); });
 
+    // ---------- Tienda, galería y opiniones (26_en_linea.sql; si no está, no se ve nada) ----------
+    const urlSitio = (ruta) => `${cfg.supabaseUrl}/storage/v1/object/public/sitio/${ruta.split("/").map(encodeURIComponent).join("/")}`;
+    async function cargarEnLinea() {
+      const [t, g, o] = await Promise.all(["tienda_publica", "galeria_publica", "opiniones_publicas"].map((f) => EnLinea.rpc(f).then((r) => r.data)));
+      if (t?.activa && t.productos.length) {
+        document.querySelectorAll(".ir-tienda").forEach(mostrar);
+        $("tiGrid").innerHTML = [...t.productos].sort((a, b) => !!b.foto - !!a.foto).slice(0, 4).map((p) => `<a class="tr-foto ti-foto" href="tienda.html"><div class="img">${p.foto ? `<img src="${esc(urlSitio(p.foto))}" alt="" loading="lazy">` : `<i aria-hidden="true">${esc(p.nombre[0])}</i>`}</div><b>${esc(p.nombre)}</b><span>${EnLinea.peso(p.precio)}</span></a>`).join("");
+        mostrar($("tienda"));
+      }
+      if (g?.length) {
+        $("galGrid").innerHTML = g.map((f, i) => `<button type="button" data-gal="${i}" aria-label="Ver ${esc(f.descripcion || "foto " + (i + 1))}"><img src="${esc(urlSitio(f.ruta))}" alt="${esc(f.descripcion || "")}" loading="lazy"></button>`).join("");
+        $("galGrid").onclick = (e) => {
+          const b = e.target.closest("[data-gal]"); if (!b) return; const f = g[b.dataset.gal];
+          $("galImg").src = urlSitio(f.ruta); $("galImg").alt = f.descripcion || "Foto de la barbería";
+          $("galDesc").textContent = f.descripcion || ""; $("galInfo").classList.toggle("hidden", !f.descripcion); $("galVer").showModal();
+        };
+        mostrar($("galeria"));
+      }
+      if (o?.total) {
+        $("opNota").innerHTML = `<b>${Number(o.promedio).toFixed(1)}</b><span>${EnLinea.estrellas(Math.round(o.promedio))} ${o.total} ${o.total === 1 ? "opinión" : "opiniones"}</span>`;
+        $("opGrid").innerHTML = o.lista.map((x) => `<article class="op">${EnLinea.estrellas(x.estrellas)}${x.comentario ? `<p>${esc(x.comentario)}</p>` : "<p></p>"}<footer>${esc(x.nombre)}${x.barbero ? ", con " + esc(x.barbero) : ""}</footer>${x.respuesta ? `<div class="resp"><b>La barbería:</b> ${esc(x.respuesta)}</div>` : ""}</article>`).join("");
+        mostrar($("opiniones"));
+      }
+    }
+    $("galCerrar").onclick = () => $("galVer").close();
+    $("galVer").addEventListener("click", (e) => { if (e.target === $("galVer")) $("galVer").close(); });
+
     async function cargarServicios() {
       const cont = $("mosaicos");
       const vacio = '<div class="vacio">Pregunta por nuestros servicios en la barbería.</div>';
@@ -698,6 +789,7 @@
     }
 
     cargarServicios();
+    cargarEnLinea();
     cargarTrabajos();
     cargarCola();
     cargarHorario();

@@ -95,7 +95,7 @@ h2 { font-size: 1.25rem; font-weight: 600; }
 
 /* ---------- Formularios ---------- */
 label { display: block; font-weight: 600; margin: 16px 0 6px; font-size: .9375rem; }
-input, select {
+input, select, textarea {
   width: 100%;
   font: inherit;
   color: var(--text);
@@ -110,9 +110,9 @@ select {
   background-position: calc(100% - 20px) 55%, calc(100% - 15px) 55%;
   background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px;
 }
-input::placeholder { color: var(--muted); }
-input:focus, select:focus, button:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
-input[type="checkbox"] { width: auto; -webkit-appearance: auto; appearance: auto; accent-color: var(--ok); }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
+input[type="checkbox"], input[type="radio"] { width: auto; -webkit-appearance: auto; appearance: auto; accent-color: var(--ok); }
 
 /* ---------- Botones ---------- */
 button {

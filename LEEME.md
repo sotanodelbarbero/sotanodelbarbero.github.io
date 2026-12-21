@@ -38,7 +38,13 @@ Para publicar cambios: guarda los archivos y ejecuta en esta carpeta
 | `supabase/22_telegram.sql` | Asistente de Telegram: tablas para conectar el chat de cada quien, avisos de citas, el «¿ya terminaste?» con botones cada 2 min, el «buenos días» de las 9:00 y el resumen de las 21:30. |
 | `supabase/functions/asistente/index.ts` | El bot de Telegram con IA (ver **Asistente de Telegram** abajo). |
 | `supabase/23_recomendados.sql` | Trae a un amigo: el cliente comparte su enlace (o el amigo escribe su teléfono al registrarse) y cuando al amigo le cobran su primer corte, los dos ganan +1 sello. La página del cliente avisa de sus novedades (sello ganado, le falta poco, ya le toca) con un aviso pequeño que sale una sola vez. Archivo `novedades.js`. |
-| `supabase/24_sucursales.sql` | Varias sucursales en el mismo panel (ver **Sucursales** abajo). Siempre es el **último**: si vuelves a ejecutar cualquiera de los anteriores, ejecuta este otra vez. |
+| `supabase/24_sucursales.sql` | Varias sucursales en el mismo panel (ver **Sucursales** abajo). Si vuelves a ejecutar cualquiera de los anteriores (05 a 23), ejecuta este otra vez. |
+| `supabase/25_google_calendar.sql` | Google Calendar: lista de citas por pasar al calendario de cada quien. |
+| `supabase/functions/calendario/index.ts` | Función que conecta Google Calendar y pone, mueve y borra las citas (ver **Google Calendar** abajo). |
+| `supabase/26_en_linea.sql` | Pagos y anticipos en línea, tienda y cursos, opiniones, galería y contador de visitas (ver **Pagos en línea** y **Mi página** abajo). |
+| `supabase/functions/pagos/index.ts` | Función que cobra con Mercado Pago y recibe sus avisos de pago. |
+| `tienda.html` | **Tienda**: el cliente pide productos o aparta lugar en un curso, paga en línea o al recoger, y ve cómo va su pedido. |
+| `enlinea.js` | Lo que comparten las páginas del cliente: caja de pago, opinión y contador de visitas. |
 | `sucursales.js` | En las páginas de los clientes: elegir sucursal y ver sus datos. |
 | `sw.js`, `manifest.webmanifest`, `icono-*.png` | Permiten recibir avisos y agregar el panel a la pantalla de inicio del celular. |
 | `supabase/10_equipo.sql` | Guarda la comisión de cada cobro (cambiar el % no altera lo ya cobrado) y la hora en que empezó cada corte. |
@@ -46,7 +52,7 @@ Para publicar cambios: guarda los archivos y ejecuta en esta carpeta
 | `config.js` | URL y clave del proyecto de Supabase, y la dirección, horario y WhatsApp que se ven en la página principal. |
 
 ## Cómo ponerlo en marcha
-1. Crea un proyecto en Supabase y en el **SQL Editor** ejecuta `supabase/schema.sql`. Después ejecuta `supabase/03_roles.sql`, cambiando antes `CORREO-DE-ALEJANDRO` por su correo. Ese archivo crea los roles: admin (Alejandro), barbero y cliente (QR, sin cuenta). Al final ejecuta `supabase/04_admin.sql`, que agrega comisiones, gastos, cierre de caja y el resumen de clientes, después `supabase/05_cliente.sql`, que permite al cliente seguir su turno en vivo, después `supabase/06_productos.sql`, que agrega la venta e inventario de productos (pomadas, ceras, etc.), después `supabase/07_citas.sql`, que activa las citas con día y hora, después `supabase/08_panel.sql`, que agrega los bloqueos de agenda y las citas desde el panel, después `supabase/09_calendario.sql`, que activa el calendario de apertura, después `supabase/10_equipo.sql`, que congela la comisión de cada cobro, después `supabase/11_llegada.sql`, para que el cliente con cita avise que llegó, después `supabase/12_turnos.sql`, que agrega el turno de cada barbero, después `supabase/13_turno_dia.sql`, para elegir quién trabaja en un día específico, después `supabase/14_tiempo_real.sql`, para que todo se actualice en tiempo real, después `supabase/15_notificaciones.sql`, para los avisos al celular (ver **Avisos al celular**), después `supabase/16_recordatorios.sql`, para los recordatorios de cita, después `supabase/17_regreso_lealtad.sql`, para la tarjeta de lealtad y «Les toca corte», después `supabase/18_promos.sql`, para las promos en días flojos, después `supabase/19_fotos_cortes.sql`, para las fotos de cortes, después `supabase/20_retrasos.sql`, para los avisos de retraso, después `supabase/21_automatico.sql`, para el «¿Ya terminaste?» y el paso automático a la silla, después `supabase/22_telegram.sql`, para el asistente de Telegram (ver **Asistente de Telegram**), después `supabase/23_recomendados.sql`, para «trae a un amigo», y al final `supabase/24_sucursales.sql`, para tener varias sucursales.
+1. Crea un proyecto en Supabase y en el **SQL Editor** ejecuta `supabase/schema.sql`. Después ejecuta `supabase/03_roles.sql`, cambiando antes `CORREO-DE-ALEJANDRO` por su correo. Ese archivo crea los roles: admin (Alejandro), barbero y cliente (QR, sin cuenta). Al final ejecuta `supabase/04_admin.sql`, que agrega comisiones, gastos, cierre de caja y el resumen de clientes, después `supabase/05_cliente.sql`, que permite al cliente seguir su turno en vivo, después `supabase/06_productos.sql`, que agrega la venta e inventario de productos (pomadas, ceras, etc.), después `supabase/07_citas.sql`, que activa las citas con día y hora, después `supabase/08_panel.sql`, que agrega los bloqueos de agenda y las citas desde el panel, después `supabase/09_calendario.sql`, que activa el calendario de apertura, después `supabase/10_equipo.sql`, que congela la comisión de cada cobro, después `supabase/11_llegada.sql`, para que el cliente con cita avise que llegó, después `supabase/12_turnos.sql`, que agrega el turno de cada barbero, después `supabase/13_turno_dia.sql`, para elegir quién trabaja en un día específico, después `supabase/14_tiempo_real.sql`, para que todo se actualice en tiempo real, después `supabase/15_notificaciones.sql`, para los avisos al celular (ver **Avisos al celular**), después `supabase/16_recordatorios.sql`, para los recordatorios de cita, después `supabase/17_regreso_lealtad.sql`, para la tarjeta de lealtad y «Les toca corte», después `supabase/18_promos.sql`, para las promos en días flojos, después `supabase/19_fotos_cortes.sql`, para las fotos de cortes, después `supabase/20_retrasos.sql`, para los avisos de retraso, después `supabase/21_automatico.sql`, para el «¿Ya terminaste?» y el paso automático a la silla, después `supabase/22_telegram.sql`, para el asistente de Telegram (ver **Asistente de Telegram**), después `supabase/23_recomendados.sql`, para «trae a un amigo», después `supabase/24_sucursales.sql`, para tener varias sucursales, después `supabase/25_google_calendar.sql`, para Google Calendar, y al final `supabase/26_en_linea.sql`, para pagos en línea, tienda, opiniones, galería y visitas.
 2. En **Project Settings > API**, copia la URL y la clave *publishable/anon* y pégalas en `config.js`.
 3. En **Authentication > Users > Add user**, crea solo el usuario de Alejandro. Las cuentas de los barberos se crean desde el panel, en **Equipo** (ver abajo).
 4. Publica la carpeta en un hosting estático (Netlify, Vercel o GitHub Pages) para que el QR funcione desde cualquier celular.
@@ -112,6 +118,40 @@ Cada sucursal tiene **sus** precios, barberos, fila, citas, horario, productos, 
 - En Telegram, `/sucursal` elige con cuál trabaja el bot. Los botones de los avisos siempre actúan en la sucursal de ese cliente. El «buenos días» y el resumen llegan por sucursal.
 - El respaldo de Excel incluye todas.
 
+## Pagos en línea
+Al agendar se puede pedir un **anticipo** (porcentaje o cantidad fija) o el **pago completo**, con tarjeta (Mercado Pago) o por transferencia. De fábrica viene apagado: nada cambia hasta que Alejandro lo prenda en **Mi página**.
+
+- El cliente aparta su lugar y tiene un tiempo para pagar (30 min a 1 día). Si no paga, el lugar se libera solo. Las citas que agenda el personal desde el panel no piden pago.
+- **Tarjeta:** paga en la página de Mercado Pago y se confirma solo. La barbería nunca ve los datos de la tarjeta.
+- **Transferencia:** el cliente ve la CLABE y toca «Ya hice la transferencia». Alejandro revisa su banco y toca **Recibido** o **No llegó** en **Mi página → Pagos en línea**. Mientras tanto el lugar sigue apartado.
+- **Al cobrar**, el panel descuenta lo que ya pagó. Deja el monto completo del servicio. En la caja, el anticipo cuenta como tarjeta o transferencia, no como efectivo.
+- **Devoluciones:** si alguien cancela después de pagar, sale «Por devolver». El dinero lo devuelves tú en Mercado Pago o en tu banco; **Ya lo devolví** solo lo anota.
+
+**Instalar (una sola vez), en este orden:**
+1. Descarga un respaldo (**Ajustes → Respaldo**).
+2. En el **SQL Editor** ejecuta `supabase/26_en_linea.sql`.
+3. En **Edge Functions**, reemplaza el código de `avisos` y de `asistente` por la versión nueva y dale **Deploy**. Revisa que «Verify JWT» siga apagado.
+4. Publica las páginas. Con esto ya funcionan la tienda, las transferencias, las opiniones, la galería y las visitas.
+
+**Para cobrar con tarjeta, además:**
+1. En **mercadopago.com.mx/developers** entra con la cuenta donde quieres recibir el dinero → **Tus integraciones → Crear aplicación** → pagos en línea, **Checkout Pro**.
+2. En **Credenciales de producción** copia el **Access Token**.
+3. En **Webhooks → Configurar notificaciones**, modo productivo, pega `https://iqvdfhjonrricibdwchc.supabase.co/functions/v1/pagos`, marca el evento **Pagos** y guarda. Copia la **clave secreta** que te muestra.
+4. En Supabase → **Edge Functions → Secrets** agrega `MP_ACCESS_TOKEN` (paso 2) y `MP_WEBHOOK_SECRET` (paso 3). No van en ningún archivo ni se mandan por chat.
+5. En **Edge Functions → Deploy a new function → Via Editor**, nombre `pagos` (exactamente así), pega `supabase/functions/pagos/index.ts` y **Deploy**. Luego, en **Details**, apaga **«Verify JWT with legacy secret»** y guarda.
+6. En el panel, **Mi página → Tarjeta** debe decir «Mercado Pago está conectado». Préndela, guarda y haz una compra real de poco dinero antes de anunciarlo. Mercado Pago cobra comisión por cada pago.
+
+## Mi página
+Pestaña del panel, solo para Alejandro (en el celular está en **Más**):
+- **Visitas:** cuántas personas entraron hoy, en 7 y en 30 días, y a qué páginas. Cada celular cuenta una vez al día; los que usan el panel no cuentan. No se guarda la dirección de internet de nadie.
+- **Cobrar al agendar** y **con qué te pagan** (ver **Pagos en línea**).
+- **Tienda:** se abre y se cierra aquí. En **Productos**, el botón **No se vende / Se vende** publica cada producto con foto y descripción, y **+ Curso** crea un curso con fecha, precio y lugares.
+- **Pedidos:** salen arriba en **Productos** y los atiende todo el equipo: **Listo**, **Entregar** (ahí se cobra si faltaba, baja el inventario y entra a la caja) o **Cancelar**.
+- **Galería:** hasta 10 fotos para la portada. Las de cortes siguen en **Fotos**.
+- **Opiniones:** solo opina quien ya pagó un corte, desde la página de su turno o su cita. Se publican solas, con su primer nombre. Alejandro puede contestarlas u ocultarlas, no cambiarlas.
+
+El **Historial** de citas y cobros está al final de **Reportes**, con buscador por nombre o teléfono. El **mapa** de la portada sale de la dirección de la sucursal (**Ajustes → Sucursales → Editar**).
+
 ## Avisos al celular (barberos)
 A cada barbero le llega una notificación, aunque tenga el panel cerrado o el celular bloqueado, cuando:
 - le agendan una cita (el cliente o alguien desde el panel),
@@ -149,6 +189,27 @@ Notas:
 - Si en lugar de Gemini pones `ANTHROPIC_API_KEY` (Claude, de pago) usa `claude-opus-5-5`; para gastar menos, `ASISTENTE_MODELO` = `claude-haiku-5-5`.
 - Los botones (cobrar, «sí estuvo bien», «se fue») y los atajos `/fila` y `/hoy` no usan IA: no cuestan.
 - Al agendar o cancelar, el bot te da el enlace de WhatsApp para avisarle al cliente.
+
+## Google Calendar
+Cada barbero y Alejandro conectan su cuenta de Google con un botón (en **Agenda** o en **Ajustes → Google Calendar**). Se crea un calendario aparte, «Citas Sótano del Barbero», y ahí aparecen sus citas con recordatorio 1 hora y 10 minutos antes. Si una cita se mueve, cambia de barbero o se cancela en el panel, se corrige sola.
+
+- **Barbero:** ve sus citas y las de «cualquier barbero» de su sucursal. **Alejandro:** las de todo el equipo, o solo las suyas si lo cambia en Ajustes.
+- Es de un solo sentido: lo que se mueva en Google no cambia la cita.
+- Google avisa *antes* de la cita. El aviso de «te acaban de agendar» sigue llegando por los avisos al celular y Telegram.
+- El evento lleva nombre del cliente y servicio, sin teléfono. El permiso es solo para ese calendario: no se ven los eventos personales de nadie.
+- Al quitarle el acceso al panel a alguien, deja de recibir citas.
+
+**Instalar (una sola vez):**
+1. En **console.cloud.google.com** crea un proyecto (ej. «Sótano del Barbero»).
+2. **APIs y servicios → Biblioteca** → busca **Google Calendar API** → **Habilitar**.
+3. **Google Auth Platform** (pantalla de consentimiento): nombre «Sótano del Barbero», tu correo, público **Externo**. Luego en **Público** toca **Publicar la app** para que quede **En producción**. En modo «Prueba», Google desconecta a todos cada 7 días.
+4. En **Acceso a los datos** agrega el permiso `https://www.googleapis.com/auth/calendar.app.created`.
+5. **Clientes → Crear cliente → Aplicación web**. En **URI de redireccionamiento autorizados** pega exactamente: `https://iqvdfhjonrricibdwchc.supabase.co/functions/v1/calendario`. Copia el **ID de cliente** y el **secreto**.
+6. En Supabase → **Edge Functions → Secrets** agrega `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. El secreto no va en ningún archivo ni se manda por chat.
+7. En **Edge Functions → Deploy a new function → Via Editor**, nombre `calendario` (exactamente así), pega `supabase/functions/calendario/index.ts` y **Deploy**. Luego, en **Details**, apaga **«Verify JWT with legacy secret»** y guarda.
+8. En el **SQL Editor** ejecuta `supabase/25_google_calendar.sql`.
+
+Al conectar, Google puede decir «Google no ha verificado esta app». Es normal en una app de uso interno: **Configuración avanzada → Ir a Sótano del Barbero**, y dejar marcada la casilla de calendarios. Sin verificar admite hasta 100 personas.
 
 ## Recordatorios de cita
 - **El cliente**, en la pantalla de su cita (o con su enlace `cita.html?c=…`), toca **Confirmar asistencia**. En Android también puede tocar **Recordármelo en este celular**: le llega un aviso solo, un día antes y 2 horas antes (en iPhone solo si tiene la página en la pantalla de inicio).

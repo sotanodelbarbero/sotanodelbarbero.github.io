@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tienda · Sótano del Barbero</title>
+  <meta name="description" content="Productos y cursos del Sótano del Barbero. Haz tu pedido desde el celular y recógelo en la barbería.">
+  <link rel="canonical" href="https://sotanodelbarbero.github.io/tienda.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Tienda · Sótano del Barbero">
+  <meta property="og:description" content="Productos y cursos. Haz tu pedido y recógelo en la barbería.">
+  <meta property="og:url" content="https://sotanodelbarbero.github.io/tienda.html">
+  <meta property="og:image" content="https://sotanodelbarbero.github.io/icono-512.png">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="logo.jpg">
+  <link rel="apple-touch-icon" href="logo.jpg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="cliente.css">
+  <link rel="stylesheet" href="editorial.css">
+  <style>
+    .prods { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 12px; }
+    .prod { display: flex; flex-direction: column; min-width: 0; }
+    .prod .img { aspect-ratio: 4 / 5; background: #fff; display: grid; place-items: center; overflow: hidden; margin-bottom: 12px; }
+    .prod .img img { width: 100%; height: 100%; object-fit: cover; }
+    .prod .img span { font: 500 3.5rem/1 var(--display); color: rgba(10,10,10,.16); text-transform: uppercase; }
+    .prod h3 { font: 500 1.0625rem/1.25 var(--display); overflow-wrap: anywhere; }
+    .prod .precio { font-weight: 600; margin: 4px 0 6px; font-variant-numeric: tabular-nums; }
+    .prod p { margin: 0 0 8px; font-size: .875rem; line-height: 1.45; color: var(--gris); white-space: pre-line; overflow-wrap: anywhere; }
+    .prod .pie { margin-top: auto; padding-top: 6px; }
+    .curso { grid-column: 1 / -1; }
+    .curso .img { aspect-ratio: 16 / 9; }
+    .t-btn { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 0; border: 1px solid var(--tinta); background: transparent; color: var(--tinta); font-weight: 600; font-size: .9375rem; }
+    .t-btn:hover { background: var(--tinta); color: #fff; }
+    .t-btn:disabled { opacity: .45; background: transparent; color: var(--tinta); }
+    .cant { display: grid; grid-template-columns: 46px 1fr 46px; border: 1px solid var(--tinta); align-items: center; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .cant button { height: 44px; padding: 0; border: 0; border-radius: 0; background: var(--tinta); color: #fff; font-size: 1.25rem; }
+    .cant button:disabled { opacity: .35; }
+    .linea { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: .9375rem; }
+    .linea .n { min-width: 0; overflow-wrap: anywhere; }
+    .linea .n small { display: block; color: var(--gris); }
+    .linea b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .linea.total { font-size: 1.125rem; font-weight: 600; border-bottom: 0; }
+    .opc-pago { display: grid; gap: 8px; }
+    .opc-pago label { display: flex; gap: 12px; align-items: center; min-height: 56px; margin: 0; padding: 12px 14px; background: #fff; border: 1px solid var(--line); cursor: pointer; font-size: .9375rem; color: var(--text); font-weight: 400; }
+    .opc-pago label:has(input:checked) { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
+    .opc-pago input { width: 20px; height: 20px; margin: 0; accent-color: #0a0a0a; flex: none; }
+    .opc-pago small { display: block; color: var(--gris); }
+    .vacio-t { padding: 36px 20px; background: #fff; text-align: center; color: var(--gris); }
+    .estado-p { font: 600 2rem/1.05 var(--display); margin: 8px 0; }
+    .acc { display: grid; gap: 10px; margin-top: 12px; }
+    @media (min-width: 760px) { .wrap.ancha { max-width: 860px; } .wrap.ancha .prods { grid-template-columns: repeat(3, 1fr); } .wrap.ancha .curso { grid-column: auto; } .wrap.ancha .curso .img { aspect-ratio: 4 / 5; } }
+  </style>
+</head>
+<body class="pagina-cliente">
+  <div class="tira"><div class="dentro"><span>Sin filas</span><span><a href="turno.html">Mi turno</a> · <a href="cita.html">Mi cita</a></span></div></div>
+  <main class="wrap ancha" id="wrap">
+    <header class="barra">
+      <a class="volver" href="index.html">‹ Inicio</a>
+      <a class="marca" href="index.html" aria-label="Sótano del Barbero, inicio">Sótano</a>
+      <span></span>
+    </header>
+
+    <div class="intro" id="intro">
+      <h1>Tienda</h1>
+      <p>Pide desde aquí y recoge en la barbería.</p>
+    </div>
+
+    <form id="vistaTienda" class="hidden" novalidate>
+      <div id="misPedidos"></div>
+      <div id="productos" class="prods"></div>
+      <div id="cajaCursos" class="hidden">
+        <div class="paso-t"><h2>Cursos</h2></div>
+        <div id="cursos" class="prods"></div>
+      </div>
+
+      <div id="checkout" class="hidden">
+        <div class="paso-t" id="pasoPedido"><h2>Tu pedido</h2></div>
+        <div id="lineas"></div>
+        <div class="paso-t"><h2>Tus datos</h2></div>
+        <div class="campo2" id="campoNombre"><input id="nombre" autocomplete="name" maxlength="80" required placeholder=" " aria-describedby="msgNombre"><label for="nombre">Tu nombre</label><div class="msg" id="msgNombre"></div></div>
+        <div class="campo2" id="campoTel"><input id="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder=" " aria-describedby="msgTel"><label for="telefono">Teléfono (10 dígitos)</label><div class="msg" id="msgTel"></div></div>
+        <div class="campo2"><input id="nota" maxlength="200" autocomplete="off" placeholder=" "><label for="nota">Nota (opcional)</label></div>
+        <div class="paso-t"><h2>Pago</h2></div>
+        <div id="opcPago" class="opc-pago" role="radiogroup" aria-label="Cómo pagas"></div>
+        <p class="nota-paso" style="margin-top:14px" id="politica"></p>
+        <p class="nota-paso" style="margin-top:14px">Usamos tus datos solo para tu pedido. Lee el <a href="privacidad.html" style="color:inherit;text-decoration:underline">aviso de privacidad</a>.</p>
+        <div id="error" class="error" role="alert"></div>
+        <div class="enviar-barra"><div class="dentro">
+          <div class="resumen" id="resumen" aria-live="polite"></div>
+          <button id="enviar" class="primary" type="submit">Hacer pedido</button>
+        </div></div>
+      </div>
+    </form>
+
+    <section id="vistaPedido" class="hidden" aria-live="polite">
+      <div id="pagoBox"></div>
+      <div id="tarjeta" class="card estado-card"></div>
+      <div id="acciones" class="acc"></div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="sucursales.js"></script>
+  <script src="enlinea.js"></script>
+  <script>
+    const cfg = window.BARBERIA, { esc, peso, rpc } = EnLinea;
+    const $ = (id) => document.getElementById(id);
+    const leer = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+    const guardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+    const normTel = (t) => { let d = String(t || "").replace(/\D/g, ""); if (d.length === 13 && d.startsWith("521")) d = d.slice(3); else if (d.length === 12 && d.startsWith("52")) d = d.slice(2); return d; };
+    const foto = (r) => `${cfg.supabaseUrl}/storage/v1/object/public/sitio/${r.split("/").map(encodeURIComponent).join("/")}`;
+    const dia = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("es-MX", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+    const mayus = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
+    const numWa = () => { const d = String(cfg.whatsapp || "").replace(/\D/g, ""); return d.length === 10 ? "52" + d : d; };
+
+    let tienda = null, carrito = {};
+    const llave = () => "carrito-" + (SUC.actual?.slug || "principal");
+    const prod = (id) => tienda.productos.find((p) => p.id === Number(id));
+    const enCarrito = () => Object.entries(carrito).map(([id, n]) => ({ p: prod(id), n })).filter((x) => x.p && x.n > 0);
+    const total = () => enCarrito().reduce((a, x) => a + x.p.precio * x.n, 0);
+
+    // ---------- Productos ----------
+    const control = (p) => {
+      const n = carrito[p.id] || 0;
+      if (!n) return `<button type="button" class="t-btn" data-mas="${p.id}" ${p.disponible ? "" : "disabled"}>${p.disponible ? (p.tipo === "curso" ? "Apartar lugar" : "Agregar") : (p.tipo === "curso" ? "Sin lugares" : "Agotado")}</button>`;
+      return `<div class="cant"><button type="button" data-menos="${p.id}" aria-label="Quitar uno de ${esc(p.nombre)}">−</button><span>${n}</span><button type="button" data-mas="${p.id}" aria-label="Agregar uno de ${esc(p.nombre)}" ${n >= p.disponible ? "disabled" : ""}>+</button></div>`;
+    };
+    const tarjeta = (p) => `<article class="prod ${p.tipo === "curso" ? "curso" : ""}">
+      <div class="img">${p.foto ? `<img src="${esc(foto(p.foto))}" alt="${esc(p.nombre)}" loading="lazy">` : `<span aria-hidden="true">${esc(p.nombre[0])}</span>`}</div>
+      <h3>${esc(p.nombre)}</h3><div class="precio">${peso(p.precio)}</div>
+      ${p.inicia ? `<p><b>${esc(mayus(dia(p.inicia)))}</b>${p.detalle ? `<br>${esc(p.detalle)}` : ""}</p>` : p.detalle ? `<p>${esc(p.detalle)}</p>` : ""}
+      ${p.descripcion ? `<p>${esc(p.descripcion)}</p>` : ""}
+      ${p.disponible && p.disponible <= 3 ? `<p>${p.disponible === 1 ? "Queda 1" : `Quedan ${p.disponible}`}</p>` : ""}
+      <div class="pie" data-control="${p.id}">${control(p)}</div></article>`;
+
+    function pintarTienda() {
+      const pr = tienda.productos.filter((p) => p.tipo !== "curso"), cu = tienda.productos.filter((p) => p.tipo === "curso");
+      $("productos").innerHTML = pr.map(tarjeta).join("");
+      if (!tienda.productos.length) $("productos").innerHTML = `<div class="vacio-t" style="grid-column:1/-1">${tienda.activa ? "Pronto habrá productos aquí." : "La tienda está cerrada por ahora."}</div>`;
+      $("cursos").innerHTML = cu.map(tarjeta).join("");
+      $("cajaCursos").classList.toggle("hidden", !cu.length);
+      const linea = tienda.tarjeta || tienda.transferencia, como = [tienda.tarjeta && "tarjeta", tienda.transferencia && "transferencia"].filter(Boolean).join(" o ");
+      const ops = [linea && ["linea", "Pagar ahora", mayus(como)], tienda.recoger && ["recoger", "Pagar al recoger", "Efectivo, tarjeta o transferencia"]].filter(Boolean);
+      $("opcPago").innerHTML = ops.map(([v, t, s], i) => `<label><input type="radio" name="pago" value="${v}" ${i ? "" : "checked"}><span>${t}<small>${s}</small></span></label>`).join("");
+      $("politica").textContent = tienda.politica || "";
+      pintarCarrito();
+    }
+    function pintarCarrito() {
+      guardar(llave(), Object.keys(carrito).length ? carrito : null);
+      document.querySelectorAll("[data-control]").forEach((c) => (c.innerHTML = control(prod(c.dataset.control))));
+      const l = enCarrito(), n = l.reduce((a, x) => a + x.n, 0);
+      $("checkout").classList.toggle("hidden", !n);
+      $("lineas").innerHTML = l.map(({ p, n }) => `<div class="linea"><span class="n">${esc(p.nombre)}<small>${n} × ${peso(p.precio)}</small></span><b>${peso(p.precio * n)}</b></div>`).join("") + `<div class="linea total"><span>Total</span><b>${peso(total())}</b></div>`;
+      $("resumen").innerHTML = `<b>${peso(total())}</b>${n} ${n === 1 ? "artículo" : "artículos"}`;
+    }
+    $("vistaTienda").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mas],[data-menos]"); if (!b) return;
+      const id = b.dataset.mas || b.dataset.menos, p = prod(id), n = (carrito[id] || 0) + (b.dataset.mas ? 1 : -1);
+      if (n > p.disponible) return;
+      n > 0 ? (carrito[id] = n) : delete carrito[id];
+      pintarCarrito();
+      document.querySelector(`[data-control="${id}"] [data-mas]:not(:disabled), [data-control="${id}"] button`)?.focus({ preventScroll: true });
+      try { navigator.vibrate?.(8); } catch {}
+    });
+
+    async function abrirTienda() {
+      await SUC.asegurar();
+      $("vistaPedido").classList.add("hidden"); $("intro").classList.remove("hidden"); $("wrap").classList.add("ancha");
+      const { data, error } = await rpc("tienda_publica");
+      tienda = data || { activa: false, productos: [] };
+      if (error) tienda.activa = false;
+      carrito = {};
+      for (const [id, n] of Object.entries(leer(llave()) || {})) { const p = prod(id); if (p && p.disponible) carrito[id] = Math.min(n, p.disponible); }   // lo que ya se agotó se quita
+      const cli = leer("cliente") || {};
+      $("nombre").value = cli.nombre || ""; $("telefono").value = cli.telefono || "";
+      const mios = leer("pedidos") || [];
+      $("misPedidos").innerHTML = mios.map((x) => `<a class="otra-cita" style="text-decoration:none;margin-bottom:8px" href="tienda.html?p=${esc(x.token)}">Pedido ${esc(x.numero)}<span>›</span></a>`).join("");
+      pintarTienda();
+      $("vistaTienda").classList.remove("hidden");
+    }
+
+    // ---------- Hacer el pedido ----------
+    const marcar = (campo, msg, t) => { $(campo).classList.toggle("mal", !!t); $(msg).textContent = t || ""; };
+    $("nombre").oninput = () => marcar("campoNombre", "msgNombre", ""); $("telefono").oninput = () => marcar("campoTel", "msgTel", "");
+    $("vistaTienda").addEventListener("submit", async (e) => {
+      e.preventDefault(); $("error").textContent = "";
+      const nombre = $("nombre").value.trim(), tel = normTel($("telefono").value);
+      if (nombre.length < 2) { marcar("campoNombre", "msgNombre", "Escribe tu nombre."); $("nombre").focus(); return; }
+      if (tel.length < 10) { marcar("campoTel", "msgTel", "Escribe los 10 dígitos."); $("telefono").focus(); return; }
+      const b = $("enviar"); b.disabled = true; b.textContent = "Enviando…";
+      const { data, error } = await rpc("crear_pedido", { p_nombre: nombre, p_telefono: tel, p_items: enCarrito().map((x) => ({ id: x.p.id, cantidad: x.n })),
+        p_pagar: document.querySelector("[name=pago]:checked")?.value === "linea", p_nota: $("nota").value });
+      b.disabled = false; b.textContent = "Hacer pedido";
+      if (error || !data) {
+        const m = error?.message || "";
+        if (/suficiente|ya no está a la venta|cerrada/.test(m)) { await abrirTienda(); $("error").textContent = m + ". Actualizamos la lista: revisa tu pedido."; }
+        else $("error").textContent = m.includes("3 pedidos") ? "Ya tienes 3 pedidos pendientes. Recógelos o escríbenos para cancelar alguno." : "No se pudo hacer el pedido. Revisa tu conexión e inténtalo otra vez.";
+        $("error").scrollIntoView({ block: "center" });
+        return;
+      }
+      guardar("cliente", { nombre, telefono: tel });
+      guardar(llave(), null);
+      guardar("pedidos", [{ token: data.token, numero: data.numero }, ...(leer("pedidos") || [])].slice(0, 5));
+      history.pushState(null, "", "tienda.html?p=" + data.token);
+      verPedido(data.token);
+    });
+
+    // ---------- Mi pedido ----------
+    const ESTADOS = { nuevo: ["Lo estamos preparando", "Te avisamos aquí cuando puedas pasar."], listo: ["Ya puedes recogerlo", "Da tu nombre en la barbería."],
+      entregado: ["Pedido entregado", "Gracias por tu compra."], cancelado: ["Pedido cancelado", ""] };
+    let reloj = null;
+    async function verPedido(token) {
+      clearTimeout(reloj);
+      $("vistaTienda").classList.add("hidden"); $("intro").classList.add("hidden"); $("wrap").classList.remove("ancha"); $("vistaPedido").classList.remove("hidden");
+      const [{ data: d, error }, g] = await Promise.all([rpc("estado_pedido", { p_token: token }), EnLinea.pagoDe(token)]);
+      if (error) { $("tarjeta").innerHTML = '<p class="muted">No se pudo cargar tu pedido. Revisa tu conexión.</p>'; return; }
+      if (!d) { history.replaceState(null, "", "tienda.html"); return abrirTienda(); }
+      SUC.fijar(d.sucursal);
+      const curso = d.items.every((i) => i.inicia), falta = g?.estado === "pendiente" && d.estado !== "cancelado";
+      let [t, s] = ESTADOS[d.estado];
+      if (falta) { t = "Pedido apartado"; s = "Lo preparamos en cuanto pagues."; }
+      else if (curso && d.estado === "nuevo") { t = "Tu lugar está apartado"; s = g?.estado === "pagado" ? "Te esperamos en el curso." : "Pasa a la barbería a pagarlo."; }
+      EnLinea.pago($("pagoBox"), token, g, { de: "pedido", cancelado: d.estado === "cancelado", nombre: "Pedido " + d.numero, alCambiar: () => verPedido(token) });
+      $("tarjeta").innerHTML = `<div class="muted">${esc(d.nombre)}, pedido ${d.numero}</div><div class="estado-p">${esc(t)}</div>${s ? `<p class="muted" style="margin:0 0 12px">${esc(s)}</p>` : ""}
+        <div style="text-align:left">${d.items.map((i) => `<div class="linea"><span class="n">${esc(i.nombre)}<small>${i.cantidad} × ${peso(i.precio)}${i.inicia ? `<br>${esc(mayus(dia(i.inicia)))}${i.detalle ? ", " + esc(i.detalle) : ""}` : ""}</small></span><b>${peso(i.cantidad * i.precio)}</b></div>`).join("")}
+        <div class="linea total"><span>Total</span><b>${peso(d.total)}</b></div>
+        ${cfg.direccion ? `<p class="muted small" style="margin:0">Recoge en: ${esc(cfg.direccion)}</p>` : ""}</div>`;
+      const wa = numWa();
+      $("acciones").innerHTML = `${wa ? `<a class="btn-wa big" style="display:flex;align-items:center;justify-content:center;min-height:52px;text-decoration:none;background:#25d366;color:#062b14" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(`Hola, escribo por mi pedido ${d.numero} a nombre de ${d.nombre}.`)}">Escribir por WhatsApp</a>` : ""}
+        <button type="button" class="big" id="btnSeguir">Volver a la tienda</button>`;
+      $("btnSeguir").onclick = () => { history.pushState(null, "", "tienda.html"); abrirTienda(); scrollTo(0, 0); };
+      if (["entregado", "cancelado"].includes(d.estado)) guardar("pedidos", (leer("pedidos") || []).filter((x) => x.token !== token));
+      else reloj = setTimeout(function otra() { if (document.hidden || falta) reloj = setTimeout(otra, 30000); else verPedido(token); }, 30000);
+    }
+
+    async function inicio() {
+      const q = new URLSearchParams(location.search), p = q.get("p");
+      if (p && /^[0-9a-f-]{36}$/i.test(p)) {
+        await SUC.listo; await verPedido(p);
+        if (q.get("pago") === "vuelta") { history.replaceState(null, "", "tienda.html?p=" + p); if (await EnLinea.revisar(p)) verPedido(p); }
+        else scrollTo(0, 0);
+      } else { clearTimeout(reloj); abrirTienda(); }
+    }
+    addEventListener("popstate", inicio);
+    inicio();
+  </script>
+</body>
+</html>
