@@ -128,6 +128,15 @@ await prueba("Al cerrar un día en vivo se descarta la hora que estaba seleccion
   assert.equal(ejecutar(c, "sel.hora"), null);
 });
 
+await prueba("El checador entiende coordenadas y enlaces largos de Google Maps", () => {
+  const c = entorno(); ejecutar(c, tramo(leer("panel.html"), "  function coordsDe(txt) {", "  let mapaListo = null;"));
+  const de = (s) => JSON.stringify(ejecutar(c, `coordsDe(${JSON.stringify(s)})`));
+  assert.equal(de("19.0437, -98.1981"), '{"lat":19.0437,"lon":-98.1981}');
+  assert.equal(de("https://www.google.com/maps/place/Zocalo/@19.0433,-98.1980,17z/data=!3m1!4b1!4m6!8m2!3d19.04381!4d-98.19821"), '{"lat":19.04381,"lon":-98.19821}');
+  assert.equal(de("https://www.google.com/maps/@19.0433,-98.1980,17z"), '{"lat":19.0433,"lon":-98.198}');
+  assert.equal(de("Av. 5 de Mayo 12, Centro, Puebla"), "null");
+  assert.equal(de("https://maps.app.goo.gl/abc"), "null");
+});
 await prueba("Una conexión bloqueada se cancela y libera su temporizador", async () => {
   const c = entorno({ window: {}, fetch: (url, { signal }) => new Promise((resolve, reject) => {
     signal.addEventListener("abort", () => reject(signal.reason));

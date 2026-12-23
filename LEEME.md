@@ -102,7 +102,7 @@ Los barberos checan su entrada y su salida desde su celular. Viene apagado: nada
 **Activarlo (una sola vez por sucursal):**
 1. En el **SQL Editor** ejecuta `supabase/27_checador.sql` y publica `panel.html`.
 2. Avísale a tu equipo que al checar se les pide su ubicación.
-3. **Estando en la barbería**, Alejandro abre en su celular **Equipo → Asistencia → Encender**, toca **Usar mi ubicación actual** y **Aceptar**.
+3. Alejandro abre **Equipo → Asistencia → Encender** (en el celular o la laptop) y marca dónde está el local: escribe la dirección y toca **Buscar**, pega un enlace largo de Google Maps o unas coordenadas, o toca **Usar mi ubicación actual** estando en la barbería. Si el punto no quedó exacto, lo mueve en el mapa. Luego **Aceptar**. La búsqueda y el mapa son de OpenStreetMap.
 4. Cada barbero necesita su cuenta (**Crear su cuenta** en su tarjeta). El administrador no checa.
 
 **En el día:**

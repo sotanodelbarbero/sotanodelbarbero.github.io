@@ -393,6 +393,10 @@
     .asis-e.ojo { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
     .asis-e.mal { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
     .asis-sub { margin: 20px 0 8px; font-size: 1rem; }
+    #acMapa { height: 230px; border-radius: 12px; margin: 8px 0 4px; border: 1px solid var(--line); z-index: 0; }
+    #acMapa:empty { display: none; }
+    .ac-res { display: grid; gap: 6px; margin: 6px 0; }
+    .ac-res button { text-align: left; font-weight: 400; font-size: .875rem; padding: 8px 12px; }
 
     /* ===== Publicar horario en WhatsApp ===== */
     .publicar { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; border-color: rgba(37,211,102,.35);
@@ -3856,6 +3860,29 @@
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 20000 });
   });
 
+  // «19.04, -98.20» o un enlace largo de Google Maps (…!3d19.04!4d-98.20 o …@19.04,-98.20)
+  function coordsDe(txt) {
+    const m = txt.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || txt.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || txt.match(/(?:^|[^\d.])(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+    if (!m) return null;
+    const lat = Number(m[1]), lon = Number(m[2]);
+    return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+  }
+  let mapaListo = null;
+  function cargarMapa() {
+    if (window.L) return Promise.resolve();
+    return (mapaListo ||= new Promise((ok, mal) => {
+      const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="; css.crossOrigin = "";
+      const sc = document.createElement("script"); sc.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      sc.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="; sc.crossOrigin = "";
+      // Se espera a los dos: si el código llega antes que el estilo, el ícono del punto sale roto
+      const listo = (el) => new Promise((si, no) => { el.onload = si; el.onerror = no; });
+      Promise.all([listo(css), listo(sc)]).then(() => { L.Icon.Default.imagePath = "https://unpkg.com/leaflet@1.9.4/dist/images/"; ok(); })
+        .catch(() => { mapaListo = null; mal(new Error("sin mapa")); });
+      document.head.append(css, sc);
+    }));
+  }
+
   // ---------- El barbero ----------
   async function cargarMiChecador() {
     if (!user || esAdmin() || che.ocupado) return;
@@ -4022,26 +4049,72 @@
     abrirSimple("Checador del equipo", `
       <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="acOn" style="width:auto" ${c.activo || !che.config ? "checked" : ""}> Encendido</label>
       <label for="acTol">Minutos de tolerancia</label><input type="number" id="acTol" min="0" max="60" inputmode="numeric" value="${c.tolerancia ?? 10}">
-      <label>Ubicación del local</label>
+      <label for="acBuscar">Ubicación del local</label>
+      <div class="fila"><input id="acBuscar" autocomplete="off" maxlength="200" placeholder="Dirección, lugar o enlace de Google Maps" value="${esc(cfg.direccion || "")}"><button type="button" id="acBuscarBtn" style="flex:0 0 auto">Buscar</button></div>
+      <div id="acRes" class="ac-res"></div>
+      <div id="acMapa"></div>
       <p class="muted small" id="acUbi" style="margin:0 0 8px"></p>
       <div class="fila"><button type="button" id="acPoner">Usar mi ubicación actual</button><button type="button" class="ghost" id="acQuitar" style="flex:0 0 auto">Quitar</button></div>
       <label for="acRadio">Qué tan cerca deben estar</label><select id="acRadio">${[...new Set([100, 150, 300, 500, c.radio_m || 150])].sort((a, b) => a - b).map((m) => `<option value="${m}" ${m === (c.radio_m || 150) ? "selected" : ""}>${m} metros</option>`).join("")}</select>
-      <p class="muted small" style="margin:10px 0 0">Toca «Usar mi ubicación» estando en la barbería. Si alguien checa lejos o sin ubicación no se bloquea: te queda por revisar. Avísale a tu equipo antes de encenderlo.</p>`, async () => {
+      <p class="muted small" style="margin:10px 0 0">Busca la dirección o toca «Usar mi ubicación» estando en la barbería. Si el punto no quedó exacto, muévelo en el mapa. Si alguien checa lejos o sin ubicación no se bloquea: te queda por revisar. Avísale a tu equipo antes de encenderlo.</p>`, async () => {
       const tol = Number($("acTol").value); if ($("acTol").value === "" || !Number.isInteger(tol) || tol < 0 || tol > 60) return "La tolerancia va de 0 a 60 minutos.";
-      const { error } = await db.from("checador_config").upsert({ sucursal_id: suc?.id || 1, activo: $("acOn").checked, tolerancia: tol, lat: punto?.lat ?? null, lon: punto?.lon ?? null, radio_m: Number($("acRadio").value) }, { onConflict: "sucursal_id" });
+      const { error } = await db.from("checador_config").upsert({ sucursal_id: suc?.id || 1, activo: $("acOn").checked, tolerancia: tol, lat: punto ? +punto.lat.toFixed(6) : null, lon: punto ? +punto.lon.toFixed(6) : null, radio_m: Number($("acRadio").value) }, { onConflict: "sucursal_id" });
       if (error) return "No se pudo guardar: " + error.message;
       toast($("acOn").checked ? "Checador encendido" : "Checador apagado"); cargarAsistencia();
     });
     pinta();
+    // Mapa: tocar o arrastrar el punto lo cambia; el círculo es qué tan cerca deben estar
+    let mapa = null, pin = null, aro = null;
+    const radio = () => Number($("acRadio").value);
+    const ponerPunto = (p, txt, acercar = true) => {
+      punto = { lat: p.lat, lon: p.lon }; pinta(txt);
+      if (!mapa) return;
+      const ll = [punto.lat, punto.lon];
+      if (!pin) { pin = L.marker(ll, { draggable: true }).addTo(mapa); aro = L.circle(ll, { radius: radio(), color: "#c9a227", weight: 2, fillOpacity: .12 }).addTo(mapa);
+        pin.on("dragend", () => { const x = pin.getLatLng(); ponerPunto({ lat: x.lat, lng: x.lng, lon: x.lng }, "Punto movido. Toca Aceptar para guardarlo.", false); }); }
+      pin.setLatLng(ll); aro.setLatLng(ll);
+      if (acercar) mapa.setView(ll, 17);
+    };
+    cargarMapa().then(() => {
+      if (!$("acMapa")?.isConnected) return;
+      mapa = L.map("acMapa", { scrollWheelZoom: false }).setView(punto ? [punto.lat, punto.lon] : [19.0414, -98.2063], punto ? 17 : 12);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
+      mapa.on("click", (e) => ponerPunto({ lat: e.latlng.lat, lon: e.latlng.lng }, "Punto elegido en el mapa. Toca Aceptar para guardarlo.", false));
+      if (punto) ponerPunto(punto, null);
+      setTimeout(() => mapa.invalidateSize(), 150);
+    }).catch(() => {});   // sin mapa, buscar y «Usar mi ubicación» siguen funcionando
+    $("acRadio").onchange = () => aro?.setRadius(radio());
+    const buscar = async () => {
+      const q = $("acBuscar").value.trim(); $("acRes").innerHTML = "";
+      if (!q) return pinta("Escribe la dirección o el nombre del lugar.");
+      const c = coordsDe(q);
+      if (c) return ponerPunto(c, "Punto tomado de las coordenadas. Revísalo en el mapa y toca Aceptar.");
+      if (/goo\.gl|maps\.app/i.test(q)) return pinta("Ese enlace corto no trae la ubicación. Ábrelo en Google Maps y copia la dirección, o mantén presionado el punto y copia sus coordenadas.");
+      $("acBuscarBtn").disabled = true; pinta("Buscando…");
+      try {
+        const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=mx&accept-language=es&q=" + encodeURIComponent(q);
+        const lista = await (await fetch(u, { signal: AbortSignal.timeout(15000) })).json();
+        if (!$("acRes")) return;
+        if (!lista.length) return pinta("No encontré ese lugar. Prueba con calle, número, colonia y ciudad, o muévete en el mapa y toca el punto.");
+        const elegir = (x) => { $("acRes").innerHTML = ""; ponerPunto({ lat: Number(x.lat), lon: Number(x.lon) }, `${x.display_name.split(", ").slice(0, 3).join(", ")}. Si no quedó exacto, mueve el punto en el mapa. Toca Aceptar para guardarlo.`); };
+        if (lista.length === 1) return elegir(lista[0]);
+        pinta("¿Cuál es?");
+        $("acRes").innerHTML = lista.map((x, i) => `<button type="button" data-i="${i}">${esc(x.display_name)}</button>`).join("");
+        $("acRes").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) elegir(lista[Number(b.dataset.i)]); };
+      } catch { pinta("No se pudo buscar. Revisa tu internet e intenta otra vez."); }
+      finally { if ($("acBuscarBtn")) $("acBuscarBtn").disabled = false; }
+    };
+    $("acBuscarBtn").onclick = buscar;
+    $("acBuscar").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } };   // Enter busca, no guarda
     $("acPoner").onclick = async () => {
       $("acPoner").disabled = true; pinta("Buscando ubicación…");
       const u = await ubicar(); if (!$("acPoner")) return;
       $("acPoner").disabled = false;
       if (u.falla) return pinta(u.falla + " Actívala en los ajustes del celular e intenta otra vez.");
       if (u.precision > 200) return pinta(`La ubicación salió muy imprecisa (${Math.round(u.precision)} m). Hazlo desde tu celular, cerca de la entrada.`);
-      punto = u; pinta(`Ubicación tomada (margen de ${Math.round(u.precision)} m). Toca Aceptar para guardarla.`);
+      ponerPunto(u, `Ubicación tomada (margen de ${Math.round(u.precision)} m). Toca Aceptar para guardarla.`);
     };
-    $("acQuitar").onclick = () => { punto = null; pinta(); };
+    $("acQuitar").onclick = () => { punto = null; pin?.remove(); aro?.remove(); pin = aro = null; pinta(); };
   };
   $("asisCsv").onclick = () => {
     if (!che.filas.length) return toast("No hay checadas en este periodo");
