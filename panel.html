@@ -4055,17 +4055,19 @@
       <div id="acMapa"></div>
       <p class="muted small" id="acUbi" style="margin:0 0 8px"></p>
       <div class="fila"><button type="button" id="acPoner">Usar mi ubicación actual</button><button type="button" class="ghost" id="acQuitar" style="flex:0 0 auto">Quitar</button></div>
-      <label for="acRadio">Qué tan cerca deben estar</label><select id="acRadio">${[...new Set([100, 150, 300, 500, c.radio_m || 150])].sort((a, b) => a - b).map((m) => `<option value="${m}" ${m === (c.radio_m || 150) ? "selected" : ""}>${m} metros</option>`).join("")}</select>
+      <label for="acRadio">Qué tan cerca deben estar</label><div class="fila"><select id="acRadio">${(() => { const rm = c.radio_m || 150, fijas = [30, 50, 75, 100, 150, 300, 500]; return fijas.map((m) => `<option value="${m}" ${m === rm ? "selected" : ""}>${m} metros</option>`).join("") + `<option value="otro" ${fijas.includes(rm) ? "" : "selected"}>Otro…</option>`; })()}</select><input type="number" id="acMetros" min="30" max="2000" step="5" inputmode="numeric" aria-label="Metros" placeholder="Metros" value="${c.radio_m || 150}" style="flex:0 0 120px" class="${[30, 50, 75, 100, 150, 300, 500].includes(c.radio_m || 150) ? "hidden" : ""}"></div><p class="muted small" style="margin:4px 0 0">Menos de 50 m puede marcar «lejos» a quien sí está adentro: el GPS falla bajo techo. Al revisar se le perdona su margen de error, hasta 150 m.</p>
       <p class="muted small" style="margin:10px 0 0">Busca la dirección o toca «Usar mi ubicación» estando en la barbería. Si el punto no quedó exacto, muévelo en el mapa. Si alguien checa lejos o sin ubicación no se bloquea: te queda por revisar. Avísale a tu equipo antes de encenderlo.</p>`, async () => {
+      if (!radioOk()) return "La distancia va de 30 a 2000 metros.";
       const tol = Number($("acTol").value); if ($("acTol").value === "" || !Number.isInteger(tol) || tol < 0 || tol > 60) return "La tolerancia va de 0 a 60 minutos.";
-      const { error } = await db.from("checador_config").upsert({ sucursal_id: suc?.id || 1, activo: $("acOn").checked, tolerancia: tol, lat: punto ? +punto.lat.toFixed(6) : null, lon: punto ? +punto.lon.toFixed(6) : null, radio_m: Number($("acRadio").value) }, { onConflict: "sucursal_id" });
+      const { error } = await db.from("checador_config").upsert({ sucursal_id: suc?.id || 1, activo: $("acOn").checked, tolerancia: tol, lat: punto ? +punto.lat.toFixed(6) : null, lon: punto ? +punto.lon.toFixed(6) : null, radio_m: radio() }, { onConflict: "sucursal_id" });
       if (error) return "No se pudo guardar: " + error.message;
       toast($("acOn").checked ? "Checador encendido" : "Checador apagado"); cargarAsistencia();
     });
     pinta();
     // Mapa: tocar o arrastrar el punto lo cambia; el círculo es qué tan cerca deben estar
     let mapa = null, pin = null, aro = null;
-    const radio = () => Number($("acRadio").value);
+    const radio = () => Math.round(Number($("acRadio").value === "otro" ? $("acMetros").value : $("acRadio").value));
+    const radioOk = () => radio() >= 30 && radio() <= 2000;
     const ponerPunto = (p, txt, acercar = true) => {
       punto = { lat: p.lat, lon: p.lon }; pinta(txt);
       if (!mapa) return;
@@ -4083,7 +4085,8 @@
       if (punto) ponerPunto(punto, null);
       setTimeout(() => mapa.invalidateSize(), 150);
     }).catch(() => {});   // sin mapa, buscar y «Usar mi ubicación» siguen funcionando
-    $("acRadio").onchange = () => aro?.setRadius(radio());
+    $("acRadio").onchange = () => { const otro = $("acRadio").value === "otro"; $("acMetros").classList.toggle("hidden", !otro); if (otro) $("acMetros").focus(); if (radioOk()) aro?.setRadius(radio()); };
+    $("acMetros").oninput = () => { if (radioOk()) aro?.setRadius(radio()); };
     const buscar = async () => {
       const q = $("acBuscar").value.trim(); $("acRes").innerHTML = "";
       if (!q) return pinta("Escribe la dirección o el nombre del lugar.");
