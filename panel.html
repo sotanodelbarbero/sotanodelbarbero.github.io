@@ -2161,7 +2161,7 @@
   // ---------- Tarjeta de lealtad ----------
   let lealtad = null;   // { activa, cada, premio }
   async function cargarLealtad() {
-    const { data, error } = await db.from("lealtad").select("*").eq("id", 1).maybeSingle();
+    const { data, error } = await db.from("lealtad").select("*").limit(1).maybeSingle();
     lealtad = error ? null : data;
     if (lealtad && $("lCada")) { $("lActiva").checked = lealtad.activa; $("lCada").value = lealtad.cada; $("lPremio").value = lealtad.premio; }
     return lealtad;
@@ -2175,7 +2175,7 @@
   $("lGuardar").onclick = async () => {
     const cada = Number($("lCada").value), premio = $("lPremio").value.trim() || "Corte gratis";
     if (!(cada >= 2 && cada <= 50)) return toast("Los sellos van de 2 a 50.", { tipo: "error" });
-    const { data, error } = await db.from("lealtad").update({ activa: $("lActiva").checked, cada, premio }).eq("id", 1).select();
+    const { data, error } = await db.from("lealtad").update({ activa: $("lActiva").checked, cada, premio }).eq("id", lealtad?.id ?? 0).select();
     if (error || !data?.length) return toast(error ? "No se pudo guardar: " + error.message : "Falta ejecutar 17_regreso_lealtad.sql en Supabase", { tipo: "error" });
     lealtad = data[0]; toast("Tarjeta de lealtad guardada");
   };
@@ -2254,7 +2254,7 @@
     const a = e.target.closest("[data-regreso]"); if (!a) return;
     const tel = a.dataset.regreso, ahora = new Date().toISOString();
     contactosRegreso.set(tel, ahora); pintarRegreso();
-    await db.from("regreso_contactos").upsert({ tel, enviado_en: ahora }, { onConflict: "tel" });
+    await db.from("regreso_contactos").upsert({ tel, enviado_en: ahora }, { onConflict: "negocio_id,tel" });
   });
 
   // ---------- Promos en días flojos (Alejandro decide) ----------

@@ -28,6 +28,7 @@ for (const f of ["schema.sql", ...fs.readdirSync(dir).filter((f) => /^\d\d_.*\.s
 await sql("26_en_linea.sql"); prueba("26_en_linea.sql se puede volver a ejecutar", true);
 await sql("28_estabilidad.sql");
 await sql("28_estabilidad.sql"); prueba("28_estabilidad.sql se puede volver a ejecutar", true);
+await sql("29_negocios.sql");
 await db.exec(`
   select set_config('test.ahora', '2027-01-04 09:00', false);   -- los barberos guardan desde qué día checan
   create or replace function public.ahora_local() returns timestamp language sql stable as $$ select current_setting('test.ahora')::timestamp $$;

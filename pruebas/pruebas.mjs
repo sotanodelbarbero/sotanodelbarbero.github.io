@@ -60,7 +60,7 @@ for (const f of ["07_citas.sql", "08_panel.sql", "09_calendario.sql", "10_equipo
 }
 
 // Del 20 al 24 van después, dos veces: 24 (sucursales) reemplaza funciones de los anteriores y siempre es el último
-for (const vuelta of [1, 2]) for (const f of ["20_retrasos.sql", "21_automatico.sql", "22_telegram.sql", "23_recomendados.sql", "24_sucursales.sql", "25_google_calendar.sql", "26_en_linea.sql", "27_checador.sql", "28_estabilidad.sql"]) {
+for (const vuelta of [1, 2]) for (const f of ["20_retrasos.sql", "21_automatico.sql", "22_telegram.sql", "23_recomendados.sql", "24_sucursales.sql", "25_google_calendar.sql", "26_en_linea.sql", "27_checador.sql", "28_estabilidad.sql", "29_negocios.sql"]) {
   try { await db.exec(fs.readFileSync(path.join(dir, f), "utf8")); if (vuelta === 2) prueba(f + " se puede volver a ejecutar", true); }
   catch (e) { prueba(f + " carga sin error (vuelta " + vuelta + ")", false, e.message); try { await db.exec("rollback"); } catch {} }
 }
@@ -835,7 +835,7 @@ await db.exec(`set role authenticated`);
 await como(BARB);
 prueba("Un barbero sí puede (para avisar al cobrar)", (await uno(`select sellos_telefono('5588880001')`))?.cada === 3);
 prueba("Un barbero no puede cambiar las reglas de la tarjeta", (await q(`update lealtad set cada = 2 returning id`)).length === 0);
-prueba("Puede marcar a quién ya invitó a regresar", !(await error(`insert into regreso_contactos (tel) values ('5588880001') on conflict (tel) do update set enviado_en = now()`)));
+prueba("Puede marcar a quién ya invitó a regresar", !(await error(`insert into regreso_contactos (tel) values ('5588880001') on conflict (negocio_id, tel) do update set enviado_en = now()`)));
 await como(ADMIN);
 prueba("Alejandro cambia las reglas (cada 10)", (await q(`update lealtad set cada = 10 returning id`)).length === 1);
 const res = (await q(`select pagados, canjes from clientes_resumen where telefono = '5588880001'`))[0];

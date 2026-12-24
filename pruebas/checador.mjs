@@ -26,6 +26,7 @@ await db.exec(base.match(/Lo que Supabase trae de fábrica ----------\r?\nawait 
 const sql = (f) => db.exec(fs.readFileSync(path.join(dir, f), "utf8"));
 for (const f of ["schema.sql", ...fs.readdirSync(dir).filter((f) => /^\d\d_.*\.sql$/.test(f)).sort()]) await sql(f);
 await sql("27_checador.sql"); prueba("27_checador.sql se puede volver a ejecutar", true);
+await sql("29_negocios.sql");
 await db.exec(`
   create or replace function public.ahora_local() returns timestamp language sql stable as $$ select current_setting('test.ahora')::timestamp $$;
   create or replace function public.hoy_local() returns date language sql stable as $$ select public.ahora_local()::date $$;
