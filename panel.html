@@ -446,6 +446,10 @@
     .pub-estilos button { display: inline-flex; align-items: center; gap: 8px; }
     .mu { width: 18px; height: 18px; border-radius: 50%; flex: none; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
     .pub-prev { position: relative; }
+    .pub-notas { margin: 10px 0; background: var(--surface-2); border-radius: 14px; padding: 4px 14px 14px; }
+    .pub-notas textarea { width: 100%; resize: vertical; min-height: 64px; }
+    .pub-notas [data-psincitas] { width: 100%; margin-top: 10px; }
+    .pub-notas [data-psincitas][aria-pressed="true"] { border-color: var(--oro); color: var(--oro-2); font-weight: 700; }
     .pub-perso { margin: 10px 0; background: var(--surface-2); border-radius: 14px; padding: 4px 14px; }
     .pub-perso[open] { padding-bottom: 14px; }
     .pub-perso summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--oro-2); }
@@ -6510,10 +6514,11 @@
   const fechaPub = (iso) => { const [y, m, d] = iso.split("-").map(Number); const x = new Date(Date.UTC(y, m - 1, d));
     return `${CORTO_DIA[x.getUTCDay()]} ${d} ${x.toLocaleDateString("es-MX", { timeZone: "UTC", month: "short" }).replace(".", "")}`; };
 
-  function textoHorario(filas, especiales) {
+  function textoHorario(filas, especiales, x = {}) {
     return [
       `💈 *Horario de ${cfg.nombre}*`, "",
       ...filas.map((f) => `${f.horas === "Cerrado" ? "🔒" : "🕐"} ${f.dias}: ${f.horas}`),
+      ...((x.nota || "").trim() ? ["", `📝 ${x.nota.trim()}`] : []),
       ...(especiales.length ? ["", "📌 *Días especiales*", ...especiales.map((e) => `• ${rangoPub(e)}: ${e.txt}${e.nota ? ` (${e.nota})` : ""}`)] : []),
       "", `📅 Agenda tu cita aquí 👉 ${enlaceCliente("cita.html")}`,
     ].join("\n");
@@ -6647,24 +6652,26 @@
       dia: NOMBRES_DIA[pf.dow].toUpperCase(), num: pf.d, mes: MESES_C[pf.m].toUpperCase(), largo: `${NOMBRES_DIA[pf.dow].toLowerCase()} ${pf.d} de ${MESES_L[pf.m]}` };
   };
 
-  function textoDia(info, libres) {
+  function textoDia(info, libres, x = {}) {
     const t = tituloDia(info.fecha), cuando = t.cual === "HOY" ? "Hoy" : t.cual === "MAÑANA" ? "Mañana" : "El";
+    const nota = (x.nota || "").trim() ? `📝 ${x.nota.trim()}` : "", llegada = "🚶 *Sin citas:* te atendemos por orden de llegada", fila = `👀 Ve la fila en vivo 👉 ${enlaceCliente("index.html")}`;
     if (!info.abierto) {
       const prox = proximaApertura(info.fecha);
       return [`💈 *${cfg.nombre}*`, "", info.yaCerramos ? `🔒 Por hoy *ya cerramos*. ¡Gracias por venir! 🙌` : `🔒 ${cuando} ${t.largo} *cerramos*${info.motivo ? ` (${info.motivo})` : ""}.`,
-        info.yaCerramos && pubOp.mensaje.trim() ? `📣 ${pubOp.mensaje.trim()}` : "",
+        info.yaCerramos && pubOp.mensaje.trim() ? `📣 ${pubOp.mensaje.trim()}` : "", nota,
         prox ? `Te esperamos el ${tituloDia(prox.fecha).largo} desde las ${h12(prox.abre)}.` : "",
-        prox && libres.length && pubOp.libres ? `⏰ Horarios libres ese día: ${libres.map(h12).join(" · ")}` : "",
-        "", `📅 Aparta tu cita 👉 ${enlaceCliente("cita.html")}`].filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0)).join("\n");
+        prox && libres.length && pubOp.libres && !x.sinCitas ? `⏰ Horarios libres ese día: ${libres.map(h12).join(" · ")}` : "",
+        prox && x.sinCitas ? llegada : "",
+        "", x.sinCitas ? fila : `📅 Aparta tu cita 👉 ${enlaceCliente("cita.html")}`].filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0)).join("\n");
     }
     return [
       `💈 *${cfg.nombre}*`, "\u200b",
       `✅ ${cuando} ${t.largo} abrimos de *${h12(info.abre)} a ${h12(info.cierra)}*`,
-      pubOp.mensaje.trim() ? `📣 ${pubOp.mensaje.trim()}` : "",
+      pubOp.mensaje.trim() ? `📣 ${pubOp.mensaje.trim()}` : "", nota,
       ...info.notas.map((n) => `⚠️ ${n}`),
       info.equipo.length && pubOp.barberos ? `✂️ Te atienden: ${info.equipo.join(", ")}` : "",
-      !pubOp.libres ? "" : libres.length ? `⏰ Horarios libres para cita: ${libres.map(h12).join(" · ")}` : "⏰ Cupo de citas lleno; ven y tómate un turno",
-      "\u200b", `📅 Aparta el tuyo 👉 ${enlaceCliente("cita.html")}`,
+      x.sinCitas ? llegada : !pubOp.libres ? "" : libres.length ? `⏰ Horarios libres para cita: ${libres.map(h12).join(" · ")}` : "⏰ Cupo de citas lleno; ven y tómate un turno",
+      "\u200b", x.sinCitas ? fila : `📅 Aparta el tuyo 👉 ${enlaceCliente("cita.html")}`,
     ].filter((x) => x !== "").join("\n").replace(/\u200b/g, "");
   }
 
@@ -6781,7 +6788,19 @@
   let pubOp = (() => { try { return { ...PUB_DEF, ...JSON.parse(localStorage.getItem("pub-op") || "{}") }; } catch { return { ...PUB_DEF }; } })();
   let pubFoto = null;   // Image lista para dibujar
   (() => { try { const d = localStorage.getItem("pub-foto"); if (d) { const im = new Image(); im.onload = () => (pubFoto = im); im.src = d; } } catch {} })();
-  const firmaPub = () => JSON.stringify(pubOp) + (pubFoto ? pubFoto.src.length : 0);
+  // Notas y «sin citas» de cada publicación: se guardan por día (hoy, mañana, la semana o «ya cerramos»)
+  const notasPub = () => { try { return JSON.parse(leerLocal("pub-notas") || "{}") || {}; } catch { return {}; } };
+  const notaPub = (k) => ({ nota: "", sinCitas: false, ...(notasPub()[k] || {}) });
+  function guardarNotaPub(k, cambio) {
+    const hoy = hoyISO(), todas = notasPub();
+    for (const x of Object.keys(todas)) if (x.replace(/^cierre-/, "") < hoy && x !== "semana") delete todas[x];   // los días que ya pasaron
+    todas[k] = { ...notaPub(k), ...cambio };
+    if (!todas[k].nota.trim() && !todas[k].sinCitas) delete todas[k];
+    guardarLocal("pub-notas", JSON.stringify(todas));
+  }
+  const clavePub = (dia = pubDia) => dia === "cierre" ? "cierre-" + hoyISO() : dia;
+  const opDe = (dia) => ({ ...pubOp, ...notaPub(clavePub(dia)) });
+  const firmaPub = () => JSON.stringify(pubOp) + JSON.stringify(notaPub(hoyISO())) + (pubFoto ? pubFoto.src.length : 0);
   let guardarPubTimer = null;
   function guardarPubOp() {
     try { localStorage.setItem("pub-op", JSON.stringify(pubOp)); } catch {}
@@ -6856,6 +6875,7 @@
     op = { ...PUB_DEF, ...op };
     const E = estiloConColor(ESTILOS[estiloId] || ESTILOS.dorado, op.color), LT = LETRAS[op.letra] || LETRAS.clasica, W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
     const may = (x) => LT.mayus ? x.toUpperCase() : x.charAt(0).toUpperCase() + x.slice(1).toLowerCase();
+    if (op.sinCitas) { op.libres = false; op.cta = true; }   // en lugar del botón de citas va «Sin citas»
     if (!op.libres) libres = [];
     const g = c.getContext("2d");
     await fuentesPub(LT);
@@ -6891,6 +6911,22 @@
       brilla(E.pillBorde, 24); caja(W / 2 - ancho / 2, y, ancho, alto, 30, E.pill, E.pillBorde); sinBrillo();
       lineas.forEach((l, i) => texto(l, W / 2, y + 20 + F * .82 + i * (F + 12), `700 ${F}px ${SANS}`, E.pillTinta));
       return y + alto + (compacto ? 10 : 18);
+    };
+
+    // Notas: hasta 5 renglones (respeta los saltos de línea que escribió)
+    const notaPubImg = (y) => {
+      const m = (op.nota || "").trim(); if (!m) return y;
+      const F = compacto ? 36 : 42, maxW = ANCHO - 60, lineas = [];
+      g.font = `600 ${F}px ${SANS}`;
+      for (const parrafo of m.split(/\n+/)) {
+        let l = "";
+        for (const p of parrafo.trim().split(/\s+/)) { const prueba = (l + " " + p).trim(); if (g.measureText(prueba).width > maxW && l) { lineas.push(l); l = p; } else l = prueba; }
+        if (l) lineas.push(l);
+      }
+      if (lineas.length > 5) { lineas.length = 5; lineas[4] = lineas[4].replace(/\s*\S*$/, "") + "…"; }
+      y += compacto ? 12 : 22;
+      lineas.forEach((l, i) => texto(l, W / 2, y + F + i * (F + 14), `600 ${F}px ${SANS}`, E.tinta));
+      return y + lineas.length * (F + 14) + (compacto ? 14 : 24);
     };
 
     // Cuadrícula de horarios: calcula columnas y tamaño para que quepan todos
@@ -6939,6 +6975,7 @@
       texto(horas, W / 2, L.horasY, ajusta(horas, LT.peso, L.horasF, ANCHO, LT.fam), relleno(E.horas, L.horasY - L.horasF, L.horasY), "center", E.horasGlow);
       y = L.despues;
       y = mensajePub(y);
+      y = notaPubImg(y);
       for (const nota of info.notas.slice(0, 2)) { texto(`⚠  ${nota}`, W / 2, y + 18, ajusta(`⚠  ${nota}`, 600, compacto ? 34 : 40, ANCHO - 40, SANS), E.malo); y += compacto ? 50 : 64; }
       if (info.equipo.length && op.barberos) {
         y += compacto ? 26 : 40; texto("TE ATIENDEN", W / 2, y, `800 ${compacto ? 36 : 42}px ${DISP}`, E.sub); y += compacto ? 22 : 34;
@@ -6967,6 +7004,7 @@
       y = cY + 90;
       y = mensajePub(y - 20) + 20;
       if (info.motivo) { texto(info.motivo, W / 2, y, ajusta(info.motivo, 600, compacto ? 44 : 54, ANCHO - 40, SANS), E.tinta); y += compacto ? 60 : 90; }
+      y = notaPubImg(y - 40) + 20;
       const prox = proximaApertura(info.fecha);
       if (prox) {
         y += compacto ? 30 : 60; texto("TE ESPERAMOS", W / 2, y, `800 ${compacto ? 38 : 46}px ${DISP}`, E.sub); y += compacto ? 66 : 80;
@@ -6980,7 +7018,8 @@
     // ----- Llamado a agendar -----
     const by = op.cta ? H - 360 : H - 330;   // sin botón, la página y el WhatsApp bajan pero quedan dentro
     if (op.cta) { brilla(E.cta, 40); caja(150, by, W - 300, 132, 66, E.cta, E.cta); sinBrillo();
-      texto("AGENDA TU CITA", W / 2, by + 88, `900 68px ${DISP}`, E.ctaTinta); }
+      const cta = op.sinCitas ? "SIN CITAS · POR ORDEN DE LLEGADA" : "AGENDA TU CITA";
+      texto(cta, W / 2, by + 88, ajusta(cta, 900, 68, W - 380), E.ctaTinta); }
     if (op.pie) {
       texto(URL_CITAS.replace(/^https?:\/\//, "").replace(/\/cita\.html$/, ""), W / 2, by + 200, `500 32px ${SANS}`, E.pie || E.sub);
       if (cfg.whatsapp) texto(`WhatsApp ${String(cfg.whatsapp).replace(/(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3")}`, W / 2, by + 248, `600 34px ${SANS}`, E.pie || E.sub);
@@ -7003,8 +7042,8 @@
         await cargarPubDatos();
         const info = infoDia(hoy), prox = info.abierto ? null : proximaApertura(hoy);
         const libres = info.abierto ? await libresDelDia(hoy) : prox ? await libresDelDia(prox.fecha) : [];
-        const blob = await imagenDia(info, libres, estilo);
-        listoHoy = { fecha: hoy, estilo, firma: firmaPub(), hora: Date.now(), texto: textoDia(info, libres), archivo: new File([blob], `horario-${hoy}.png`, { type: "image/png" }) };
+        const blob = await imagenDia(info, libres, estilo, true, opDe(hoy));
+        listoHoy = { fecha: hoy, estilo, firma: firmaPub(), hora: Date.now(), texto: textoDia(info, libres, opDe(hoy)), archivo: new File([blob], `horario-${hoy}.png`, { type: "image/png" }) };
       } catch { listoHoy = null; }
     })();
     return preparando;
@@ -7078,6 +7117,13 @@
         <button type="button" data-pdia="semana" aria-pressed="${pubDia === "semana"}">Semana</button>
         <button type="button" data-pdia="cierre" aria-pressed="${pubDia === "cierre"}">🔒 Ya cerramos</button></div>
       <div class="pub-estilos" role="group" aria-label="Estilo">${Object.entries(ESTILOS).map(([k, e]) => `<button type="button" data-pestilo="${k}" aria-pressed="${k === pubEstilo}"><span class="mu" style="background:${e.muestra}"></span>${e.nombre}</button>`).join("")}</div>
+      <div class="pub-notas">
+        <label for="pubNota">Notas <span class="muted small">(opcional, solo para este día)</span></label>
+        <textarea id="pubNota" maxlength="160" rows="2" placeholder="Ej. Hoy laboramos sin citas: como vayan llegando se les irá atendiendo."></textarea>
+        <div class="pub-sugerencias" aria-label="Ideas de notas">${["Como vayan llegando se les irá atendiendo", "Cupo limitado, llega temprano", "Último corte 30 minutos antes de cerrar", "Aceptamos tarjeta y transferencia"].map((x) => `<button type="button" data-pnota="${x}">${x}</button>`).join("")}<button type="button" class="ghost" data-pnota="">Borrar nota</button></div>
+        <button type="button" data-psincitas aria-pressed="false">🚶 Sin citas: por orden de llegada</button>
+        <p class="muted small" id="pubSinCitasTxt" style="margin:6px 0 0">Quita los horarios de citas y en lugar del botón «Agenda tu cita» dice «Sin citas · Por orden de llegada».</p>
+      </div>
       <details class="pub-perso" id="pubPerso" ${leerLocal("pub-perso-abierto") === "1" ? "open" : ""}><summary>Personalizar la imagen</summary>
         <label>Mis diseños</label>
         <div class="pub-sugerencias" id="pubDisenos"></div>
@@ -7120,7 +7166,10 @@
       <details class="prev-texto"><summary>Ver el texto que se manda</summary><pre id="pubTexto"></pre></details>`;
     $("dcCuerpo").onclick = (e) => {
       const d = e.target.closest("[data-pdia]"), s = e.target.closest("[data-pestilo]");
-      if (d) { pubDia = d.dataset.pdia; $("dcCuerpo").querySelectorAll("[data-pdia]").forEach((x) => x.setAttribute("aria-pressed", String(x === d))); pintarIdeasPub(); armarPublicacion(); }
+      if (d) { pubDia = d.dataset.pdia; $("dcCuerpo").querySelectorAll("[data-pdia]").forEach((x) => x.setAttribute("aria-pressed", String(x === d))); pintarIdeasPub(); pintarNotaPub(); armarPublicacion(); }
+      const pn = e.target.closest("[data-pnota]");
+      if (pn) { const v = pn.dataset.pnota; $("pubNota").value = v; guardarNotaPub(clavePub(), { nota: v }); cambioPub(true); }
+      if (e.target.closest("[data-psincitas]")) { guardarNotaPub(clavePub(), { sinCitas: !notaPub(clavePub()).sinCitas }); pintarNotaPub(); cambioPub(true); }
       if (s) { pubEstilo = s.dataset.pestilo; try { localStorage.setItem("pub-estilo", pubEstilo); } catch {} prepararHoy(); $("dcCuerpo").querySelectorAll("[data-pestilo]").forEach((x) => x.setAttribute("aria-pressed", String(x === s))); armarPublicacion(); }
       const m = e.target.closest("[data-pmostrar]");
       if (m) { const k = m.dataset.pmostrar; pubOp[k] = !pubOp[k]; m.setAttribute("aria-pressed", String(pubOp[k])); cambioPub(true); }
@@ -7152,13 +7201,14 @@
     };
     // Escribir título o mensaje: la vista previa se actualiza al dejar de escribir
     $("dcCuerpo").oninput = (e) => {
+      if (e.target.id === "pubNota") { guardarNotaPub(clavePub(), { nota: e.target.value }); cambioPub(); }
       if (e.target.id === "pubTitulo") { pubOp.titulo = e.target.value; cambioPub(); }
       if (e.target.id === "pubMensaje") { pubOp.mensaje = e.target.value; cambioPub(); }
       if (e.target.id === "pubPie") { pubOp.pieTexto = e.target.value; cambioPub(); }
       if (e.target.id === "pubColorPropio") { pubOp.color = e.target.value; marcarColorPub(); cambioPub(); }
       if (e.target.id === "pubVelo") { pubOp.velo = Number(e.target.value); cambioPub(); }
     };
-    pintarIdeasPub(); pintarDisenosPub();
+    pintarIdeasPub(); pintarDisenosPub(); pintarNotaPub();
     // Que las letras se vean con su forma en los botones
     if ($("pubPerso").open) fuentesPub(LETRAS.firma);
     $("pubPerso").ontoggle = () => { guardarLocal("pub-perso-abierto", $("pubPerso").open ? "1" : "0"); if ($("pubPerso").open) fuentesPub(LETRAS.firma); };
@@ -7170,6 +7220,15 @@
     armarPublicacion();
   }
 
+  // Las notas y «sin citas» del día elegido (cada día tiene las suyas)
+  function pintarNotaPub() {
+    const x = notaPub(clavePub()), b = $("dcCuerpo").querySelector("[data-psincitas]"); if (!b) return;
+    if (document.activeElement !== $("pubNota")) $("pubNota").value = x.nota;
+    const semana = pubDia === "semana";
+    b.classList.toggle("hidden", semana); $("pubSinCitasTxt").classList.toggle("hidden", semana);
+    b.setAttribute("aria-pressed", String(x.sinCitas));
+    b.textContent = x.sinCitas ? "🚶 Sin citas: por orden de llegada ✓" : "🚶 Sin citas: por orden de llegada";
+  }
   // Un cambio en las opciones: guardar y volver a armar (al escribir, espera a que termines)
   let cambioPubTimer = null;
   function cambioPub(ya = false) {
@@ -7198,15 +7257,15 @@
     try {
       if (pubDia === "semana") {
         const filas = filasSemana(pubDatos.semana), especiales = await especialesProximos();
-        texto = textoHorario(filas, especiales); blob = await imagenHorario(filas, especiales, true, pubEstilo);
+        texto = textoHorario(filas, especiales, opDe("semana")); blob = await imagenHorario(filas, especiales, true, pubEstilo);
       } else if (pubDia === "cierre") {
         const hoy = hoyISO(), info = { ...infoDia(hoy), abierto: false, yaCerramos: true, motivo: null }, prox = proximaApertura(hoy);
         const libres = prox ? await libresDelDia(prox.fecha) : [];
-        texto = textoDia(info, libres); blob = await imagenDia(info, libres, pubEstilo);
+        texto = textoDia(info, libres, opDe("cierre")); blob = await imagenDia(info, libres, pubEstilo, true, opDe("cierre"));
       } else {
         const info = infoDia(pubDia), prox = info.abierto ? null : proximaApertura(pubDia);
         const libres = info.abierto ? await libresDelDia(pubDia) : prox ? await libresDelDia(prox.fecha) : [];
-        texto = textoDia(info, libres); blob = await imagenDia(info, libres, pubEstilo);
+        texto = textoDia(info, libres, opDe(pubDia)); blob = await imagenDia(info, libres, pubEstilo, true, opDe(pubDia));
       }
     } catch { if (n === pubPedido) $("pubCargando").textContent = "No se pudo armar la imagen. Intenta otra vez."; return; }
     if (n !== pubPedido) return;   // ya eligió otra cosa
