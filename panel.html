@@ -807,6 +807,7 @@
       </div>
       <button class="primary big" type="submit">Entrar</button>
       <div id="loginError" class="error" role="alert" style="text-align:center"></div>
+      <p class="muted" style="text-align:center;margin-top:22px">¿Tienes una barbería? <a href="registro.html" style="color:var(--tint)">Ábrela aquí</a></p>
     </form>
   </main>
 
@@ -818,7 +819,11 @@
     </header>
     <div class="card" style="text-align:center">
       <p style="margin-top:0">Tu cuenta <b id="pendienteCorreo"></b> todavía no tiene acceso.</p>
-      <p class="muted">Pídele a Alejandro que te apruebe en <b>Ajustes → Cuentas del personal</b>.</p>
+      <p class="muted" id="pendienteAyuda">Pídele al administrador de tu barbería que te dé acceso en <b>Equipo</b>.</p>
+      <div id="pendienteAbrir" class="hidden">
+        <p class="muted">¿Tienes una barbería? Ábrela en 2 minutos.</p>
+        <button class="primary big" id="irRegistro">Abrir mi barbería</button>
+      </div>
       <button id="salirPendiente" class="big">Salir</button>
     </div>
   </main>
@@ -1647,7 +1652,7 @@
 
   let turnos = [];   // barbero_turno (12_turnos.sql): días y horas de cada barbero con turno propio
   let turnosDia = [];   // barbero_turno_dia (13_turno_dia.sql): quién trabaja en una fecha específica
-  let user = null, rol = null, miBarbero = null, servicios = [], barberos = [], visitas = [], canal = null;
+  let user = null, rol = null, sinNegocio = false, miBarbero = null, servicios = [], barberos = [], visitas = [], canal = null;
   let productos = [], ventasHoy = [];
   // Importe de una venta de producto y suma de varias
   const importe = (x) => Number(x.cantidad) * Number(x.precio_unit);
@@ -1794,7 +1799,8 @@
     const { data } = await db.auth.getSession();
     user = data.session?.user || null;
     if (user) {
-      const { data: perfil } = await db.from("perfiles").select("rol,barbero_id").eq("user_id", user.id).maybeSingle();
+      const { data: perfil } = await db.from("perfiles").select("rol,barbero_id,negocio_id").eq("user_id", user.id).maybeSingle();
+      sinNegocio = !perfil?.negocio_id;
       rol = perfil?.rol || null;
       miBarbero = perfil?.barbero_id || null;
     }
@@ -1803,7 +1809,13 @@
     $("vistaPendiente").classList.toggle("hidden", !pendiente);
     $("vistaApp").classList.toggle("hidden", !user || pendiente);
     document.body.classList.toggle("con-tabbar", !!rol);
-    if (pendiente) { $("pendienteCorreo").textContent = user.email; return; }
+    if (pendiente) {
+      // Una cuenta que no es de ninguna barbería puede abrir la suya (registro.html)
+      $("pendienteCorreo").textContent = user.email;
+      $("pendienteAbrir").classList.toggle("hidden", !sinNegocio);
+      $("pendienteAyuda").textContent = sinNegocio ? "Si trabajas en una barbería, pídele a su administrador que te dé acceso." : "Tu acceso a la barbería está pausado. Pídele al administrador que te lo vuelva a dar.";
+      return;
+    }
     if (user) {
       // Lo que solo ve el admin
       document.querySelectorAll(".solo-admin").forEach((el) => el.classList.toggle("hidden", !esAdmin()));
@@ -1844,6 +1856,7 @@
   }
   $("salir").onclick = $("salirMovil").onclick = () => cerrarSesion();
   $("salirPendiente").onclick = () => cerrarSesion(false);
+  $("irRegistro").onclick = () => { location.href = "registro.html"; };
 
   // ---------- Avisos al celular (notificaciones push, aunque el panel esté cerrado) ----------
   // Necesitan supabase/15_notificaciones.sql y la función «avisos». En iPhone solo funcionan

@@ -522,6 +522,28 @@ select public._parchar('public.crear_sucursal(text, text, text, text, boolean, b
   'where slug = v_slug and negocio_id = public.mi_negocio())');
 
 -- ---------- Abrir una barbería nueva (registro) ----------
+-- El enlace de una barbería a partir de lo que escribió: «Barbería Ñandú» → «barberia-nandu»
+create or replace function public._slug_de(p_txt text) returns text
+language plpgsql immutable set search_path = public as $$
+declare v text := btrim(left(regexp_replace(translate(lower(btrim(coalesce(p_txt, ''))), 'áéíóúüñ', 'aeiouun'), '[^a-z0-9]+', '-', 'g'), 30), '-');
+begin
+  if v !~ '^[a-z]' then v := btrim('barberia-' || v, '-'); end if;
+  if char_length(v) < 2 then v := 'barberia'; end if;
+  -- Nombres que usa la página misma
+  if v in ('www', 'app', 'api', 'panel', 'admin', 'registro', 'entrar', 'ayuda', 'soporte', 'precios', 'privacidad',
+           'terminos', 'blog', 'static', 'assets', 'img', 'principal', 'negocio', 'barberia', 'cuenta') then
+    v := v || '-1';
+  end if;
+  return v;
+end $$;
+
+-- Para la página de registro: cómo quedaría el enlace y si está libre
+create or replace function public.enlace_libre(p_txt text) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('slug', s, 'libre', not exists (select 1 from negocios where slug = s))
+  from (select public._slug_de(left(p_txt, 80)) as s) x
+$$;
+
 -- Lo llama una cuenta recién creada que todavía no es de ninguna barbería.
 -- Queda como su administrador, con una sucursal «Principal», horario y servicios de ejemplo.
 create or replace function public.crear_negocio(p_nombre text, p_slug text default null) returns json
@@ -536,14 +558,7 @@ begin
   end if;
   p_nombre := btrim(coalesce(p_nombre, ''));
   if char_length(p_nombre) < 2 or char_length(p_nombre) > 60 then raise exception 'Escribe el nombre (2 a 60 letras)'; end if;
-  v_base := btrim(left(regexp_replace(translate(lower(coalesce(nullif(btrim(p_slug), ''), p_nombre)), 'áéíóúüñ', 'aeiouun'), '[^a-z0-9]+', '-', 'g'), 30), '-');
-  if v_base !~ '^[a-z]' then v_base := btrim('barberia-' || v_base, '-'); end if;
-  if char_length(v_base) < 2 then v_base := 'barberia'; end if;
-  -- Nombres que usa la página misma
-  if v_base in ('www', 'app', 'api', 'panel', 'admin', 'registro', 'entrar', 'ayuda', 'soporte', 'precios', 'privacidad',
-                'terminos', 'blog', 'static', 'assets', 'img', 'principal', 'negocio', 'barberia', 'cuenta') then
-    v_base := v_base || '-1';
-  end if;
+  v_base := public._slug_de(coalesce(nullif(btrim(p_slug), ''), p_nombre));
   v_slug := v_base;
   if nullif(btrim(p_slug), '') is not null and exists (select 1 from negocios where slug = v_slug) then
     raise exception 'Ese enlace ya lo usa otra barbería';
@@ -578,6 +593,8 @@ revoke all on function public._proteger_negocio() from public, anon, authenticat
 revoke all on function public._proteger_sucursal() from public, anon, authenticated;
 revoke all on function public.mi_negocio() from public, anon;
 revoke all on function public.crear_negocio(text, text) from public, anon;
+revoke all on function public._slug_de(text) from public, anon, authenticated;
+grant execute on function public.enlace_libre(text) to anon, authenticated;
 grant execute on function public.mi_negocio() to authenticated;
 grant execute on function public.crear_negocio(text, text) to authenticated;
 grant execute on function public.negocio_actual() to anon, authenticated;

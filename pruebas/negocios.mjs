@@ -70,6 +70,10 @@ prueba("…y queda como su administrador", (await uno(`select mi_rol()`)) === "a
 prueba("Empieza con sucursal, horario, servicios y tarjeta de lealtad", (await uno(`select count(*)::int from servicios`)) === 3
   && (await uno(`select count(*)::int from horario`)) === 7 && (await uno(`select count(*)::int from lealtad`)) === 1, await q(`select * from servicios`));
 prueba("No abre una segunda", (await error(`select crear_negocio('Norte 2')`))?.includes("ya es de una barbería"));
+await como(null);
+prueba("La página de registro sabe si un enlace está libre", JSON.stringify(await uno(`select enlace_libre('Barbería Norte')`)) === '{"slug":"barberia-norte","libre":false}'
+  && (await uno(`select enlace_libre('  Ñandú  Cortes!! ')`)).slug === "nandu-cortes" && (await uno(`select enlace_libre('Panel')`)).slug === "panel-1"
+  && (await uno(`select enlace_libre('Ñandú Cortes')`)).libre === true && (await uno(`select enlace_libre('123')`)).slug === "barberia-123");
 await como("otro");
 prueba("No se repite un enlace que ya existe", (await error(`select crear_negocio('Copia', 'barberia-norte')`))?.includes("ya lo usa"));
 prueba("Un nombre que usa la página no se puede usar de enlace", (await uno(`select crear_negocio('Panel')`)).slug === "panel-1");
