@@ -77,6 +77,20 @@ window.NEG = (() => {
   try { aplicar(JSON.parse(leer(clave) || "null")); } catch {}
   if (!datos) aplicar({ nombre: nombreBase, logo: cfg.logo || LOGO });
 
+  // Enlace que no existe, o barbería vencida o pausada (31_planes.sql): un aviso en vez de una página vacía
+  function avisoNoDisponible() {
+    if (/(^|\/)(panel|registro|dueno)\.html$/.test(location.pathname)) return;
+    const poner = () => {
+      if (document.getElementById("noDisponible")) return;
+      const d = document.createElement("div");
+      d.id = "noDisponible"; d.setAttribute("role", "alert");
+      d.style.cssText = "position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:var(--bg,#f5f5f7);color:var(--text,#1d1d1f);text-align:center;font:17px/1.45 system-ui,-apple-system,sans-serif";
+      d.innerHTML = "<div style=\"max-width:340px\"><div style=\"font-size:44px\">💈</div><h1 style=\"font-size:26px;letter-spacing:-.02em;margin:10px 0 6px\">Esta página no está disponible</h1><p style=\"margin:0;opacity:.7\">Revisa el enlace o pregúntale a tu barbería.</p></div>";
+      document.body.append(d);
+    };
+    document.body ? poner() : document.addEventListener("DOMContentLoaded", poner, { once: true });
+  }
+
   // 4 · Los datos de verdad
   let existe = true;   // false = ese enlace no es de ninguna barbería
   const listo = (async () => {
@@ -87,7 +101,7 @@ window.NEG = (() => {
       const r = await fetch(`${cfg.supabaseUrl}/rest/v1/negocios?select=id,nombre,slug,corto,logo,instagram,whatsapp&limit=1`, { headers });
       if (!r.ok) return datos;   // base de datos sin 29_negocios.sql: se queda lo de config.js
       const [n] = await r.json();
-      if (!n) { existe = false; return datos; }
+      if (!n) { existe = false; avisoNoDisponible(); return datos; }
       guardar(clave, n);
       aplicar(n);
     } catch {}

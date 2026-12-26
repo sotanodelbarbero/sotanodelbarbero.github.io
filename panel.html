@@ -191,6 +191,13 @@
     .dc-acciones > * { width: 100%; justify-content: center; padding: 11px; border-radius: 999px; }
     .dc-acciones .ancho { grid-column: 1 / -1; }
     .aviso-form { font-size: .8125rem; color: var(--muted); margin: 6px 0 0; }
+    .plan-aviso { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .plan-aviso p { margin: 0; flex: 1 1 220px; }
+    .plan-pago { display: grid; gap: 10px; margin: 16px 0; }
+    .plan-pago .datos { white-space: pre-wrap; text-align: left; background: color-mix(in srgb, var(--muted) 10%, transparent); border-radius: 12px; padding: 12px 14px; margin: 0; font-size: .9375rem; }
+    .plan-pago a.boton-enlace { justify-content: center; min-height: 48px; padding: 0 20px; font-weight: 600; border-color: var(--line); }
+    .plan-pago a.boton-enlace.primary { color: var(--accent-ink); border-color: transparent; }
+    .plan-precio { font-size: 2rem; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 0; }
 
     /* ===== Equipo ===== */
     .fotos-filtro { margin: 0 0 14px; }
@@ -828,6 +835,21 @@
     </div>
   </main>
 
+  <!-- ===== Plan vencido o suspendido (31_planes.sql) ===== -->
+  <main id="vistaPlan" class="wrap hidden">
+    <header class="hero" style="margin-top:32px">
+      <img class="brand-logo logo-negocio" src="logo-generico.svg" alt="">
+      <h1 id="planTitulo">Tu plan terminó</h1>
+    </header>
+    <div class="card" style="text-align:center">
+      <p style="margin-top:0" id="planTexto"></p>
+      <div id="planPago"></div>
+      <p class="muted" style="font-size:.8125rem">No se borró nada: al renovar, todo sigue como lo dejaste.</p>
+      <button id="planRevisar" class="big">Ya pagué, revisar</button>
+      <button id="salirPlan" class="ghost big">Cerrar sesión</button>
+    </div>
+  </main>
+
   <!-- ===== App ===== -->
   <main id="vistaApp" class="app hidden">
     <aside class="sidebar no-print">
@@ -911,6 +933,8 @@
     </header>
     <div class="suc-movil no-print"><select class="suc-sel hidden" aria-label="Sucursal que estás viendo"></select></div>
 
+    <!-- Días de prueba o de plan que quedan (31_planes.sql) -->
+    <div id="planAviso" class="card plan-aviso hidden no-print"></div>
     <!-- Checador del barbero (27_checador.sql) -->
     <div id="checaBarra" class="card checa hidden no-print"></div>
     <!-- Inicio -->
@@ -1908,6 +1932,18 @@
       miBarbero = perfil?.barbero_id || null;
     }
     const pendiente = !!user && !rol;
+    // El plan de la barbería (31_planes.sql): vencido o suspendido = solo ve cómo pagar
+    let plan = null;
+    if (rol) { const r = await db.rpc("mi_plan"); if (!r.error) plan = r.data; }
+    const bloqueado = !!plan && !plan.vigente;
+    $("vistaPlan").classList.add("hidden");
+    if (bloqueado) {
+      $("vistaLogin").classList.add("hidden"); $("vistaPendiente").classList.add("hidden"); $("vistaApp").classList.add("hidden");
+      $("vistaPlan").classList.remove("hidden");
+      pintarPlanVencido(plan);
+      return;
+    }
+    pintarAvisoPlan(plan);
     $("vistaLogin").classList.toggle("hidden", !!user);
     $("vistaPendiente").classList.toggle("hidden", !pendiente);
     $("vistaApp").classList.toggle("hidden", !user || pendiente);
@@ -1960,6 +1996,45 @@
   }
   $("salir").onclick = $("salirMovil").onclick = () => cerrarSesion();
   $("salirPendiente").onclick = () => cerrarSesion(false);
+  $("salirPlan").onclick = () => cerrarSesion(false);
+  $("planRevisar").onclick = () => location.reload();
+
+  // ---------- Plan (31_planes.sql) ----------
+  const fechaPlan = (t) => new Date(t).toLocaleDateString("es-MX", { day: "numeric", month: "long" });
+  function botonesPago(plan) {
+    const caja = document.createElement("div"); caja.className = "plan-pago";
+    if (plan.precio != null) caja.insertAdjacentHTML("beforeend", `<p class="plan-precio">$${Number(plan.precio).toLocaleString("es-MX")} <span class="muted" style="font-size:1rem;font-weight:500">al mes</span></p>`);
+    if (plan.link_pago) caja.insertAdjacentHTML("beforeend", `<a class="boton-enlace primary big" href="${esc(plan.link_pago)}" target="_blank" rel="noopener">Pagar con tarjeta</a>`);
+    if (plan.datos_pago) caja.insertAdjacentHTML("beforeend", `<p class="datos">${esc(plan.datos_pago)}</p>`);
+    if (plan.whatsapp) {
+      const msj = `Hola, quiero pagar el plan de mi barbería «${plan.nombre}» (${plan.slug}).`;
+      caja.insertAdjacentHTML("beforeend", `<a class="boton-enlace big" href="https://wa.me/${esc(plan.whatsapp)}?text=${encodeURIComponent(msj)}" target="_blank" rel="noopener">Mandar comprobante por WhatsApp</a>`);
+    }
+    return caja;
+  }
+  function pintarPlanVencido(plan) {
+    const suspendida = !plan.activo;
+    $("planTitulo").textContent = suspendida ? "Tu barbería está pausada" : plan.prueba ? "Terminaron tus días gratis" : "Tu plan terminó";
+    $("planTexto").textContent = suspendida
+      ? "Por ahora tus clientes no pueden ver tu página. Escríbenos para reactivarla."
+      : "Tus clientes ya no pueden agendar ni tomar turno. Renueva para seguir usando tu barbería en línea.";
+    const caja = $("planPago"); caja.textContent = "";
+    if (esAdmin()) caja.append(botonesPago(plan));
+    else caja.innerHTML = '<p class="muted">Avísale al administrador de tu barbería.</p>';
+  }
+  function pintarAvisoPlan(plan) {
+    const el = $("planAviso");
+    if (!plan || plan.dias == null || !esAdmin() || (!plan.prueba && plan.dias > 5)) { el.classList.add("hidden"); return; }
+    const d = plan.dias;
+    const cuando = d <= 1 ? "Hoy es tu último día" : `Te quedan <b>${d} días</b>`;
+    el.innerHTML = `<p>${plan.prueba ? "🎁 Prueba gratis · " : ""}${cuando}${plan.prueba ? "" : " de plan"} (hasta el ${esc(fechaPlan(plan.pagado_hasta))}).</p><button class="primary" type="button">${plan.prueba ? "Ver cómo pagar" : "Renovar"}</button>`;
+    el.querySelector("button").onclick = () => {
+      el.querySelector(".plan-pago")?.remove();
+      const caja = botonesPago(plan); caja.style.flexBasis = "100%"; el.append(caja);
+      el.querySelector("button").remove();
+    };
+    el.classList.remove("hidden");
+  }
   $("irRegistro").onclick = () => { location.href = "registro.html"; };
 
   // ---------- Avisos al celular (notificaciones push, aunque el panel esté cerrado) ----------
