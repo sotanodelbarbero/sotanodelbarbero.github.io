@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Página no encontrada</title>
+  <script>
+    // GitHub Pages no sabe que /sotano/cita.html es la página cita.html de la barbería «sotano».
+    // Aquí la mandamos a /cita.html?n=sotano, que es lo mismo para negocio.js.
+    (() => {
+      const partes = location.pathname.split("/").filter(Boolean);
+      const slug = partes[0] || "";
+      if (!/^[a-z][a-z0-9-]{1,39}$/.test(slug)) return;
+      const pagina = partes.slice(1).join("/");
+      const q = new URLSearchParams(location.search); q.set("n", slug);
+      location.replace("/" + pagina + "?" + q.toString() + location.hash);
+    })();
+  </script>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #0e0e0e; color: #eee; text-align: center; }
+    a { color: #9fd0ff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>No encontramos esta página</h1>
+    <p><a href="/">Ir al inicio</a></p>
+  </main>
+</body>
+</html>

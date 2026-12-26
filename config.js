@@ -15,6 +15,6 @@ window.BARBERIA = {
   horario: [],            // ej. [["Lun a Vie", "10:00 – 20:00"], ["Sábado", "9:00 – 18:00"], ["Domingo", "Cerrado"]]
   whatsapp: "",
   resenas: "",            // enlace de Google para dejar reseña (cada sucursal pone el suyo en el panel)
-  supabaseUrl: "https://iqvdfhjonrricibdwchc.supabase.co",
-  supabaseKey: "sb_publishable_Tau2iEMQhp09lVaRfi4qow_bW-YRdUd",
+  supabaseUrl: "https://nkqrdeklzhxyilrsvyes.supabase.co",
+  supabaseKey: "sb_publishable_RulXfHHEXN0frMpsuudtnA_AtFIKNzP",
 };

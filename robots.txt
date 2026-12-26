@@ -1,6 +1,3 @@
 User-agent: *
-Allow: /
-Disallow: /pruebas/
-Disallow: /supabase/
-
-Sitemap: https://sotanodelbarbero.github.io/sitemap.xml
+Disallow: /
+# Versión de prueba: que Google no la muestre todavía.
