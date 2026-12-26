@@ -7,7 +7,7 @@
   <title>Panel de barbería</title>
   <meta name="theme-color" content="#0b0b0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="icon" href="logo.jpg">
+  <link rel="icon" href="logo-generico.svg">
   <link rel="apple-touch-icon" href="icono-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
@@ -790,8 +790,8 @@
   <!-- ===== Login ===== -->
   <main id="vistaLogin" class="wrap hidden">
     <header class="hero" style="margin-top:32px">
-      <img class="brand-logo" src="logo.jpg" alt="">
-      <h1 id="loginNegocio">Panel</h1>
+      <img class="brand-logo logo-negocio" src="logo-generico.svg" alt="">
+      <h1 id="loginNegocio" class="nombre-negocio">Panel</h1>
       <p class="muted" style="margin:6px 0 0">Acceso para el personal</p>
     </header>
     <form id="formLogin">
@@ -814,7 +814,7 @@
   <!-- ===== Cuenta sin aprobar ===== -->
   <main id="vistaPendiente" class="wrap hidden">
     <header class="hero" style="margin-top:32px">
-      <img class="brand-logo" src="logo.jpg" alt="">
+      <img class="brand-logo logo-negocio" src="logo-generico.svg" alt="">
       <h1>Cuenta pendiente</h1>
     </header>
     <div class="card" style="text-align:center">
@@ -832,7 +832,7 @@
   <main id="vistaApp" class="app hidden">
     <aside class="sidebar no-print">
       <div class="brand">
-        <img class="brand-logo" src="logo.jpg" alt="" style="width:40px;height:40px">
+        <img class="brand-logo logo-negocio" src="logo-generico.svg" alt="" style="width:40px;height:40px">
         <div><h1 class="txt-negocio">Barbería</h1><div class="muted small"><span class="txt-rol"></span><span class="en-vivo" aria-live="polite"><i></i><span>En vivo</span></span></div></div>
       </div>
       <select class="suc-sel hidden" aria-label="Sucursal que estás viendo"></select>
@@ -898,7 +898,7 @@
     <header class="navbar no-print">
       <div class="nav-titulo" id="navTitulo" aria-hidden="true"></div>
       <div class="brand">
-        <img class="brand-logo" src="logo.jpg" alt="" style="width:36px;height:36px">
+        <img class="brand-logo logo-negocio" src="logo-generico.svg" alt="" style="width:36px;height:36px">
         <div><h1 class="txt-negocio">Barbería</h1><div class="muted small"><span class="txt-rol"></span><span class="en-vivo" aria-live="polite"><i></i><span>En vivo</span></span><span class="sep"> · </span><span class="txt-hoy"></span></div></div>
       </div>
       <div style="display:flex;gap:4px;flex:none">
@@ -1228,7 +1228,7 @@
           <button class="primary" style="flex:0 0 auto">Agregar</button>
         </form>
       </div>
-      <p class="footnote solo-barbero">Solo Alejandro puede cambiar los precios.</p>
+      <p class="footnote solo-barbero">Solo el administrador puede cambiar los precios.</p>
     </section>
 
     <!-- Productos: catálogo e inventario (solo el admin edita) -->
@@ -1253,7 +1253,7 @@
         <button type="button" class="hidden" id="btnCurso" style="margin-top:12px">+ Curso</button>
       </div>
       <p class="footnote solo-admin hidden">Cuando llegue mercancía usa <b>+ Entrada</b>. Cada venta descuenta las piezas sola. Los productos no generan comisión para el barbero.</p>
-      <p class="footnote solo-barbero">Solo Alejandro puede cambiar productos y existencias.</p>
+      <p class="footnote solo-barbero">Solo el administrador puede cambiar productos y existencias.</p>
     </section>
 
     <!-- Ajustes -->
@@ -1445,6 +1445,33 @@
           <div class="seg" data-ap="letra" role="group" aria-label="Tamaño de letra"><button type="button" data-v="normal">Normal</button><button type="button" data-v="grande">Grande</button><button type="button" data-v="muy">Más grande</button></div></div>
         <div class="fila" style="margin-top:10px;justify-content:flex-end"><button type="button" class="ghost" id="apRestablecer" style="flex:0 0 auto">Volver a como venía</button></div>
       </div>
+      <form class="card solo-admin hidden" id="formNegocio" novalidate style="margin-bottom:16px">
+        <div id="cardNegocio">
+          <h2>Tu barbería</h2>
+          <p class="muted small" style="margin:4px 0 8px">Así aparece en tu página, en tus mensajes de WhatsApp y en tus imágenes.</p>
+          <div class="fila" style="align-items:center;gap:14px;margin-top:6px">
+            <img id="ngLogoVer" src="logo-generico.svg" alt="Tu logo" style="width:72px;height:72px;border-radius:22%;object-fit:contain;background:#fff;flex:0 0 auto">
+            <div style="flex:1 1 auto">
+              <label class="boton" for="ngLogo" style="display:inline-flex;cursor:pointer;margin:0">Cambiar logo</label>
+              <input type="file" id="ngLogo" accept="image/*" class="hidden">
+              <button type="button" class="ghost danger hidden" id="ngLogoQuitar">Quitar</button>
+              <p class="muted small" style="margin:6px 0 0">Mejor cuadrado. Si no subes uno, se usa un poste de barbería.</p>
+            </div>
+          </div>
+          <div class="fila">
+            <div><label for="ngNombre">Nombre</label><input id="ngNombre" maxlength="60" required placeholder="Barbería El Filo"></div>
+            <div><label for="ngCorto">Nombre corto</label><input id="ngCorto" maxlength="16" placeholder="El Filo"></div>
+          </div>
+          <p class="muted small" style="margin:4px 0 0">El corto va en letras grandes en tu página y arriba de cada pantalla.</p>
+          <div class="fila">
+            <div><label for="ngInstagram">Instagram</label><input id="ngInstagram" maxlength="200" autocapitalize="none" placeholder="@tubarberia"></div>
+            <div><label for="ngWhatsapp">WhatsApp</label><input id="ngWhatsapp" inputmode="tel" maxlength="20" placeholder="10 dígitos"></div>
+          </div>
+          <p class="muted small" style="margin:12px 0 4px">El enlace de tu página:</p>
+          <div class="fila" style="align-items:center"><code id="ngEnlace" style="flex:1 1 auto;overflow-wrap:anywhere"></code><button type="button" id="ngCopiar" style="flex:0 0 auto">Copiar</button></div>
+          <div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="primary" id="ngGuardar" style="flex:0 0 auto">Guardar</button></div>
+        </div>
+      </form>
       <div class="card solo-admin hidden" style="margin-top:16px" id="cardSucursales">
         <h2>Sucursales</h2>
         <p class="muted" style="margin:6px 0 12px">Cada una tiene sus precios, barberos, fila, citas, horario, productos y caja. Los clientes y sus sellos se comparten.</p>
@@ -1624,6 +1651,7 @@
 
   <script src="config.js"></script>
   <script src="conexion.js"></script>
+  <script src="negocio.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script>
   const cfg = window.BARBERIA;
@@ -1691,6 +1719,7 @@
 
   // ---------- Sesión ----------
   $("loginNegocio").textContent = cfg.nombre;
+  document.addEventListener("negocio", () => { if (!user) $("loginNegocio").textContent = cfg.nombre; });   // el de su enlace (negocio.js)
   const ponerTexto = (cls, txt) => document.querySelectorAll("." + cls).forEach((el) => el.textContent = txt);
   ponerTexto("txt-negocio", cfg.nombre);
 
@@ -1703,6 +1732,80 @@
   const claveDia = () => haySucursales() ? "sucursal_id,fecha" : "fecha";
   // Enlace para clientes, con la sucursal que se está viendo
   const enlaceCliente = (pag) => { const u = new URL(pag, location.href); if (variasSuc() && suc) u.searchParams.set("s", suc.slug); return u.href; };
+  // ---------- Tu barbería (29_negocios.sql): nombre, logo, Instagram y WhatsApp ----------
+  let negocio = null;
+  async function cargarNegocio() {
+    const { data } = await db.from("negocios").select("*").limit(1).maybeSingle();
+    negocio = data || null;
+    if (!negocio) { $("cardNegocio").classList.add("hidden"); return; }
+    cfgBase.nombre = cfg.nombre = negocio.nombre;
+    cfgBase.corto = cfg.corto = negocio.corto || negocio.nombre.split(" ")[0];
+    cfgBase.logo = cfg.logo = negocio.logo || "logo-generico.svg";
+    if (negocio.instagram) cfgBase.instagram = cfg.instagram = negocio.instagram;
+    if (negocio.whatsapp) cfgBase.whatsapp = cfg.whatsapp = negocio.whatsapp;
+    ponerTexto("txt-negocio", cfg.nombre);
+    document.querySelectorAll("img.logo-negocio").forEach((im) => { im.src = cfg.logo; });
+    document.querySelectorAll('link[rel="icon"]').forEach((l) => { l.href = cfg.logo; });
+    try { localStorage.setItem("negocio", negocio.slug); localStorage.setItem("negocio:" + negocio.slug, JSON.stringify(negocio)); } catch {}
+    if (esAdmin()) pintarNegocio();
+  }
+  const enlaceNegocio = () => negocio ? `${location.origin}/${negocio.slug}` : location.origin;
+  let logoNuevo;   // undefined = sin cambio, null = quitar, Blob = subir
+  function pintarNegocio() {
+    $("ngNombre").value = negocio.nombre; $("ngCorto").value = negocio.corto || "";
+    $("ngInstagram").value = negocio.instagram || ""; $("ngWhatsapp").value = negocio.whatsapp || "";
+    $("ngLogoVer").src = negocio.logo || "logo-generico.svg"; $("ngLogoQuitar").classList.toggle("hidden", !negocio.logo);
+    $("ngEnlace").textContent = enlaceNegocio(); logoNuevo = undefined;
+  }
+  // El logo: cuadrado, hasta 512 px, PNG (respeta el fondo transparente)
+  async function logoDe(archivo) {
+    let src = null;
+    try { src = await createImageBitmap(archivo, { imageOrientation: "from-image" }); } catch {}
+    if (!src) src = await new Promise((ok, mal) => { const im = new Image(); im.onload = () => ok(im); im.onerror = mal; im.src = URL.createObjectURL(archivo); });
+    const lado = Math.min(512, Math.max(src.width, src.height)), c = document.createElement("canvas"); c.width = c.height = lado;
+    const k = lado / Math.max(src.width, src.height), w = src.width * k, h = src.height * k;
+    c.getContext("2d").drawImage(src, (lado - w) / 2, (lado - h) / 2, w, h);
+    return await new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error("sin imagen"))), "image/png"));
+  }
+  $("ngLogo").onchange = async () => {
+    const f = $("ngLogo").files[0]; $("ngLogo").value = ""; if (!f) return;
+    if (!/^image\//.test(f.type)) return toast("Elige una imagen", { tipo: "error" });
+    try { logoNuevo = await logoDe(f); $("ngLogoVer").src = URL.createObjectURL(logoNuevo); $("ngLogoQuitar").classList.remove("hidden"); }
+    catch { toast("No se pudo leer esa imagen", { tipo: "error" }); }
+  };
+  $("ngLogoQuitar").onclick = () => { logoNuevo = null; $("ngLogoVer").src = "logo-generico.svg"; $("ngLogoQuitar").classList.add("hidden"); };
+  $("ngCopiar").onclick = async () => { try { await navigator.clipboard.writeText(enlaceNegocio()); toast("Enlace copiado"); } catch { toast(enlaceNegocio()); } };
+  $("formNegocio").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nombre = $("ngNombre").value.trim(), corto = $("ngCorto").value.trim();
+    let instagram = $("ngInstagram").value.trim(); const whatsapp = $("ngWhatsapp").value.replace(/\D/g, "");
+    if (nombre.length < 2) return toast("Escribe el nombre de tu barbería", { tipo: "error" });
+    if (instagram && !/^https?:\/\//.test(instagram)) instagram = "https://www.instagram.com/" + instagram.replace(/^@/, "") + "/";
+    instagram = instagram.replace(/^http:/, "https:");
+    if (instagram && !/^https:\/\/(www\.)?instagram\.com\//.test(instagram)) return toast("El Instagram debe ser tu usuario (@tubarberia) o el enlace de tu perfil", { tipo: "error" });
+    if (whatsapp && !/^\d{10,15}$/.test(whatsapp)) return toast("El WhatsApp va con 10 dígitos", { tipo: "error" });
+    const cambios = { nombre, corto: corto || null, instagram: instagram || null, whatsapp: whatsapp || null };
+    $("ngGuardar").disabled = true;
+    let ruta = null;
+    try {
+      if (logoNuevo) {
+        ruta = `n${negocio.id}/logo/${Date.now()}.png`;
+        const up = await db.storage.from("sitio").upload(ruta, logoNuevo, { contentType: "image/png", cacheControl: "31536000", upsert: false });
+        if (up.error) throw up.error;
+        cambios.logo = urlSitio(ruta);
+      } else if (logoNuevo === null) cambios.logo = null;
+      const { data, error } = await db.from("negocios").update(cambios).eq("id", negocio.id).select();
+      if (error || !data?.length) throw error || new Error("sin permiso");
+      const viejo = negocio.logo;
+      if (viejo && "logo" in cambios && viejo.includes("/object/public/sitio/")) db.storage.from("sitio").remove([decodeURIComponent(viejo.split("/object/public/sitio/")[1])]);
+      toast("Datos de tu barbería guardados");
+      await cargarNegocio(); if (haySucursales()) aplicarSucursal();
+    } catch (err) {
+      if (ruta) db.storage.from("sitio").remove([ruta]);
+      toast("No se pudo guardar: " + (err?.message || err), { tipo: "error" });
+    } finally { $("ngGuardar").disabled = false; }
+  });
+
   async function cargarSucursales() {
     const { data, error } = await db.from("sucursales").select("*").order("id");
     sucursales = error ? [] : data || [];
@@ -1822,6 +1925,7 @@
       document.querySelectorAll(".solo-barbero").forEach((el) => el.classList.toggle("hidden", esAdmin()));
       ponerTexto("txt-rol", esAdmin() ? "Administrador" : "Barbero");
       ponerTexto("txt-correo", user.email || "");
+      await cargarNegocio();
       await cargarSucursales();
       await cargarCatalogos();
       await cargarHoy();
@@ -2270,7 +2374,7 @@
     await db.from("regreso_contactos").upsert({ tel, enviado_en: ahora }, { onConflict: "negocio_id,tel" });
   });
 
-  // ---------- Promos en días flojos (Alejandro decide) ----------
+  // ---------- Promos en días flojos (el admin decide) ----------
   let promos = [], promoHoy = null;
   const descPromo = (p) => `${p.tipo === "porcentaje" ? Number(p.valor) + "%" : peso(p.valor)} de descuento ${p.texto}`;
   const horasPromo = (p) => p.hora_ini ? `de ${hhmm(p.hora_ini)} a ${hhmm(p.hora_fin)}` : "todo el día";
@@ -2766,8 +2870,8 @@
 
   const faltanBarberos = () => esAdmin()
     ? toast("Primero agrega a tus barberos", { tipo: "error", accion: { texto: "Ir a Equipo", fn: () => irTab("equipo") } })
-    : toast("Falta que Alejandro dé de alta a los barberos");
-  // Quién atiende sin preguntar: el que ya tiene asignado, el barbero que entró (no Alejandro, que reparte), o el único que hay
+    : toast("Falta que el administrador dé de alta a los barberos");
+  // Quién atiende sin preguntar: el que ya tiene asignado, el barbero que entró (no el admin, que reparte), o el único que hay
   const barberoObvio = (v) => v.barbero_id ?? (!esAdmin() ? miBarbero : null) ?? (barberos.filter((b) => b.activo).length === 1 ? barberos.find((b) => b.activo).id : null);
 
   function abrirAtender(v) {
@@ -2879,7 +2983,7 @@
     if (prev.length) {
       const { data, error } = await db.from("ventas_productos").delete().eq("visita_id", v.id).select("id");
       if (error) return error.message;
-      if (data.length !== prev.length) return "Solo Alejandro puede cambiar productos ya cobrados.";
+      if (data.length !== prev.length) return "Solo el administrador puede cambiar productos ya cobrados.";
     }
     if (items.length) {
       const { error } = await db.from("ventas_productos").insert(items.map((it) => ({
@@ -3127,7 +3231,7 @@
     cobrosDia = cob;
   }
 
-  // ---------- Borrar un corte (solo Alejandro): se quita de la caja, de las comisiones y de los reportes ----------
+  // ---------- Borrar un corte (solo el admin): se quita de la caja, de las comisiones y de los reportes ----------
   let cobrosDia = [];
   async function borrarCorte(v) {
     if (!v || !esAdmin()) return;
@@ -3145,7 +3249,7 @@
     borrarCorte(cobrosDia.find((x) => x.id === Number(b.dataset.borrarCorte)));
   });
 
-  // ---------- Pasar la libreta (solo Alejandro): cortes de días anteriores apuntados en papel ----------
+  // ---------- Pasar la libreta (solo el admin): cortes de días anteriores apuntados en papel ----------
   // Cada toque a un servicio agrega un corte con su precio; el monto y la propina se pueden ajustar.
   // Se guardan como cobros normales de ese día: salen en Caja, comisiones y reportes.
   const LIBRETA_NOMBRE = "Cliente de libreta";
@@ -3783,7 +3887,7 @@
       cargarPedidos(); cargarCatalogos().then(pintarProductos); cargarHoy(); return null;
     };
     if (a === "entregado") {
-      if (g?.estado === "por_confirmar") return toast(esAdmin() ? "Primero confirma la transferencia en Mi página" : "Falta que Alejandro confirme la transferencia", { tipo: "error" });
+      if (g?.estado === "por_confirmar") return toast(esAdmin() ? "Primero confirma la transferencia en Mi página" : "Falta que el administrador confirme la transferencia", { tipo: "error" });
       if (g?.estado !== "pagado") return abrirSimple(`Entregar pedido ${d.id}`, `<p style="margin:0">Cobra <b>${peso(d.total)}</b> a ${esc(d.cliente_nombre)}.</p><label for="peMetodo">¿Cómo pagó?</label>
         <select id="peMetodo">${Object.entries(METODOS).map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>`, () => mover($("peMetodo").value));
     }
@@ -3941,7 +4045,7 @@
       else {
         che.mio = data;
         const rev = data[tipo + "_rev"];
-        toast(`${tipo === "entrada" ? "Entrada" : "Salida"} a las ${horaMx(data[tipo])}${rev === "lejos" ? ". Quedó como fuera del local; Alejandro la va a revisar." : rev === "sin_ubicacion" ? `. Quedó sin ubicación${u.falla ? ` (${u.falla.replace(/\.$/, "").toLowerCase()})` : ""}; Alejandro la va a revisar.` : ""}`);
+        toast(`${tipo === "entrada" ? "Entrada" : "Salida"} a las ${horaMx(data[tipo])}${rev === "lejos" ? ". Quedó como fuera del local; el administrador la va a revisar." : rev === "sin_ubicacion" ? `. Quedó sin ubicación${u.falla ? ` (${u.falla.replace(/\.$/, "").toLowerCase()})` : ""}; el administrador la va a revisar.` : ""}`);
       }
     } finally { che.ocupado = false; delete $("checaBarra").dataset.h; pintarChecador(); cargarMiChecador(); }
   }
@@ -3953,13 +4057,13 @@
     const { data, error } = await db.from("checadas").select("*").eq("barbero_id", miBarbero).gte("fecha", sumarDia(hoyISO(), -31)).order("fecha", { ascending: false });
     if (error) return toast("No se pudieron cargar tus checadas. Revisa tu conexión.", { tipo: "error" });
     $("dcTitulo").textContent = "Mis checadas"; $("dcAcciones").innerHTML = ""; $("dcCuerpo").onclick = null;
-    $("dcCuerpo").innerHTML = `<p class="muted small" style="margin:0 0 8px">Los últimos 31 días. Si algo está mal, dile a Alejandro para que lo corrija.</p>` + (data.map((r) => `<div class="asis"><div class="q"><b>${esc(fechaCorta(r.fecha))}</b><div class="muted small">${r.entrada
+    $("dcCuerpo").innerHTML = `<p class="muted small" style="margin:0 0 8px">Los últimos 31 días. Si algo está mal, dile al administrador para que lo corrija.</p>` + (data.map((r) => `<div class="asis"><div class="q"><b>${esc(fechaCorta(r.fecha))}</b><div class="muted small">${r.entrada
       ? `${horaMx(r.entrada)} a ${r.salida ? horaMx(r.salida) : "—"}${r.salida ? " · " + durTxt(Math.round((new Date(r.salida) - new Date(r.entrada)) / 60000)) : r.fecha < hoyISO() ? " · no checaste salida" : ""}${r.corregida_en ? " · corregida" : ""}`
       : r.justificada ? "Falta justificada" : "No checaste"}${r.nota ? " · " + esc(r.nota) : ""}</div></div></div>`).join("") || '<p class="muted">Todavía no tienes checadas.</p>');
     $("dlgCita").showModal();
   }
 
-  // ---------- Alejandro: Equipo › Asistencia ----------
+  // ---------- Admin: Equipo › Asistencia ----------
   const nombreDe = (id) => barbero(id)?.nombre || "Barbero";
   const ESTADO_ASIS = { puntual: ["bien", "A tiempo"], retardo: ["ojo", "Retardo"], extra: ["", "Día extra"], falta: ["mal", "Falta"], justificada: ["", "Justificada"], tarde: ["mal", "No ha llegado"], pendiente: ["", "Aún no entra"] };
   const etiquetaAsis = (r) => { const [cls, txt] = r.estado === "puntual" && r.retardo_min ? ["", "Retardo justificado"] : ESTADO_ASIS[r.estado] || ["", r.estado]; return `<span class="asis-e ${cls}">${txt}${r.estado === "retardo" ? ` · ${durTxt(r.retardo_min)}` : ""}</span>`; };
@@ -5968,7 +6072,7 @@
     if (!b.usa_turno) return { entra: null, sale: null };
     const t = turnoDe(b.id, dia); return t ? { entra: hhmm(t.entra), sale: hhmm(t.sale) } : null;
   }
-  // Igual, pero para una fecha: lo que Alejandro puso ese día manda sobre la semana
+  // Igual, pero para una fecha: lo que el admin puso ese día manda sobre la semana
   function turnoFecha(b, fecha) {
     const x = turnosDia.find((t) => t.barbero_id === b.id && t.fecha === fecha);
     if (x) return x.trabaja ? { entra: hhmm(x.entra), sale: hhmm(x.sale), delDia: true } : null;
@@ -6081,9 +6185,9 @@
     reportes: "Ventas, comisiones y ganancia de la semana o del mes. Con «Exportar a Excel» lo descargas.",
     precios: () => esAdmin()
       ? "Tus servicios, su precio y cuánto tardan. Lo que cambies aquí lo ven los clientes al momento."
-      : "Los servicios y sus precios. Solo Alejandro los puede cambiar.",
+      : "Los servicios y sus precios. Solo el administrador los puede cambiar.",
     productos: "Pomadas, ceras y demás. Cuando llegue mercancía toca «+ Entrada»; lo que se vende se descuenta solo.",
-    ajustes: "Elige los colores y el estilo de tu panel. Alejandro también encuentra aquí el código QR de la entrada.",
+    ajustes: "Elige los colores y el estilo de tu panel. El administrador también encuentra aquí el código QR de la entrada.",
   };
   const icoFoco = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>`;
   const ayudasPedidas = new Set();   // pestañas donde tocaste «¿Cómo se usa?» (solo en esta visita)
@@ -6110,7 +6214,7 @@
     b.closest(".ayuda").classList.add("hidden");
   });
 
-  // ---------- Primeros pasos (solo Alejandro, hasta que termine) ----------
+  // ---------- Primeros pasos (solo el admin, hasta que termine) ----------
   // Se marcan solos: al visitar Precios u Horario, al abrir el QR, al tener barberos y cuentas.
   document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => guardarLocal("visto-" + b.dataset.tab, "1")));
   document.querySelector('#tab-ajustes a[href^="qr.html"]')?.addEventListener("click", () => guardarLocal("visto-qr", "1"));
@@ -6165,7 +6269,7 @@
       [null, "Tu Inicio", "Es el resumen de tu día. De un vistazo ves cómo va la barbería sin entrar a cada sección. Te enseño qué es cada cosa."],
       ["#avisoPublicar", "Publica tu horario", "Este aviso sale cada día hasta que publiques. Tócalo, elige WhatsApp y luego «Mi estado». Desaparece solo cuando ya publicaste."],
       ["#primerosPasos", "Primeros pasos", "Lo que falta para dejar todo listo. Toca cada punto y te lleva directo. Se van palomeando solos."],
-      ["#checaBarra", "Tu entrada y salida", "Toca «Checar entrada» al llegar y «Checar salida» al irte. Si se te olvida, dile a Alejandro para que lo corrija."],
+      ["#checaBarra", "Tu entrada y salida", "Toca «Checar entrada» al llegar y «Checar salida» al irte. Si se te olvida, dile al administrador para que lo corrija."],
       ["#alertas", "Avisos", "Cuando algo necesita tu atención (alguien lleva mucho esperando, una cita por llegar, productos por agotarse) sale aquí en color. Tócalo y te lleva a resolverlo."],
       ["#tab-inicio .kpis", "Los números de hoy", esAdmin() ? "Lo vendido hoy, clientes atendidos, cuántos esperan ahora y las citas que faltan. Abajo de cada número te dice cómo vas contra ayer." : "Tus ventas de hoy, clientes atendidos, cuántos esperan ahora y las citas que faltan."],
       ["#grafica", "Ventas de la semana", "Cada barra es un día. Así ves rápido cuál fue tu mejor día."],
@@ -6236,7 +6340,7 @@
       ["#tablaPrecios", "Visible u oculto", "Toca «Visible» para ocultar un servicio que ya no das. No se borra; lo puedes volver a mostrar cuando quieras."],
       ["#formServicio", "Nuevo servicio", "Escribe el nombre y el precio y toca «Agregar». Luego ajusta cuánto tarda."],
     ] : [
-      ["#tablaPrecios", "Servicios y precios", "Los servicios con su precio y cuánto tardan. Solo Alejandro los puede cambiar."],
+      ["#tablaPrecios", "Servicios y precios", "Los servicios con su precio y cuánto tardan. Solo el administrador los puede cambiar."],
     ],
     productos: () => [
       [null, "Productos", "Pomadas, ceras y todo lo que vendes. Lleva el inventario solo: cada venta descuenta las piezas."],
@@ -6556,7 +6660,7 @@
 
     pintarFondo(g, E, W, H);
     if (foto) pintarFoto(g, E, W, H, foto, op);
-    const logo = conLogo && op.logo ? await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = "logo.jpg"; }) : null;
+    const logo = conLogo && op.logo ? await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.crossOrigin = "anonymous"; im.src = cfg.logo || "logo-generico.svg"; }) : null;
     const LIMITE = (op.cta ? H - 400 : op.pie ? H - 240 : H - 120) - (op.pieTexto.trim() ? 50 : 0), m = op.mensaje.trim();
     // Alto de cada parte, para centrar todo entre arriba y el botón
     const nEsp = especiales.length, altoCab = (logo ? 246 : 0) + 280 + (m ? 110 : 0);
@@ -6969,7 +7073,7 @@
     };
 
     // ----- Logo + nombre -----
-    const logo = conLogo && op.logo ? await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = "logo.jpg"; }) : null;
+    const logo = conLogo && op.logo ? await new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.crossOrigin = "anonymous"; im.src = cfg.logo || "logo-generico.svg"; }) : null;
     if (logo) { const r = L.logoR; g.save(); g.beginPath(); g.arc(W / 2, L.logoY, r, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill(); g.clip(); g.drawImage(logo, W / 2 - r, L.logoY - r, r * 2, r * 2); g.restore();
       g.strokeStyle = E.pillBorde; g.lineWidth = 4; brilla(E.pillBorde, 30); g.beginPath(); g.arc(W / 2, L.logoY, r + 4, 0, Math.PI * 2); g.stroke(); sinBrillo(); }
     texto(cfg.nombre.toUpperCase(), W / 2, L.nombreY, `800 ${L.nombreF}px ${DISP}`, E.sub);

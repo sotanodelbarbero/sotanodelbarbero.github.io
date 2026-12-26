@@ -11,13 +11,12 @@
 
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Agendar cita · Sótano del Barbero</title>
-  <meta name="description" content="Agenda tu cita en el Sótano del Barbero: elige servicio, barbero, día y hora desde tu celular.">
-  <link rel="canonical" href="https://sotanodelbarbero.github.io/cita.html">
+  <title>Agendar cita</title>
+  <meta name="description" content="Agenda tu cita: elige servicio, barbero, día y hora desde tu celular.">
   <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="icon" href="logo.jpg">
-  <link rel="apple-touch-icon" href="logo.jpg">
+  <link rel="icon" href="logo-generico.svg">
+  <link rel="apple-touch-icon" href="logo-generico.svg">
   <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -156,7 +155,7 @@
   <main class="wrap">
     <header class="barra">
       <a class="volver" href="index.html">‹ Inicio</a>
-      <img src="logo.jpg" alt=""><a class="marca" href="index.html" aria-label="Sótano del Barbero, inicio">Sótano</a>
+      <img class="logo-negocio" src="logo-generico.svg" alt=""><a class="marca corto-negocio" href="index.html" aria-label="Inicio" data-aria-negocio="{n}, inicio">Barbería</a>
       <span></span>
     </header>
 
@@ -234,6 +233,7 @@
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="conexion.js"></script>
+  <script src="negocio.js"></script>
   <script src="sucursales.js"></script>
   <script src="enlinea.js"></script>
   <script src="novedades.js" defer></script>
@@ -350,7 +350,7 @@
     });
 
     // ---------- Días (próximas 2 semanas) ----------
-    // ---------- Calendario del mes (lo que Alejandro abre en el panel) ----------
+    // ---------- Calendario del mes (lo que el admin abre en el panel) ----------
     let diasCal = {}, mesVista = null;
     const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     async function cargarDias() {

@@ -209,6 +209,20 @@ prueba("Nada de lo de la primera cambió", Number(await uno(`select precio from 
 await como("ale");
 prueba("Alejandro sí modera su opinión", (await uno(`select moderar_opinion(${OP1}, false, 'Gracias')`)) === true);
 
+console.log("\nNOMBRE, LOGO Y REDES DE CADA BARBERÍA");
+await como("beto");
+prueba("Beto pone su nombre corto, logo, Instagram y WhatsApp", (await q(`update negocios set corto = 'Norte', logo = 'https://x.supabase.co/storage/v1/object/public/sitio/n2/logo/1.png',
+  instagram = 'https://www.instagram.com/norte/', whatsapp = '5512345678' returning id`)).length === 1);
+prueba("…no acepta un logo que no sea https", !!(await error(`update negocios set logo = 'javascript:alert(1)'`)));
+prueba("…ni un Instagram que no sea de Instagram", !!(await error(`update negocios set instagram = 'https://malo.com/x'`)));
+await como(null, { "x-negocio": "barberia-norte" });
+const pub = (await q(`select nombre, corto, logo, instagram, whatsapp from negocios`))[0];
+prueba("Sus clientes ven su nombre, logo y redes", pub?.corto === "Norte" && pub.logo.endsWith("1.png") && pub.whatsapp === "5512345678", pub);
+await como(null);
+prueba("…y los de la primera barbería ven los de la primera", (await q(`select corto from negocios`))[0]?.corto === null);
+await como("juan");
+prueba("Un barbero no cambia los datos de la barbería", (await q(`update negocios set nombre = 'Juanes' returning id`)).length === 0);
+
 console.log("\nSUCURSALES DENTRO DE CADA BARBERÍA");
 await como("ale");
 const c1 = await uno(`select crear_sucursal('Centro')`);

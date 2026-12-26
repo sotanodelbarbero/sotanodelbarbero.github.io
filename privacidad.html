@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Aviso de privacidad · Sótano del Barbero</title>
-  <meta name="description" content="Cómo cuidamos tus datos cuando tomas turno o agendas una cita en el Sótano del Barbero.">
+  <title>Aviso de privacidad</title>
+  <meta name="description" content="Cómo cuidamos tus datos cuando tomas turno o agendas una cita en la barbería.">
   <meta name="theme-color" content="#0a0a0a">
-  <link rel="icon" href="logo.jpg">
+  <link rel="icon" href="logo-generico.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -42,7 +42,7 @@
 </head>
 <body>
   <div class="tira"><div><span>Sin filas</span><span><a href="turno.html">Mi turno</a> · <a href="cita.html">Mi cita</a></span></div></div>
-  <header class="barra"><div><a class="volver" href="index.html">‹ Inicio</a><a class="marca" href="index.html">Sótano</a><span></span></div></header>
+  <header class="barra"><div><a class="volver" href="index.html">‹ Inicio</a><a class="marca corto-negocio" href="index.html">Barbería</a><span></span></div></header>
 
   <main>
     <div class="eti">Tus datos</div>
@@ -50,7 +50,7 @@
     <p class="fecha">Última actualización: 21 de diciembre de 2026</p>
 
     <h2>Quién cuida tus datos</h2>
-    <p><b class="nombre-negocio">Sótano del Barbero</b> (en adelante, «la barbería») es responsable de los datos personales que nos das al tomar un turno, agendar una cita o hacer un pedido en esta página, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>
+    <p><b class="nombre-negocio">La barbería</b> (en adelante, «la barbería») es responsable de los datos personales que nos das al tomar un turno, agendar una cita o hacer un pedido en esta página, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>
     <p id="pDireccion" hidden>Domicilio: <span id="direccion"></span>.</p>
 
     <h2>Qué datos usamos</h2>
@@ -88,9 +88,10 @@
     <p>Si cambiamos este aviso, lo publicaremos en esta misma página con la fecha de actualización.</p>
   </main>
 
-  <footer><div>© <span id="anio"></span> <span class="nombre-negocio">Sótano del Barbero</span> · <a href="index.html">Volver al inicio</a></div></footer>
+  <footer><div>© <span id="anio"></span> <span class="nombre-negocio">Barbería</span> · <a href="index.html">Volver al inicio</a></div></footer>
 
   <script src="config.js"></script>
+  <script src="negocio.js"></script>
   <script>
     const cfg = window.BARBERIA || {};
     if (cfg.nombre) document.querySelectorAll(".nombre-negocio").forEach((el) => (el.textContent = cfg.nombre));

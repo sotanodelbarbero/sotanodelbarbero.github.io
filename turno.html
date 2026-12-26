@@ -15,8 +15,8 @@
   <title>Registro de turno</title>
   <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="icon" href="logo.jpg">
-  <link rel="apple-touch-icon" href="logo.jpg">
+  <link rel="icon" href="logo-generico.svg">
+  <link rel="apple-touch-icon" href="logo-generico.svg">
   <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +32,7 @@
   <main class="wrap">
     <header class="barra">
       <a class="volver" href="index.html">‹ Inicio</a>
-      <img src="logo.jpg" alt=""><a class="marca" href="index.html" aria-label="Sótano del Barbero, inicio">Sótano</a>
+      <img class="logo-negocio" src="logo-generico.svg" alt=""><a class="marca corto-negocio" href="index.html" aria-label="Inicio" data-aria-negocio="{n}, inicio">Barbería</a>
       <span></span>
     </header>
     <span id="nombreNegocio" class="hidden"></span>
@@ -99,6 +99,7 @@
   <script src="promos.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="conexion.js"></script>
+  <script src="negocio.js"></script>
   <script src="sucursales.js"></script>
   <script src="enlinea.js"></script>
   <script src="novedades.js" defer></script>

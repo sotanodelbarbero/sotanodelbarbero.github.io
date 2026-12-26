@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Barbería">
+  <rect width="128" height="128" rx="28" fill="#0b0b0a"/>
+  <defs>
+    <clipPath id="poste"><rect x="48" y="30" width="32" height="68" rx="6"/></clipPath>
+  </defs>
+  <rect x="44" y="20" width="40" height="10" rx="5" fill="#f3f1ec"/>
+  <rect x="44" y="98" width="40" height="10" rx="5" fill="#f3f1ec"/>
+  <g clip-path="url(#poste)">
+    <rect x="48" y="30" width="32" height="68" fill="#f3f1ec"/>
+    <g stroke-width="9">
+      <path d="M30 40 L98 8" stroke="#d1342f"/>
+      <path d="M30 62 L98 30" stroke="#2a5bd7"/>
+      <path d="M30 84 L98 52" stroke="#d1342f"/>
+      <path d="M30 106 L98 74" stroke="#2a5bd7"/>
+      <path d="M30 128 L98 96" stroke="#d1342f"/>
+    </g>
+  </g>
+</svg>

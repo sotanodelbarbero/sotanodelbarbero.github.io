@@ -17,7 +17,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let db = null;
   const cliente = () => {
-    if (!db && window.supabase && cfg.supabaseUrl) { try { db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey); } catch {} }
+    if (!db && window.supabase && cfg.supabaseUrl) { try { db = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, window.conexion ? { global: { fetch: (u, o) => window.conexion(u, o) } } : {}); } catch {} }
     return db;
   };
 

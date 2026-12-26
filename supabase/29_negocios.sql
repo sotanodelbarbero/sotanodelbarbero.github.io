@@ -55,6 +55,18 @@ create table if not exists public.negocios (
 insert into public.negocios (nombre, slug)
 select 'Mi barbería', 'principal' where not exists (select 1 from public.negocios);
 
+-- Lo que ven los clientes en todas las páginas (lo cambia el admin en Ajustes › Tu barbería)
+alter table public.negocios add column if not exists corto     text;   -- para la barra y la portada: «Sótano»
+alter table public.negocios add column if not exists logo      text;   -- dirección https de la imagen
+alter table public.negocios add column if not exists instagram text;
+alter table public.negocios add column if not exists whatsapp  text;   -- el de la barbería; cada sucursal puede tener el suyo
+alter table public.negocios drop constraint if exists negocios_datos_ok;
+alter table public.negocios add constraint negocios_datos_ok check (
+  (corto is null or char_length(btrim(corto)) between 1 and 16)
+  and (logo is null or (logo ~ '^https://' and char_length(logo) <= 500))
+  and (instagram is null or (instagram ~ '^https://(www\.)?instagram\.com/' and char_length(instagram) <= 200))
+  and (whatsapp is null or whatsapp ~ '^[0-9]{10,15}$'));
+
 create or replace function public._neg_principal() returns bigint
 language sql stable security definer set search_path = public as $$ select min(id) from negocios $$;
 
@@ -492,6 +504,9 @@ begin
 end $$;
 
 -- Clientes del panel: el admin ve los de todas SUS sucursales
+select public._parchar('public.checar(text, double precision, double precision, double precision)',
+  'pídele a Alejandro que la corrija', 'pídele al administrador que la corrija');
+
 select public._parchar('public._visitas_clientes()',
   'where public.mi_rol() = ''admin''',
   'where (public.mi_rol() = ''admin'' and sucursal_id in (select s.id from sucursales s where s.negocio_id = public.mi_negocio()))');

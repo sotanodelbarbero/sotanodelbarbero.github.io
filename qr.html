@@ -16,8 +16,8 @@
 <body>
   <main class="wrap">
     <div class="hoja">
-      <img src="logo.jpg" alt="" style="width:180px;height:180px;object-fit:cover;display:block;margin:-12px auto -8px">
-      <h1 id="titulo" class="hidden">Barbería</h1>
+      <img class="logo-negocio" src="logo-generico.svg" alt="" style="width:180px;height:180px;object-fit:cover;display:block;margin:-12px auto -8px">
+      <h1 id="titulo" class="hidden nombre-negocio">Barbería</h1>
       <p id="sucursal" hidden></p>
       <p><b>Escanea para tomar tu turno</b></p>
       <div id="qr"></div>
@@ -29,19 +29,21 @@
     </div>
   </main>
   <script src="config.js"></script>
+  <script src="negocio.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script>
     // El QR apunta directo al registro (turno.html), en la misma dirección donde está publicada esta página
     // qr.html?s=centro → el QR de esa sucursal (el panel lo abre así)
     const suc = new URLSearchParams(location.search).get("s"), destino = new URL("turno.html", location.href);
+    // Sin enlace propio (/sotano/qr.html), el QR lleva la barbería en ?n=
+    if (NEG.slug && !location.pathname.includes("/" + NEG.slug + "/")) destino.searchParams.set("n", NEG.slug);
     if (/^[a-z][a-z0-9-]{0,39}$/.test(suc || "")) {
       destino.searchParams.set("s", suc);
       const c = window.BARBERIA;
-      fetch(`${c.supabaseUrl}/rest/v1/sucursales?select=nombre&slug=eq.${suc}`, { headers: { apikey: c.supabaseKey } })
+      fetch(`${c.supabaseUrl}/rest/v1/sucursales?select=nombre&slug=eq.${suc}`, { headers: { apikey: c.supabaseKey, ...(NEG.slug ? { "x-negocio": NEG.slug } : {}) } })
         .then((r) => r.ok ? r.json() : []).then((d) => { if (d[0]) { const p = document.getElementById("sucursal"); p.textContent = "Sucursal " + d[0].nombre; p.hidden = false; } }).catch(() => {});
     }
     const url = destino.href;
-    document.getElementById("titulo").textContent = window.BARBERIA.nombre;
     document.getElementById("url").textContent = url;
     const qr = qrcode(0, "M"); qr.addData(url); qr.make();
     document.getElementById("qr").innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });

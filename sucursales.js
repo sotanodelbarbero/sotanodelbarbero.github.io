@@ -130,6 +130,8 @@ window.SUC = (() => {
 
   const listo = (async () => {
     try {
+      // Primero el nombre y los datos de la barbería (negocio.js): son la base de cada sucursal
+      if (window.NEG) { await window.NEG.listo; Object.assign(base, cfg); }
       const { data, error } = await cliente().from("sucursales").select("id,nombre,slug,direccion,mapa,whatsapp,resenas").order("id");
       if (error || !data?.length) return;
       lista = data;

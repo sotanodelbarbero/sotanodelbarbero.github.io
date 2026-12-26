@@ -1,6 +1,6 @@
 // =========================================================
 //  Promos para los clientes (index.html, cita.html, turno.html).
-//  Muestra una franja con la próxima promo ACEPTADA por Alejandro
+//  Muestra una franja con la próxima promo ACEPTADA por el admin
 //  (las propuestas no se ven). Si no hay promos, no aparece nada.
 // =========================================================
 (async () => {
@@ -9,7 +9,7 @@
   try {
     const r = await fetch(cfg.supabaseUrl + "/rest/v1/rpc/promos_publicas", {
       method: "POST", body: "{}",
-      headers: { apikey: cfg.supabaseKey, Authorization: "Bearer " + cfg.supabaseKey, "Content-Type": "application/json", ...(window.SUC?.slug ? { "x-sucursal": window.SUC.slug } : {}) },
+      headers: { apikey: cfg.supabaseKey, Authorization: "Bearer " + cfg.supabaseKey, "Content-Type": "application/json", ...(window.SUC?.slug ? { "x-sucursal": window.SUC.slug } : {}), ...(window.NEG?.slug ? { "x-negocio": window.NEG.slug } : {}) },
     });
     if (!r.ok) return;
     lista = await r.json();
