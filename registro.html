@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Abre tu barbería</title>
   <meta name="description" content="Agenda, fila, caja y clientes de tu barbería en un solo lugar.">
-  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0b0b0b">
   <link rel="icon" href="icono-192.png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     .hero h1 { font-size: 2rem; }
     .paso { animation: entra .25s ease-out; }
@@ -31,13 +33,28 @@
     .lista { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
     .lista li { margin: 4px 0; }
   </style>
-  <link rel="stylesheet" href="limpio.css">
+  <link rel="stylesheet" href="registro-lujo.css">
 </head>
-<body class="registro">
-  <main class="wrap">
-    <header class="hero" style="margin-top:28px">
+<body class="registro reg-lujo">
+  <div class="rl-arte" aria-hidden="true"><div class="rl-tijeras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.12 8.12 20 20M14.47 14.48 20 4M8.12 15.88 12 12"/></svg></div></div>
+  <header class="rl-marca">
+    <span class="rl-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.12 8.12 20 20M14.47 14.48 20 4M8.12 15.88 12 12"/></svg></span>
+    <div><small>Sistema para barberías</small><b id="marcaApp">BarberApp</b></div>
+  </header>
+  <section class="rl-texto">
+    <p class="rl-ceja">15 días gratis · Sin tarjeta</p>
+    <p class="rl-titulo">Tu barbería,<br><em>al siguiente nivel.</em></p>
+    <p class="rl-sub">Agenda en línea, fila del día, caja que cuadra y tus clientes de siempre. Todo en un solo lugar, desde tu celular o tu compu.</p>
+    <ul class="rl-ventajas">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><b>Citas las 24 horas</b><span>Tus clientes apartan solos con tu enlace.</span></div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 12.5h.01M18 12.5h.01"/></svg><div><b>Caja y comisiones</b><span>Sabes cuánto entró y cuánto toca a cada barbero.</span></div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><div><b>Lista en 2 minutos</b><span>Sin instalar nada y sin tarjeta.</span></div></li>
+    </ul>
+  </section>
+  <main class="rl-caja">
+    <header class="rl-cab">
       <h1 id="titulo">Abre tu barbería</h1>
-      <p class="muted" id="subtitulo" style="margin:6px 0 0">Agenda, fila, caja y clientes en un solo lugar. 15 días gratis, sin tarjeta.</p>
+      <p id="subtitulo">Crea tu cuenta y empieza hoy. 15 días gratis.</p>
     </header>
 
     <!-- 1 · Crear la cuenta y la barbería -->
@@ -57,7 +74,7 @@
             <input id="nPass" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 letras o números"></div>
         </div>
         <label class="acepto"><input type="checkbox" id="nAcepto"> <span>Acepto el <a href="privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a>.</span></label>
-        <button class="primary big" type="submit" id="btnCrear">Crear mi barbería</button>
+        <button class="primary big" type="submit" id="btnCrear">Crear mi barbería <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
         <div id="errCuenta" class="error" role="alert"></div>
       </form>
       <p class="pie">¿Ya tienes cuenta? <a href="panel.html">Entrar al panel</a></p>
@@ -127,6 +144,7 @@
   const guardar = (x) => { try { x ? localStorage.setItem(GUARDADO, JSON.stringify(x)) : localStorage.removeItem(GUARDADO); } catch {} };
   const enlaceDe = (slug) => `${location.host}/${slug}`;
   document.title = `Abre tu barbería · ${APP}`;
+  $("marcaApp").textContent = APP;
 
   function mostrar(paso) {
     for (const id of ["pasoCuenta", "pasoCorreo", "pasoNombre", "pasoListo", "cargando"]) $(id).classList.toggle("hidden", id !== paso);
