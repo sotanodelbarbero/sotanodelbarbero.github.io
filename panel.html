@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
   <style>
     /* ===== Panel con el estilo de la marca: negro, latón y rojo vino ===== */
     :root:root:root {
@@ -768,54 +768,76 @@
   <script>
     // Apariencia guardada (Ajustes → Personalizar). Se aplica antes de pintar para que no parpadee.
     window.COLORES_AP = {
-      acero: ["Azul acero", "#6fa8dc", "#2f6fb0"], azul: ["Azul", "#0a84ff", "#007aff"], indigo: ["Índigo", "#5e5ce6", "#5856d6"],
+      oro: ["Oro", "#c9a063", "#9a7232"], acero: ["Azul acero", "#6fa8dc", "#2f6fb0"], azul: ["Azul", "#0a84ff", "#007aff"], indigo: ["Índigo", "#5e5ce6", "#5856d6"],
       morado: ["Morado", "#bf5af2", "#af52de"], rosa: ["Rosa", "#ff375f", "#ff2d55"], rojo: ["Rojo", "#ff453a", "#ff3b30"],
       naranja: ["Naranja", "#ff9f0a", "#ff9500"], amarillo: ["Amarillo", "#ffd60a", "#d4a000"], verde: ["Verde", "#30d158", "#28a745"],
       menta: ["Menta", "#63e6e2", "#00a8a0"], cian: ["Cian", "#64d2ff", "#0f8fc7"], laton: ["Latón", "#d4a64a", "#a8781e"], grafito: ["Grafito", "#a1a1a6", "#6e6e73"],
     };
-    window.AP_DEF = { estilo: "panel", color: "acero", tema: "oscuro", cajas: "vidrio", redondez: "normal", titulos: "apple", fondo: "ambiente", letra: "normal" };
+    window.AP_DEF = { v: 2, estilo: "premium", color: "oro", tema: "oscuro", cajas: "vidrio", redondez: "normal", titulos: "apple", fondo: "ambiente", letra: "normal" };
+    // Una sola vez: quien tenía el estilo de antes pasa al Premium (puede volver en Ajustes → Personalizar)
+    window.migrarApariencia = function (ap) {
+      if (!ap || ap.v === 2) return ap;
+      ap = Object.assign({}, ap, { v: 2 });
+      if (!ap.estilo || ap.estilo === "panel") ap.estilo = "premium";
+      if (!ap.color || ap.color === "acero") ap.color = "oro";
+      return ap;
+    };
     window.aplicarApariencia = function (ap) {
-      ap = Object.assign({}, window.AP_DEF, ap || {});
+      ap = Object.assign({}, window.AP_DEF, window.migrarApariencia(ap) || {});
       const h = document.documentElement;
+      const premium = ap.estilo === "premium";
       const apple = ap.estilo === "connect";   // estilo Apple: siempre claro, azul de Apple y sin luz de fondo
       const tema = apple ? "claro" : ap.tema === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro") : ap.tema;
       h.dataset.estilo = ap.estilo;
-      h.dataset.tema = tema; h.dataset.cajas = ap.cajas; h.dataset.redondez = ap.redondez; h.dataset.titulos = ap.titulos; h.dataset.fondo = apple ? "liso" : ap.fondo; h.dataset.letra = ap.letra;
+      h.dataset.tema = tema; h.dataset.cajas = premium ? "premium" : ap.cajas; h.dataset.redondez = ap.redondez; h.dataset.titulos = premium ? "apple" : ap.titulos; h.dataset.fondo = apple || premium ? "liso" : ap.fondo; h.dataset.letra = ap.letra;
       const c = apple ? "#0071e3" : (window.COLORES_AP[ap.color] || window.COLORES_AP.acero)[tema === "claro" ? 2 : 1];
       const n = parseInt(c.slice(1), 16), lum = (0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
       h.style.setProperty("--oro", c);
       h.style.setProperty("--accent-ink", lum > 0.55 ? "#0b0f13" : "#ffffff");
-      const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = apple ? "#ffffff" : tema === "claro" ? "#f2f2f7" : tema === "negro" ? "#000000" : "#0b0b0a";
+      const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = apple ? "#ffffff" : premium ? (tema === "claro" ? "#f6f3ee" : tema === "negro" ? "#000000" : "#0d0d0d") : tema === "claro" ? "#f2f2f7" : tema === "negro" ? "#000000" : "#0b0b0a";
       return ap;
     };
     try { window.aplicarApariencia(JSON.parse(localStorage.getItem("apariencia") || "null")); } catch { window.aplicarApariencia(null); }
   </script>
   <link rel="stylesheet" href="movimiento.css">
+  <link rel="stylesheet" href="panel-premium.css">
   <script src="movimiento.js" defer></script>
 </head>
 <body>
   <!-- ===== Login ===== -->
-  <main id="vistaLogin" class="wrap hidden">
-    <header class="hero" style="margin-top:32px">
-      <img class="brand-logo logo-negocio" src="logo-generico.svg" alt="">
-      <h1 id="loginNegocio" class="nombre-negocio">Panel</h1>
-      <p class="muted" style="margin:6px 0 0">Acceso para el personal</p>
+  <main id="vistaLogin" class="login-lujo hidden">
+    <section class="ll-arte" aria-hidden="true">
+      <div class="ll-foto" id="loginFoto"></div>
+      <div class="ll-tijeras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.12 8.12 20 20M14.47 14.48 20 4M8.12 15.88 12 12"/></svg></div>
+    </section>
+    <header class="ll-marca">
+      <img class="logo-negocio" src="logo-generico.svg" alt="">
+      <div><small>Barbería</small><b id="loginNegocio" class="nombre-negocio">Panel</b></div>
     </header>
-    <form id="formLogin">
-      <div class="grupo">
-        <div class="campo">
-          <label for="email">Correo</label>
-          <input id="email" type="email" autocomplete="username" required placeholder="correo@ejemplo.com">
-        </div>
-        <div class="campo">
-          <label for="pass">Contraseña</label>
-          <input id="pass" type="password" autocomplete="current-password" required placeholder="Requerida">
-        </div>
-      </div>
-      <button class="primary big" type="submit">Entrar</button>
-      <div id="loginError" class="error" role="alert" style="text-align:center"></div>
-      <p class="muted" style="text-align:center;margin-top:22px">¿Tienes una barbería? <a href="registro.html" style="color:var(--tint)">Ábrela aquí</a></p>
-    </form>
+    <div class="ll-texto">
+      <p class="ll-ceja">Estilo · Orden · Clientes</p>
+      <h1 class="ll-titulo">Tu barbería,<br><em>en tus manos.</em></h1>
+      <p class="ll-sub">Tu agenda, la fila de hoy y la caja del día, en un solo lugar.</p>
+    </div>
+    <section class="ll-caja">
+      <h2>Inicia sesión</h2>
+      <p class="ll-caja-sub">Acceso para el personal de la barbería</p>
+      <form id="formLogin">
+        <label for="email">Correo</label>
+        <input id="email" type="email" autocomplete="username" required placeholder="correo@ejemplo.com">
+        <label for="pass">Contraseña</label>
+        <input id="pass" type="password" autocomplete="current-password" required placeholder="Tu contraseña">
+        <button class="primary big" type="submit">Entrar al panel <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <div id="loginError" class="error" role="alert"></div>
+      </form>
+      <p class="ll-seguro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Tus datos están seguros con nosotros.</p>
+      <p class="ll-registro">¿Tienes una barbería? <a href="registro.html">Ábrela aquí</a></p>
+    </section>
+    <ul class="ll-ventajas">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><div><b>Agenda en línea</b><span>Tus clientes apartan solos.</span></div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 12.5h.01M18 12.5h.01"/></svg><div><b>Caja que cuadra</b><span>Y lo de cada barbero.</span></div></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5.5 6.5-5.5s5.7 2.1 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.6 3.5 5.2"/></svg><div><b>Tu equipo en orden</b><span>Cada quien con su cuenta.</span></div></li>
+    </ul>
   </main>
 
   <!-- ===== Cuenta sin aprobar ===== -->
@@ -1452,18 +1474,18 @@
           <div class="kpi"><div class="l small muted">Cortes</div><div class="v">9</div></div>
           <div class="kpi"><div class="l small muted">Espera</div><div class="v">2</div></div>
         </div>
-        <div class="ajuste"><div class="ajuste-t">Estilo<small>Apple: blanco y limpio, como los paneles de Apple</small></div>
-          <div class="seg" data-ap="estilo" role="group" aria-label="Estilo"><button type="button" data-v="panel">Barbería</button><button type="button" data-v="connect">Apple</button></div></div>
+        <div class="ajuste"><div class="ajuste-t">Estilo<small>Premium: negro y dorado, elegante</small></div>
+          <div class="seg" data-ap="estilo" role="group" aria-label="Estilo"><button type="button" data-v="premium">Premium</button><button type="button" data-v="panel">Barbería</button><button type="button" data-v="connect">Apple</button></div></div>
         <div class="ajuste no-connect"><div class="ajuste-t">Color</div><div class="colores" id="apColores" role="group" aria-label="Color"></div></div>
         <div class="ajuste no-connect"><div class="ajuste-t">Tema</div>
           <div class="seg" data-ap="tema" role="group" aria-label="Tema"><button type="button" data-v="oscuro">Oscuro</button><button type="button" data-v="negro">Negro</button><button type="button" data-v="claro">Claro</button><button type="button" data-v="auto">Auto</button></div></div>
-        <div class="ajuste no-connect"><div class="ajuste-t">Cajas<small>Vidrio: translúcidas como en iPhone</small></div>
+        <div class="ajuste no-connect no-premium"><div class="ajuste-t">Cajas<small>Vidrio: translúcidas como en iPhone</small></div>
           <div class="seg" data-ap="cajas" role="group" aria-label="Cajas"><button type="button" data-v="vidrio">Vidrio</button><button type="button" data-v="solido">Sólidas</button><button type="button" data-v="borde">Con borde</button></div></div>
-        <div class="ajuste no-connect"><div class="ajuste-t">Esquinas</div>
+        <div class="ajuste no-connect no-premium"><div class="ajuste-t">Esquinas</div>
           <div class="seg" data-ap="redondez" role="group" aria-label="Esquinas"><button type="button" data-v="cuadrado">Rectas</button><button type="button" data-v="normal">Suaves</button><button type="button" data-v="redondo">Redondas</button></div></div>
-        <div class="ajuste no-connect"><div class="ajuste-t">Fondo</div>
+        <div class="ajuste no-connect no-premium"><div class="ajuste-t">Fondo</div>
           <div class="seg" data-ap="fondo" role="group" aria-label="Fondo"><button type="button" data-v="ambiente">Con luz</button><button type="button" data-v="liso">Liso</button></div></div>
-        <div class="ajuste no-connect"><div class="ajuste-t">Títulos</div>
+        <div class="ajuste no-connect no-premium"><div class="ajuste-t">Títulos</div>
           <div class="seg" data-ap="titulos" role="group" aria-label="Títulos"><button type="button" data-v="apple">Apple</button><button type="button" data-v="marca">De la marca</button></div></div>
         <div class="ajuste"><div class="ajuste-t">Tamaño de letra</div>
           <div class="seg" data-ap="letra" role="group" aria-label="Tamaño de letra"><button type="button" data-v="normal">Normal</button><button type="button" data-v="grande">Grande</button><button type="button" data-v="muy">Más grande</button></div></div>
@@ -1743,6 +1765,15 @@
 
   // ---------- Sesión ----------
   $("loginNegocio").textContent = cfg.nombre;
+  // Inicio de sesión: de fondo, la foto más reciente de la galería de la barbería (si tiene)
+  (async () => {
+    try {
+      const { data } = await db.rpc("fotos_publicas");
+      const f = Array.isArray(data) && data[0]; if (!f) return;
+      const url = `${cfg.supabaseUrl}/storage/v1/object/public/cortes/${f.ruta.split("/").map(encodeURIComponent).join("/")}`;
+      const im = new Image(); im.onload = () => { $("loginFoto").style.backgroundImage = `url("${url}")`; $("vistaLogin").classList.add("con-foto"); }; im.src = url;
+    } catch {}
+  })();
   document.addEventListener("negocio", () => { if (!user) $("loginNegocio").textContent = cfg.nombre; });   // el de su enlace (negocio.js)
   const ponerTexto = (cls, txt) => document.querySelectorAll("." + cls).forEach((el) => el.textContent = txt);
   ponerTexto("txt-negocio", cfg.nombre);
@@ -6593,7 +6624,7 @@
   // =========================================================
   //  Personalizar: color, tema, cajas, esquinas, fondo, títulos y letra (por cuenta)
   // =========================================================
-  let apariencia = (() => { try { return { ...AP_DEF, ...JSON.parse(localStorage.getItem("apariencia") || "{}") }; } catch { return { ...AP_DEF }; } })();
+  let apariencia = (() => { try { return { ...AP_DEF, ...migrarApariencia(JSON.parse(localStorage.getItem("apariencia") || "{}")) }; } catch { return { ...AP_DEF }; } })();
   let guardarApTimer = null;
   function ponerApariencia(ap, guardar = true) {
     apariencia = aplicarApariencia(ap);
@@ -6622,7 +6653,7 @@
   // Al entrar: la apariencia guardada en la cuenta manda (así se ve igual en todos tus aparatos)
   function aparienciaDeCuenta() {
     const po = user?.user_metadata?.publicar;   // opciones de la imagen del Estado, iguales en todos tus aparatos
-    if (po && typeof pubOp !== "undefined") { pubOp = { ...PUB_DEF, ...po }; try { localStorage.setItem("pub-op", JSON.stringify(pubOp)); } catch {} } const ap = user?.user_metadata?.apariencia; if (ap && JSON.stringify({ ...AP_DEF, ...ap }) !== JSON.stringify(apariencia)) ponerApariencia(ap, false); else pintarPersonalizar(); }
+    if (po && typeof pubOp !== "undefined") { pubOp = { ...PUB_DEF, ...po }; try { localStorage.setItem("pub-op", JSON.stringify(pubOp)); } catch {} } const ap = user?.user_metadata?.apariencia; if (ap && JSON.stringify({ ...AP_DEF, ...migrarApariencia(ap) }) !== JSON.stringify(apariencia)) ponerApariencia(ap, false); else pintarPersonalizar(); }
   pintarPersonalizar();
 
   // ---------- Barra de arriba del celular: título grande que se vuelve chico al bajar (como iOS) ----------
