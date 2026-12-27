@@ -768,12 +768,23 @@
   <script>
     // Apariencia guardada (Ajustes → Personalizar). Se aplica antes de pintar para que no parpadee.
     window.COLORES_AP = {
-      oro: ["Oro", "#c9a063", "#9a7232"], acero: ["Azul acero", "#6fa8dc", "#2f6fb0"], azul: ["Azul", "#0a84ff", "#007aff"], indigo: ["Índigo", "#5e5ce6", "#5856d6"],
+      oro: ["Oro", "#c9a063", "#9a7232"], champan: ["Champán", "#e2c899", "#a08552"], rosaoro: ["Oro rosa", "#dba58f", "#a8644d"], plata: ["Plata", "#c9ced6", "#5f6773"], acero: ["Azul acero", "#6fa8dc", "#2f6fb0"], azul: ["Azul", "#0a84ff", "#007aff"], indigo: ["Índigo", "#5e5ce6", "#5856d6"],
       morado: ["Morado", "#bf5af2", "#af52de"], rosa: ["Rosa", "#ff375f", "#ff2d55"], rojo: ["Rojo", "#ff453a", "#ff3b30"],
       naranja: ["Naranja", "#ff9f0a", "#ff9500"], amarillo: ["Amarillo", "#ffd60a", "#d4a000"], verde: ["Verde", "#30d158", "#28a745"],
       menta: ["Menta", "#63e6e2", "#00a8a0"], cian: ["Cian", "#64d2ff", "#0f8fc7"], laton: ["Latón", "#d4a64a", "#a8781e"], grafito: ["Grafito", "#a1a1a6", "#6e6e73"],
     };
-    window.AP_DEF = { v: 2, estilo: "premium", color: "oro", tema: "oscuro", cajas: "vidrio", redondez: "normal", titulos: "apple", fondo: "ambiente", letra: "normal" };
+    // Temas del estilo Premium: [nombre, tema, color, fondo, cajas]
+    window.TEMAS_P = {
+      carbon: ["Carbón y oro", "oscuro", "oro", "#0d0d0d", "#161616"],
+      negro: ["Negro total", "negro", "oro", "#000000", "#101010"],
+      medianoche: ["Medianoche", "oscuro", "champan", "#080d18", "#111a2b"],
+      esmeralda: ["Esmeralda", "oscuro", "oro", "#06110d", "#0e1f18"],
+      vino: ["Vino", "oscuro", "rosaoro", "#120708", "#1f0f12"],
+      grafito: ["Grafito", "oscuro", "plata", "#111214", "#1b1d21"],
+      marfil: ["Marfil", "claro", "oro", "#f6f3ee", "#ffffff"],
+      perla: ["Perla", "claro", "plata", "#f3f4f6", "#ffffff"],
+    };
+    window.AP_DEF = { v: 2, paleta: "carbon", estilo: "premium", color: "oro", tema: "oscuro", cajas: "vidrio", redondez: "normal", titulos: "apple", fondo: "ambiente", letra: "normal" };
     // Una sola vez: quien tenía el estilo de antes pasa al Premium (puede volver en Ajustes → Personalizar)
     window.migrarApariencia = function (ap) {
       if (!ap || ap.v === 2) return ap;
@@ -789,12 +800,14 @@
       const apple = ap.estilo === "connect";   // estilo Apple: siempre claro, azul de Apple y sin luz de fondo
       const tema = apple ? "claro" : ap.tema === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro") : ap.tema;
       h.dataset.estilo = ap.estilo;
+      const tp = premium && window.TEMAS_P[ap.paleta];
+      if (tp) h.dataset.paleta = ap.paleta; else delete h.dataset.paleta;
       h.dataset.tema = tema; h.dataset.cajas = premium ? "premium" : ap.cajas; h.dataset.redondez = ap.redondez; h.dataset.titulos = premium ? "apple" : ap.titulos; h.dataset.fondo = apple || premium ? "liso" : ap.fondo; h.dataset.letra = ap.letra;
       const c = apple ? "#0071e3" : (window.COLORES_AP[ap.color] || window.COLORES_AP.acero)[tema === "claro" ? 2 : 1];
       const n = parseInt(c.slice(1), 16), lum = (0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
       h.style.setProperty("--oro", c);
       h.style.setProperty("--accent-ink", lum > 0.55 ? "#0b0f13" : "#ffffff");
-      const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = apple ? "#ffffff" : premium ? (tema === "claro" ? "#f6f3ee" : tema === "negro" ? "#000000" : "#0d0d0d") : tema === "claro" ? "#f2f2f7" : tema === "negro" ? "#000000" : "#0b0b0a";
+      const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = apple ? "#ffffff" : premium ? (tp ? tp[3] : tema === "claro" ? "#f6f3ee" : tema === "negro" ? "#000000" : "#0d0d0d") : tema === "claro" ? "#f2f2f7" : tema === "negro" ? "#000000" : "#0b0b0a";
       return ap;
     };
     try { window.aplicarApariencia(JSON.parse(localStorage.getItem("apariencia") || "null")); } catch { window.aplicarApariencia(null); }
@@ -1476,8 +1489,9 @@
         </div>
         <div class="ajuste"><div class="ajuste-t">Estilo<small>Premium: negro y dorado, elegante</small></div>
           <div class="seg" data-ap="estilo" role="group" aria-label="Estilo"><button type="button" data-v="premium">Premium</button><button type="button" data-v="panel">Barbería</button><button type="button" data-v="connect">Apple</button></div></div>
+        <div class="ajuste solo-premium"><div class="ajuste-t">Tema<small>Fondo y color en un toque</small></div><div class="temas-p" id="apTemas" role="group" aria-label="Tema"></div></div>
         <div class="ajuste no-connect"><div class="ajuste-t">Color</div><div class="colores" id="apColores" role="group" aria-label="Color"></div></div>
-        <div class="ajuste no-connect"><div class="ajuste-t">Tema</div>
+        <div class="ajuste no-connect no-premium"><div class="ajuste-t">Tema</div>
           <div class="seg" data-ap="tema" role="group" aria-label="Tema"><button type="button" data-v="oscuro">Oscuro</button><button type="button" data-v="negro">Negro</button><button type="button" data-v="claro">Claro</button><button type="button" data-v="auto">Auto</button></div></div>
         <div class="ajuste no-connect no-premium"><div class="ajuste-t">Cajas<small>Vidrio: translúcidas como en iPhone</small></div>
           <div class="seg" data-ap="cajas" role="group" aria-label="Cajas"><button type="button" data-v="vidrio">Vidrio</button><button type="button" data-v="solido">Sólidas</button><button type="button" data-v="borde">Con borde</button></div></div>
@@ -6639,12 +6653,23 @@
   }
   function pintarPersonalizar() {
     const cont = $("apColores"); if (!cont) return;
+    const tc = $("apTemas");
+    if (tc && !tc.children.length) tc.innerHTML = Object.entries(TEMAS_P).map(([k, [nombre, , color, fondo, caja]]) => {
+      const c = COLORES_AP[color][fondo < "#8" ? 1 : 2];
+      return `<button type="button" class="tema-op" data-paleta="${k}" style="--f:${fondo};--s:${caja};--c:${c}"><span class="tema-mini" aria-hidden="true"><i></i><i></i><i></i></span><b>${nombre}</b></button>`;
+    }).join("");
+    tc?.querySelectorAll("[data-paleta]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.paleta === apariencia.paleta)));
     if (!cont.children.length) cont.innerHTML = Object.entries(COLORES_AP).map(([k, [nombre, osc]]) =>
       `<button type="button" class="color-op" data-color="${k}" style="--c:${osc}" aria-label="${nombre}" title="${nombre}"></button>`).join("");
     const claro = document.documentElement.dataset.tema === "claro";
     cont.querySelectorAll("[data-color]").forEach((b) => { b.style.setProperty("--c", COLORES_AP[b.dataset.color][claro ? 2 : 1]); b.setAttribute("aria-pressed", String(b.dataset.color === apariencia.color)); });
     document.querySelectorAll("#personalizar [data-ap]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === apariencia[g.dataset.ap]))));
   }
+  $("apTemas").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-paleta]"); if (!b) return;
+    const [, tema, color] = TEMAS_P[b.dataset.paleta];
+    ponerApariencia({ ...apariencia, paleta: b.dataset.paleta, tema, color });
+  });
   $("apColores").addEventListener("click", (e) => { const b = e.target.closest("[data-color]"); if (b) ponerApariencia({ ...apariencia, color: b.dataset.color }); });
   $("personalizar").addEventListener("click", (e) => { const b = e.target.closest("[data-ap] button"); if (b) ponerApariencia({ ...apariencia, [b.closest("[data-ap]").dataset.ap]: b.dataset.v }); });
   $("apRestablecer").onclick = () => { const antes = apariencia; ponerApariencia({ ...AP_DEF }); toast("Apariencia como venía", { deshacer: () => ponerApariencia(antes) }); };

@@ -292,3 +292,49 @@ html[data-estilo="premium"] #personalizar .no-premium { display: none; }
 @media (prefers-reduced-motion: reduce) {
   #vistaLogin.login-lujo .ll-foto { transition: opacity .3s ease; transform: none; }
 }
+
+/* =========================================================
+   Temas del estilo Premium (Ajustes → Personalizar → Tema)
+   Cada uno cambia el fondo y las cajas; el color lo pone su tema
+   (y se puede cambiar abajo, en «Color»).
+   ========================================================= */
+html[data-estilo="premium"][data-paleta="medianoche"]:root:root:root:root:root {
+  --bg: #080d18; --surface: #111a2b; --fondo-side: #070b14; --fondo-dlg: #121c2e; --p-campo: #0b1220;
+  --bar: rgba(8, 13, 24, .82); --line: rgba(160, 185, 230, .1); --p-borde: rgba(160, 185, 230, .1); --muted: #8f9bb3;
+}
+html[data-estilo="premium"][data-paleta="esmeralda"]:root:root:root:root:root {
+  --bg: #06110d; --surface: #0e1f18; --fondo-side: #050e0b; --fondo-dlg: #10221a; --p-campo: #091812;
+  --bar: rgba(6, 17, 13, .82); --line: rgba(150, 220, 190, .09); --p-borde: rgba(150, 220, 190, .09); --muted: #8fa89c;
+}
+html[data-estilo="premium"][data-paleta="vino"]:root:root:root:root:root {
+  --bg: #120708; --surface: #1f0f12; --fondo-side: #0f0607; --fondo-dlg: #221114; --p-campo: #18090c;
+  --bar: rgba(18, 7, 8, .82); --line: rgba(240, 170, 170, .09); --p-borde: rgba(240, 170, 170, .09); --muted: #a89092;
+}
+html[data-estilo="premium"][data-paleta="grafito"]:root:root:root:root:root {
+  --bg: #111214; --surface: #1b1d21; --fondo-side: #0e0f11; --fondo-dlg: #1d1f23; --p-campo: #141518;
+  --bar: rgba(17, 18, 20, .82); --line: rgba(255, 255, 255, .08); --p-borde: rgba(255, 255, 255, .08); --muted: #9a9ea6;
+}
+html[data-estilo="premium"][data-paleta="perla"]:root:root:root:root:root {
+  --bg: #f3f4f6; --surface: #ffffff; --fondo-side: #fafafb; --fondo-dlg: #ffffff; --p-campo: #f7f8fa;
+  --bar: rgba(243, 244, 246, .85); --text: #16181c; --muted: #6b717c;
+  --line: rgba(20, 25, 35, .1); --p-borde: rgba(20, 25, 35, .1);
+  --p-sombra: 0 1px 2px rgba(20, 25, 35, .04), 0 10px 30px rgba(20, 25, 35, .06);
+}
+
+/* Las tarjetas para elegir tema: una miniatura del panel con su color */
+html:not([data-estilo="premium"]) #personalizar .solo-premium { display: none; }
+.temas-p { flex: 1 1 320px; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.tema-op { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; min-height: 0;
+  border-radius: 12px !important; border: 1px solid var(--line) !important; background: transparent !important; color: var(--text) !important;
+  font-size: .8125rem; font-weight: 500; text-align: left; }
+.tema-op b { font-weight: 600; padding: 0 2px 2px; }
+.tema-op:hover { border-color: color-mix(in srgb, var(--oro) 60%, transparent) !important; }
+.tema-op[aria-pressed="true"] { border-color: var(--oro) !important; box-shadow: 0 0 0 1px var(--oro); }
+.tema-mini { position: relative; display: block; height: 58px; border-radius: 8px; background: var(--f); overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .2); }
+.tema-mini i { position: absolute; display: block; }
+.tema-mini i:nth-child(1) { left: 8px; top: 8px; bottom: 8px; width: 22%; border-radius: 4px; background: var(--s); }
+.tema-mini i:nth-child(2) { left: calc(22% + 14px); right: 8px; top: 8px; height: 22px; border-radius: 4px; background: var(--s); }
+.tema-mini i:nth-child(3) { right: 8px; bottom: 8px; width: 34%; height: 12px; border-radius: 3px; background: var(--c); }
+.tema-op[aria-pressed="true"] .tema-mini::after { content: "✓"; position: absolute; left: 12px; bottom: 9px; width: 16px; height: 16px; border-radius: 50%;
+  display: grid; place-items: center; font-size: .625rem; font-weight: 800; background: var(--c); color: #111; }
