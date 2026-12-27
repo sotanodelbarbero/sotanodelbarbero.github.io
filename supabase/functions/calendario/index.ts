@@ -26,8 +26,6 @@ const responder = (cuerpo: unknown, estado = 200) =>
   new Response(JSON.stringify(cuerpo), { status: estado, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const ZONA = "America/Mexico_City";
-const PANEL = "https://sotanodelbarbero.github.io/panel.html";
-const NEGOCIO = "Sótano del Barbero";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const MI_URL = URL_SB + "/functions/v1/calendario";   // esta misma va en Google como «URI de redireccionamiento»
 const CLIENTE = (Deno.env.get("GOOGLE_CLIENT_ID") || "").trim();
@@ -38,7 +36,15 @@ const API = "https://www.googleapis.com/calendar/v3/calendars";
 const sb = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
 type Vinculo = { user_id: string; correo: string | null; refresh_token: string; calendario_id: string; todas: boolean; error: string | null };
-type Persona = Vinculo & { rol: string; barbero_id: number | null; sucursal_id: number | null };
+type Persona = Vinculo & { rol: string; barbero_id: number | null; negocio_id: number; sucursal_id: number | null };
+type Sucursal = { id: number; nombre: string; direccion: string | null; negocio_id: number };
+// La página, las barberías y sus sucursales (32_funciones.sql)
+type App = { sitio: string; negocios: { id: number; nombre: string }[]; sucursales: Sucursal[] };
+async function leerApp(): Promise<App> {
+  const { data, error } = await sb.rpc("datos_funciones");
+  if (error || !data?.sitio) throw new Error("Falta ejecutar 32_funciones.sql en Supabase.");
+  return data;
+}
 type Cita = {
   id: number; fecha: string; hora: string; duracion_min: number; cliente_nombre: string; estado: string;
   servicio_id: number; barbero_id: number | null; sucursal_id: number;
@@ -88,48 +94,51 @@ async function personas(): Promise<Persona[]> {
   const { data: vin, error } = await sb.from("google_vinculos").select("*").is("error", null);
   if (error) throw new Error(error.message);
   if (!vin?.length) return [];
-  const [p, b] = await Promise.all([
-    sb.from("perfiles").select("user_id,rol,barbero_id").in("user_id", vin.map((v) => v.user_id)),
-    sb.from("barberos").select("id,sucursal_id"),
-  ]);
-  if (p.error || b.error) throw new Error((p.error || b.error)!.message);
+  const p = await sb.from("perfiles").select("user_id,rol,barbero_id,negocio_id").in("user_id", vin.map((v) => v.user_id));
+  if (p.error) throw new Error(p.error.message);
+  const b = await sb.from("barberos").select("id,sucursal_id").in("id", p.data!.map((x) => x.barbero_id).filter((x) => x != null));
+  if (b.error) throw new Error(b.error.message);
   return vin.flatMap((v) => {
     const pf = p.data!.find((x) => x.user_id === v.user_id);
-    if (!pf?.rol) return [];
-    return [{ ...v, rol: pf.rol, barbero_id: pf.barbero_id, sucursal_id: b.data!.find((x) => x.id === pf.barbero_id)?.sucursal_id ?? null }];
+    if (!pf?.rol || !pf.negocio_id) return [];
+    return [{ ...v, rol: pf.rol, barbero_id: pf.barbero_id, negocio_id: pf.negocio_id, sucursal_id: b.data!.find((x) => x.id === pf.barbero_id)?.sucursal_id ?? null }];
   });
 }
 // El admin: todas (o solo las suyas, si así lo eligió). El barbero: las suyas y las de «cualquiera» de su sucursal.
 const leToca = (p: Persona, c: Cita) =>
   (p.rol === "admin" && p.todas) || (p.barbero_id != null && (c.barbero_id == null ? c.sucursal_id === p.sucursal_id : c.barbero_id === p.barbero_id));
 
-type Nombres = { servicios: Map<number, string>; barberos: Map<number, string>; sucursales: Map<number, { nombre: string; direccion: string | null; activa: boolean }> };
-async function nombres(): Promise<Nombres> {
-  const [s, b, u] = await Promise.all([
-    sb.from("servicios").select("id,nombre"), sb.from("barberos").select("id,nombre"), sb.from("sucursales").select("id,nombre,direccion,activa"),
+type Nombres = { app: App; servicios: Map<number, string>; barberos: Map<number, string>; sucursales: Map<number, Sucursal> };
+async function nombres(lista: Cita[]): Promise<Nombres> {
+  const [app, s, b] = await Promise.all([
+    leerApp(),
+    sb.from("servicios").select("id,nombre").in("id", lista.map((c) => c.servicio_id)),
+    sb.from("barberos").select("id,nombre").in("id", lista.map((c) => c.barbero_id).filter((x) => x != null)),
   ]);
   return {
+    app,
     servicios: new Map((s.data || []).map((x) => [x.id, x.nombre])),
     barberos: new Map((b.data || []).map((x) => [x.id, x.nombre])),
-    sucursales: new Map((u.data || []).map((x) => [x.id, x])),
+    sucursales: new Map(app.sucursales.map((x) => [x.id, x])),
   };
 }
 function evento(c: Cita, p: Persona, n: Nombres) {
   const ini = new Date(`${c.fecha}T${c.hora.slice(0, 5)}:00Z`);   // «Z» solo para sumar minutos; la zona va aparte
   const local = (d: Date) => ({ dateTime: d.toISOString().slice(0, 19), timeZone: ZONA });
-  const suc = n.sucursales.get(c.sucursal_id), varias = n.sucursales.size > 1;
+  const suc = n.sucursales.get(c.sucursal_id), varias = n.app.sucursales.filter((x) => x.negocio_id === suc?.negocio_id).length > 1;
   const con = c.barbero_id == null ? "cualquier barbero" : c.barbero_id === p.barbero_id ? "" : n.barberos.get(c.barbero_id) || "";
   return {
     status: "confirmed",
     summary: [`✂️ ${c.cliente_nombre}`, n.servicios.get(c.servicio_id), con].filter(Boolean).join(" · "),
     // Sin el teléfono del cliente: ese se queda en el panel
-    description: `${varias && suc ? `Sucursal ${suc.nombre}\n` : ""}Ver, mover o cancelar en el panel:\n${PANEL}?suc=${c.sucursal_id}#citas\n\nLos cambios se hacen en el panel; lo que muevas aquí no cambia la cita.`,
+    description: `${varias && suc ? `Sucursal ${suc.nombre}\n` : ""}Ver, mover o cancelar en el panel:\n${n.app.sitio}/panel.html?suc=${c.sucursal_id}#citas\n\nLos cambios se hacen en el panel; lo que muevas aquí no cambia la cita.`,
     location: suc?.direccion || (varias ? suc?.nombre : "") || "",
     start: local(ini), end: local(new Date(ini.getTime() + c.duracion_min * 60000)),
     reminders: { useDefault: false, overrides: [{ method: "popup", minutes: 60 }, { method: "popup", minutes: 10 }] },
   };
 }
 async function pasar(c: Cita | null, id: number, p: Persona, n: Nombres) {
+  if (c && n.sucursales.get(c.sucursal_id)?.negocio_id !== p.negocio_id) return;   // cita de otra barbería: nunca va a su calendario
   const token = await acceso(p.refresh_token), eventos = calendario(p) + "/events", suyo = `${eventos}/cita${id}`;
   if (!c || c.estado === "cancelada" || !leToca(p, c)) {
     const r = await google(token, "DELETE", suyo);
@@ -154,8 +163,9 @@ async function procesar() {
     if (error) throw new Error(error.message);
     if (!lote?.length) break;
     const ids = lote.map((x: { cita_id: number }) => x.cita_id);
-    const [gente, n, { data: lista, error: eC }] = await Promise.all([personas(), nombres(), sb.from("citas").select("*").in("id", ids)]);
+    const { data: lista, error: eC } = await sb.from("citas").select("*").in("id", ids);
     if (eC) throw new Error(eC.message);
+    const [gente, n] = await Promise.all([personas(), nombres((lista || []) as Cita[])]);
     const malas = new Set<number>();
     // Cada persona en paralelo; sus citas una por una, para no pasarse del límite de Google
     await Promise.all(gente.map(async (p) => {
@@ -179,15 +189,16 @@ const enSegundoPlano = async (p: Promise<unknown>) => {
   const seguro = p.catch((e) => console.error(e));
   if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) EdgeRuntime.waitUntil(seguro); else await seguro;
 };
-async function repasarFuturas() {
-  const { error } = await sb.rpc("google_encolar_futuras");
+async function repasarFuturas(negocio: number) {
+  const { error } = await sb.rpc("google_encolar_futuras", { p_neg: negocio });
   if (error) throw new Error(error.message);
   await enSegundoPlano(procesar());
 }
 
 // ---------- Google regresa aquí cuando la persona acepta (o no) ----------
 async function alRegresar(u: URL) {
-  const volver = (r: string) => new Response(null, { status: 302, headers: { Location: `${PANEL}?google=${r}#ajustes` } });
+  const app = await leerApp();
+  const volver = (r: string) => new Response(null, { status: 302, headers: { Location: `${app.sitio}/panel.html?google=${r}#ajustes` } });
   const codigo = u.searchParams.get("state") || "", code = u.searchParams.get("code");
   // Un solo uso: se borra al leerlo
   const { data: k } = await sb.from("google_codigos").delete().eq("codigo", codigo).select("user_id,expira").maybeSingle();
@@ -196,8 +207,9 @@ async function alRegresar(u: URL) {
   try {
     const t = await pedirToken({ grant_type: "authorization_code", code, redirect_uri: MI_URL });
     if (!t.scope?.split(" ").includes(PERMISO) || !t.refresh_token) return volver("permiso");   // dejó la casilla sin marcar
-    const { data: pf } = await sb.from("perfiles").select("rol").eq("user_id", k.user_id).maybeSingle();
-    if (!pf?.rol) return volver("error");
+    const { data: pf } = await sb.from("perfiles").select("rol,negocio_id").eq("user_id", k.user_id).maybeSingle();
+    const negocio = app.negocios.find((x) => x.id === pf?.negocio_id);
+    if (!pf?.rol || !negocio) return volver("error");
     let correo: string | null = null;
     try { correo = JSON.parse(atob(t.id_token!.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || null; } catch { /* solo es para mostrarlo */ }
 
@@ -207,13 +219,13 @@ async function alRegresar(u: URL) {
     if (antes && (await google(t.access_token, "GET", calendario(antes))).ok) cal = antes.calendario_id;
     else if (antes && antes.correo !== correo) await soltarGoogle(antes as Vinculo);   // cambió de cuenta: se limpia la anterior
     if (!cal) {
-      const r = await google(t.access_token, "POST", "", { summary: `Citas ${NEGOCIO}`, description: "Se llena solo con las citas de la barbería.", timeZone: ZONA });
+      const r = await google(t.access_token, "POST", "", { summary: `Citas ${negocio.nombre}`, description: "Se llena solo con las citas de la barbería.", timeZone: ZONA });
       if (!r.ok) throw new Error(`No se creó el calendario: ${r.estado} ${r.datos?.error?.message || ""}`);
       cal = r.datos.id as string;
     }
     const { error } = await sb.from("google_vinculos").upsert({ user_id: k.user_id, correo, refresh_token: t.refresh_token, calendario_id: cal, error: null });
     if (error) throw new Error(error.message);
-    await repasarFuturas();
+    await repasarFuturas(negocio.id);
     return volver("listo");
   } catch (e) {
     console.error(e);
@@ -241,8 +253,8 @@ Deno.serve(async (req) => {
     const { data: sesion } = await sb.auth.getUser((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
     const yo = sesion?.user;
     if (!yo) return responder({ error: "Inicia sesión de nuevo." }, 401);
-    const { data: perfil } = await sb.from("perfiles").select("rol").eq("user_id", yo.id).maybeSingle();
-    if (!perfil?.rol) return responder({ error: "Sin permiso" }, 403);
+    const { data: perfil } = await sb.from("perfiles").select("rol,negocio_id").eq("user_id", yo.id).maybeSingle();
+    if (!perfil?.rol || !perfil.negocio_id) return responder({ error: "Sin permiso" }, 403);
     const b = await req.json().catch(() => ({}));
     const { data: v, error: eV } = await sb.from("google_vinculos").select("*").eq("user_id", yo.id).maybeSingle();
     if (eV) return responder({ error: "Falta ejecutar 25_google_calendar.sql en Supabase." }, 400);
@@ -263,7 +275,7 @@ Deno.serve(async (req) => {
       if (perfil.rol !== "admin" || !v) return responder({ error: "Sin permiso" }, 403);
       const { error } = await sb.from("google_vinculos").update({ todas: !!b.valor }).eq("user_id", yo.id);
       if (error) return responder({ error: error.message }, 400);
-      await repasarFuturas();
+      await repasarFuturas(perfil.negocio_id);
       return responder({ ok: true });
     }
     if (b.accion === "desconectar") {

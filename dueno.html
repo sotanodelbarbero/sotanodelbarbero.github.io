@@ -15,6 +15,10 @@
     .hidden { display: none !important; }
     .titulo { font: 700 2.25rem/1.08 var(--sans-display, system-ui); letter-spacing: -.035em; margin: 28px 0 4px; }
     .sub { color: var(--muted); margin: 0 0 20px; }
+    [hidden], .error:empty { display: none !important; }
+    .clave-form { display: grid; gap: 8px; }
+    .clave-form .primary { margin-top: 10px; }
+    .clave-liga { display: block; margin: 12px auto 0; padding: 8px 12px; border: 0; background: none; box-shadow: none; color: var(--tint); font: inherit; font-size: .9375rem; cursor: pointer; }
     .error { color: var(--bad); text-align: center; margin-top: 12px; min-height: 1.2em; }
     .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 18px; }
     .dato { background: var(--surface); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); }
@@ -53,8 +57,8 @@
   <main class="wrap">
     <!-- Entrar -->
     <section id="vEntrar" class="hidden">
-      <h1 class="titulo" style="text-align:center">Dueños</h1>
-      <p class="sub" style="text-align:center">Administra todas las barberías.</p>
+      <h1 class="titulo" id="eTitulo" style="text-align:center">Dueños</h1>
+      <p class="sub" id="eSub" style="text-align:center">Administra todas las barberías.</p>
       <form id="fEntrar">
         <div class="grupo">
           <div class="campo"><label for="eCorreo">Correo</label><input id="eCorreo" type="email" autocomplete="email" required></div>
@@ -99,6 +103,7 @@
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="conexion.js"></script>
+  <script src="clave.js"></script>
   <script>
   const cfg = window.BARBERIA;
   const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: (u, o) => window.conexion(u, o) } });
@@ -121,9 +126,11 @@
   }
   const grupo = (n) => { const e = estado(n); return e.f || e.k; };
 
+  const recuperar = CLAVE.montar({ db, form: $("fEntrar"), titulo: $("eTitulo"), sub: $("eSub"), correo: $("eCorreo"), alListo: () => iniciar() });
   async function iniciar() {
     const { data } = await db.auth.getSession();
     const user = data.session?.user;
+    if (recuperar.falta(user)) return ver("vEntrar");   // llegó con el enlace de «Olvidé mi contraseña»
     if (!user) return ver("vEntrar");
     const { data: soy } = await db.rpc("soy_dueno");
     if (!soy) { $("noCorreo").textContent = user.email; return ver("vNo"); }

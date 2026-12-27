@@ -346,6 +346,15 @@
     .toast.error .ti { background: var(--bad); color: #fff; }
     .toast button { margin-left: 6px; padding: 5px 12px; font-size: .8125rem; color: var(--oro-2); border-color: color-mix(in srgb, var(--oro) 50%, transparent); }
 
+    /* ===== Conectar Mercado Pago ===== */
+    #mpConectar, #mpQuitar { border: 1px solid var(--p-borde, var(--line)); }
+    .mp-pasos { margin: 0; padding-left: 1.4em; display: grid; gap: 16px; }
+    .mp-pasos li::marker { font-weight: 700; }
+    .mp-pasos label { margin-top: 10px; }
+    .mp-copia { display: flex; gap: 8px; margin-top: 8px; }
+    .mp-copia input { flex: 1 1 auto; min-width: 0; font-size: .8125rem; }
+    .mp-copia button { flex: 0 0 auto; }
+
     /* ===== Celular: tablas como tarjetas, horario y barra de pestañas ===== */
     @media (max-width: 620px) {
       .tabla-cards thead { display: none; }
@@ -827,8 +836,8 @@
       <p class="ll-pie-letrero">Panel del personal</p>
     </section>
     <section class="ll-caja">
-      <h2>Entrar</h2>
-      <p class="ll-caja-sub">Con el correo y la contraseña que te dio el administrador.</p>
+      <h2 id="loginTitulo">Entrar</h2>
+      <p class="ll-caja-sub" id="loginSub">Con el correo y la contraseña que te dio el administrador.</p>
       <form id="formLogin">
         <label for="email">Correo</label>
         <input id="email" type="email" autocomplete="username" required placeholder="correo@ejemplo.com">
@@ -837,7 +846,7 @@
         <button class="primary big" type="submit">Entrar</button>
         <div id="loginError" class="error" role="alert"></div>
       </form>
-      <p class="ll-registro">¿Eres dueño y aún no tienes cuenta? <a href="registro.html">Abre tu barbería</a></p>
+      <p class="ll-registro" id="loginRegistro">¿Eres dueño y aún no tienes cuenta? <a href="registro.html">Abre tu barbería</a></p>
     </section>
   </main>
 
@@ -1391,6 +1400,7 @@
           <h2 style="margin-top:24px">Con qué te pagan en la página</h2>
           <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="coTarjeta" style="width:auto"> Tarjeta</label>
           <p class="muted small" id="coTarjetaTxt" style="margin:0"></p>
+          <div class="fila" style="gap:8px"><button type="button" id="mpConectar" class="hidden" style="flex:0 0 auto">Conectar Mercado Pago</button><button type="button" id="mpQuitar" class="ghost hidden" style="flex:0 0 auto">Desconectar</button></div>
           <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="coTransf" style="width:auto"> Transferencia</label>
           <div id="coBanco" class="hidden">
             <p class="muted small" style="margin:0">El cliente ve estos datos solo cuando tiene algo por pagar. Tú confirmas cada transferencia arriba, en «Pagos en línea».</p>
@@ -1699,6 +1709,7 @@
 
   <script src="config.js"></script>
   <script src="conexion.js"></script>
+  <script src="clave.js"></script>
   <script src="negocio.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script>
@@ -1955,9 +1966,16 @@
       });
   });
 
+  const recuperar = CLAVE.montar({ db, form: $("formLogin"), titulo: $("loginTitulo"), sub: $("loginSub"), correo: $("email"), ocultar: [$("loginRegistro")],
+    alListo: () => { toast("Tu contraseña nueva quedó guardada"); iniciar(); } });
   async function iniciar() {
     const { data } = await db.auth.getSession();
     user = data.session?.user || null;
+    if (recuperar.falta(user)) {   // llegó con el enlace de «Olvidé mi contraseña»
+      ["vistaPlan", "vistaPendiente", "vistaApp"].forEach((v) => $(v).classList.add("hidden"));
+      $("vistaLogin").classList.remove("hidden");
+      return;
+    }
     if (user) {
       const { data: perfil } = await db.from("perfiles").select("rol,barbero_id,negocio_id").eq("user_id", user.id).maybeSingle();
       sinNegocio = !perfil?.negocio_id;
@@ -2340,7 +2358,7 @@
       }
       const hoja = XLSX.utils.aoa_to_sheet(resumen);
       libro.SheetNames.unshift("Resumen"); libro.Sheets.Resumen = hoja;
-      XLSX.writeFile(libro, `respaldo-sotano-${hoyISO()}.xlsx`);
+      XLSX.writeFile(libro, `respaldo-${NEG.datos?.slug || "barberia"}-${hoyISO()}.xlsx`);
       const hoy = hoyISO();
       try { localStorage.setItem("ultimo-respaldo", hoy); } catch {}
       if (user) { user.user_metadata = { ...(user.user_metadata || {}), ultimo_respaldo: hoy }; try { db.auth.updateUser({ data: { ultimo_respaldo: hoy } })?.catch?.(() => {}); } catch {} }
@@ -3810,7 +3828,8 @@
     if (!$("formCobros").contains(document.activeElement)) pintarCobros();   // no borrar lo que está escribiendo
     $("sitioVer").href = enlaceCliente("index.html"); $("sitioTienda").href = enlaceCliente("tienda.html");
     if (sitio.tarjeta == null) {
-      try { const { data } = await db.functions.invoke("pagos", { body: { accion: "estado" } }); sitio.tarjeta = !!data?.listo; } catch { sitio.tarjeta = false; }
+      const { data, error: eMp } = await db.rpc("mercadopago_estado");
+      sitio.mp = eMp ? null : data; sitio.tarjeta = !!data?.listo;
       pintarTarjetaLista();
     }
   }
@@ -3873,7 +3892,10 @@
   }
   function pintarTarjetaLista() {
     $("coTarjeta").disabled = !sitio.tarjeta && !$("coTarjeta").checked;
-    $("coTarjetaTxt").textContent = sitio.tarjeta == null ? "" : sitio.tarjeta ? "Mercado Pago está conectado. Cobra su comisión por cada pago." : "Falta conectar Mercado Pago (ver LEEME, sección Pagos en línea).";
+    $("coTarjetaTxt").textContent = sitio.tarjeta == null ? "" : sitio.tarjeta ? `Tu cuenta de Mercado Pago está conectada (termina en ${sitio.mp.termina}). El dinero te llega directo y Mercado Pago cobra su comisión.`
+      : sitio.mp ? "Conecta tu cuenta de Mercado Pago y el dinero te llega directo a ti." : "Falta ejecutar 32_funciones.sql en Supabase.";
+    $("mpConectar").classList.toggle("hidden", !sitio.mp); $("mpQuitar").classList.toggle("hidden", !sitio.tarjeta);
+    $("mpConectar").textContent = sitio.tarjeta ? "Cambiar cuenta" : "Conectar Mercado Pago";
   }
   function pintarCobros() {
     const c = sitio.cobros || {};
@@ -3885,6 +3907,41 @@
     $("coTienda").checked = !!c.tienda; $("coRecoger").checked = c.pagar_al_recoger !== false;
     ajustarCobros(); pintarTarjetaLista();
   }
+  // Cada barbería cobra con SU cuenta. Las llaves se guardan y ya nadie las puede volver a leer (32_funciones.sql)
+  $("mpConectar").onclick = () => {
+    const aviso = `${cfg.supabaseUrl}/functions/v1/pagos?neg=${sitio.mp.negocio_id}`;
+    abrirSimple("Conectar Mercado Pago", `
+      <ol class="mp-pasos">
+        <li>Entra a <a href="https://www.mercadopago.com.mx/developers/panel/app" target="_blank" rel="noopener">Tus integraciones</a> con la cuenta donde quieres recibir el dinero y crea una aplicación de <b>Checkout Pro</b>.</li>
+        <li>En <b>Credenciales de producción</b> copia el Access Token.
+          <label for="mpToken">Access Token</label><input id="mpToken" type="password" autocomplete="off" spellcheck="false" placeholder="APP_USR-…"></li>
+        <li>En <b>Webhooks</b>, modo productivo, pega esta dirección, marca <b>Pagos</b> y guarda.
+          <div class="mp-copia"><input id="mpUrl" readonly value="${esc(aviso)}" aria-label="Dirección para Webhooks"><button type="button" id="mpCopiar">Copiar</button></div></li>
+        <li>Ahí mismo te dan una clave secreta. Cópiala aquí.
+          <label for="mpFirma">Clave secreta</label><input id="mpFirma" type="password" autocomplete="off" spellcheck="false"></li>
+      </ol>
+      <p class="aviso-form">No le mandes estas claves a nadie, ni a nosotros. Aquí se guardan y ya no se vuelven a mostrar.</p>`,
+      async () => {
+        const token = $("mpToken").value.trim(), firma = $("mpFirma").value.trim();
+        if (!token || !firma) return "Pega las dos claves.";
+        const { data, error } = await db.rpc("guardar_mercadopago", { p_token: token, p_firma: firma });
+        if (error) return error.message;
+        sitio.mp = data; sitio.tarjeta = !!data.listo; pintarTarjetaLista();
+        toast("Mercado Pago conectado. Ya puedes activar «Tarjeta»"); return null;
+      });
+    $("mpCopiar").onclick = async () => {
+      try { await navigator.clipboard.writeText(aviso); } catch { $("mpUrl").select(); document.execCommand("copy"); }
+      $("mpCopiar").textContent = "Copiada"; setTimeout(() => { if ($("mpCopiar")) $("mpCopiar").textContent = "Copiar"; }, 1800);
+    };
+  };
+  $("mpQuitar").onclick = async () => {
+    if (!confirm("¿Desconectar Mercado Pago?\n\nTus clientes ya no podrán pagar con tarjeta. Si tampoco aceptas transferencia, se deja de pedir pago al agendar.")) return;
+    const { data, error } = await db.rpc("quitar_mercadopago");
+    if (error) return toast(error.message, { tipo: "error" });
+    sitio.mp = data; sitio.tarjeta = false;
+    const c = await db.from("cobros_config").select("*").maybeSingle(); if (!c.error) sitio.cobros = c.data;
+    pintarCobros(); toast("Mercado Pago desconectado");
+  };
   $("coModo").onclick = (e) => { const b = e.target.closest("button"); if (b) { ponerMetodo("coModo", b.dataset.m); ajustarCobros(); } };
   $("coTipo").onchange = $("coTransf").onchange = ajustarCobros;
   $("formCobros").addEventListener("submit", async (e) => {

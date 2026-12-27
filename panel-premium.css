@@ -247,6 +247,9 @@ html[data-estilo="premium"] #personalizar .no-premium { display: none; }
   background: var(--l-oro-2); color: #1a1209; font-weight: 700; font-size: 1rem; letter-spacing: 0; text-transform: none; }
 #vistaLogin.login-lujo button.primary.big:hover { background: #d6aa57; filter: none; }
 #vistaLogin.login-lujo .error { text-align: left; color: #ef8a7c; font-size: .9375rem; }
+#vistaLogin.login-lujo [hidden], #vistaLogin.login-lujo .error:empty { display: none; }
+#vistaLogin.login-lujo .clave-liga { justify-self: start; margin: 12px 0 0; padding: 8px 0; min-height: 40px; border: 0; background: none; box-shadow: none;
+  color: var(--l-oro-1); font: inherit; font-size: .9375rem; font-weight: 600; text-align: left; text-transform: none; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 #vistaLogin.login-lujo .ll-registro { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--l-borde); font-size: .875rem; color: var(--l-gris); }
 #vistaLogin.login-lujo .ll-registro a { color: var(--l-oro-1); font-weight: 600; }
 

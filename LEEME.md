@@ -96,6 +96,10 @@ Crear cuentas y cambiar contraseñas de otros necesita la función `equipo` (se 
 
 La función usa la llave de administrador que Supabase le da por dentro; esa llave nunca va en las páginas. Antes de hacer algo revisa que quien la llama haya iniciado sesión y sea administrador.
 
+**Olvidé mi contraseña:** está en la pantalla de entrar y manda un enlace al correo. Para que funcione, una sola vez en Supabase:
+1. **Authentication → URL Configuration**: en **Site URL** la dirección de la página, y en **Redirect URLs** la misma terminada en `/**`.
+2. **Authentication → Emails → SMTP Settings**: conecta un servicio de correo. El de fábrica solo sirve para pruebas y no le escribe a cualquiera.
+
 ## Asistencia (checador)
 Los barberos checan su entrada y su salida desde su celular. Viene apagado: nada cambia hasta encenderlo.
 
@@ -153,11 +157,11 @@ Al agendar se puede pedir un **anticipo** (porcentaje o cantidad fija) o el **pa
 
 **Para cobrar con tarjeta, además:**
 1. En **mercadopago.com.mx/developers** entra con la cuenta donde quieres recibir el dinero → **Tus integraciones → Crear aplicación** → pagos en línea, **Checkout Pro**.
-2. En **Credenciales de producción** copia el **Access Token**.
-3. En **Webhooks → Configurar notificaciones**, modo productivo, pega `https://iqvdfhjonrricibdwchc.supabase.co/functions/v1/pagos`, marca el evento **Pagos** y guarda. Copia la **clave secreta** que te muestra.
-4. En Supabase → **Edge Functions → Secrets** agrega `MP_ACCESS_TOKEN` (paso 2) y `MP_WEBHOOK_SECRET` (paso 3). No van en ningún archivo ni se mandan por chat.
-5. En **Edge Functions → Deploy a new function → Via Editor**, nombre `pagos` (exactamente así), pega `supabase/functions/pagos/index.ts` y **Deploy**. Luego, en **Details**, apaga **«Verify JWT with legacy secret»** y guarda.
-6. En el panel, **Mi página → Tarjeta** debe decir «Mercado Pago está conectado». Préndela, guarda y haz una compra real de poco dinero antes de anunciarlo. Mercado Pago cobra comisión por cada pago.
+2. En el panel, **Mi página → Conectar Mercado Pago**. Ahí salen los mismos pasos y la dirección exacta que va en Webhooks.
+3. En **Credenciales de producción** copia el **Access Token** y pégalo en el panel.
+4. En **Webhooks → Configurar notificaciones**, modo productivo, pega la dirección que te da el panel (termina en `pagos?neg=…`), marca el evento **Pagos** y guarda. Copia la **clave secreta** y pégala en el panel. Cada barbería conecta su cuenta y le llega su dinero; las claves se guardan en la base de datos y ya nadie las puede leer.
+5. Una sola vez para toda la app: ejecuta `supabase/32_funciones.sql` y en **Edge Functions → Deploy a new function → Via Editor**, nombre `pagos` (exactamente así), pega `supabase/functions/pagos/index.ts` y **Deploy**. Luego, en **Details**, apaga **«Verify JWT with legacy secret»** y guarda.
+6. En el panel, **Mi página → Tarjeta** debe decir que tu cuenta está conectada. Préndela, guarda y haz una compra real de poco dinero antes de anunciarlo. Mercado Pago cobra comisión por cada pago.
 
 ## Mi página
 Pestaña del panel, solo para Alejandro (en el celular está en **Más**):
@@ -222,7 +226,7 @@ Cada barbero y Alejandro conectan su cuenta de Google con un botón (en **Agenda
 2. **APIs y servicios → Biblioteca** → busca **Google Calendar API** → **Habilitar**.
 3. **Google Auth Platform** (pantalla de consentimiento): nombre «Sótano del Barbero», tu correo, público **Externo**. Luego en **Público** toca **Publicar la app** para que quede **En producción**. En modo «Prueba», Google desconecta a todos cada 7 días.
 4. En **Acceso a los datos** agrega el permiso `https://www.googleapis.com/auth/calendar.app.created`.
-5. **Clientes → Crear cliente → Aplicación web**. En **URI de redireccionamiento autorizados** pega exactamente: `https://iqvdfhjonrricibdwchc.supabase.co/functions/v1/calendario`. Copia el **ID de cliente** y el **secreto**.
+5. **Clientes → Crear cliente → Aplicación web**. En **URI de redireccionamiento autorizados** pega exactamente: `https://nkqrdeklzhxyilrsvyes.supabase.co/functions/v1/calendario`. Copia el **ID de cliente** y el **secreto**.
 6. En Supabase → **Edge Functions → Secrets** agrega `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. El secreto no va en ningún archivo ni se manda por chat.
 7. En **Edge Functions → Deploy a new function → Via Editor**, nombre `calendario` (exactamente así), pega `supabase/functions/calendario/index.ts` y **Deploy**. Luego, en **Details**, apaga **«Verify JWT with legacy secret»** y guarda.
 8. En el **SQL Editor** ejecuta `supabase/25_google_calendar.sql`.

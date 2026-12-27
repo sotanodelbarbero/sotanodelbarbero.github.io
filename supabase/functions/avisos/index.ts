@@ -29,8 +29,6 @@ const CORS = {
 const responder = (cuerpo, estado = 200) =>
   new Response(JSON.stringify(cuerpo), { status: estado, headers: { ...CORS, "Content-Type": "application/json" } });
 const ZONA = "America/Mexico_City";
-const SITIO = "https://sotanodelbarbero.github.io";
-const PANEL = SITIO + "/panel.html";
 
 // ---- WEBPUSH:INICIO ---- (Web Push estándar con WebCrypto: RFC 8291 y RFC 8292)
 const te = new TextEncoder();
@@ -139,12 +137,34 @@ Deno.serve(async (req) => {
       jwkTexto = data;
     }
     const jwk = JSON.parse(jwkTexto);
-    const contacto = "https://sotanodelbarbero.github.io";
 
-    // Sucursales (24_sucursales.sql): con una sola no se menciona; con varias, el aviso dice cuál
-    const { data: listaSuc } = await sb.from("sucursales").select("id,nombre");
-    const sucs = listaSuc || [];
-    const enSuc = (id) => (sucs.length > 1 ? ` · ${sucs.find((x) => x.id === id)?.nombre || ""}` : "");
+    // La página, las barberías y sus sucursales (32_funciones.sql)
+    const { data: app, error: eA } = await sb.rpc("datos_funciones");
+    if (eA || !app?.sitio) return responder({ error: "Falta ejecutar 32_funciones.sql en Supabase." }, 500);
+    const contacto = app.sitio, PANEL = app.sitio + "/panel.html", sucs = app.sucursales;
+    const negocioDe = (sucId) => app.negocios.find((n) => n.id === sucs.find((s) => s.id === sucId)?.negocio_id);
+    // La cita se abre en la página de SU barbería
+    const urlCita = (c) => `${app.sitio}/${negocioDe(c.sucursal_id)?.slug}/cita.html?c=${c.token}`;
+    // El personal de una barbería: a nadie de otra le llega un aviso que no es suyo
+    const personalDe = async (sucId) => {
+      const n = negocioDe(sucId);
+      if (!n) return [];
+      const { data } = await sb.from("perfiles").select("user_id,rol,barbero_id").eq("negocio_id", n.id).not("rol", "is", null);
+      return data || [];
+    };
+    const adminsDe = async (sucId) => (await personalDe(sucId)).filter((p) => p.rol === "admin").map((p) => p.user_id);
+    const celularesDe = async (usuarios) =>
+      usuarios.length ? (await sb.from("push_suscripciones").select("*").in("user_id", usuarios)).data || [] : [];
+    const nombresDe = async (tabla, ids, campos = "id,nombre") => {
+      const unicos = [...new Set(ids.filter((x) => x != null))];
+      return unicos.length ? (await sb.from(tabla).select(campos).in("id", unicos)).data || [] : [];
+    };
+
+    // Con una sola sucursal no se menciona; con varias, el aviso dice cuál
+    const enSuc = (id) => {
+      const s = sucs.find((x) => x.id === id);
+      return s && sucs.filter((x) => x.negocio_id === s.negocio_id).length > 1 ? ` · ${s.nombre}` : "";
+    };
     const panelDe = (id, extra = "") => PANEL + (id ? `?suc=${id}${extra ? "&" + extra : ""}` : extra ? "?" + extra : "");
 
     // Manda a una lista de suscripciones y borra las que ya no existen
@@ -177,19 +197,19 @@ Deno.serve(async (req) => {
           .select("*,cita_push(*)")
           .eq("estado", "agendada").eq("aviso_celular", true).gte("fecha", hoy).lte("fecha", pasado);
         if (eL) return responder({ error: eL.message }, 500);
-        const [{ data: servs }, { data: barbs }] = await Promise.all([
-          sb.from("servicios").select("id,nombre"), sb.from("barberos").select("id,nombre"),
+        const [servs, barbs] = await Promise.all([
+          nombresDe("servicios", (lista || []).map((c) => c.servicio_id)), nombresDe("barberos", (lista || []).map((c) => c.barbero_id)),
         ]);
         let enviados = 0, fallidos = 0, revisadas = 0;
         for (const c of lista || []) {
           const subs = c.cita_push || [];
-          if (!subs.length) continue;
+          if (!subs.length || !negocioDe(c.sucursal_id)?.vigente) continue;   // sin plan, su página no abre
           // México no cambia de horario desde 2022: la hora de la cita es UTC−6
           const faltan = (Date.parse(`${c.fecha}T${String(c.hora).slice(0, 5)}:00-06:00`) - Date.now()) / 60000;
           if (faltan <= 0) continue;
           const serv = servs?.find((x) => x.id === c.servicio_id)?.nombre || "tu servicio";
           const con = barbs?.find((x) => x.id === c.barbero_id)?.nombre;
-          const url = `${SITIO}/cita.html?c=${c.token}`;
+          const url = urlCita(c);
           let mensaje = null, marca = null;
           if (!c.aviso2_en && faltan <= 130) {
             mensaje = { title: `Tu cita es a las ${String(c.hora).slice(0, 5)}`, body: `${serv}${con ? " con " + con : ""}${enSuc(c.sucursal_id)}. Te esperamos; si ya no puedes venir, cancélala aquí.`, tag: `recordatorio-${c.id}`, url };
@@ -213,23 +233,20 @@ Deno.serve(async (req) => {
           .select("*")
           .eq("estado", "atendiendo").eq("fecha", hoyLocal()).is("aviso_cobro_en", null).not("atendido_en", "is", null);
         if (eL) return responder({ error: eL.message.includes("aviso_cobro_en") ? "Falta ejecutar 21_automatico.sql en Supabase." : eL.message }, 500);
-        const [{ data: servs }, { data: perfiles }] = await Promise.all([
-          sb.from("servicios").select("id,nombre,duracion_min"),
-          sb.from("perfiles").select("user_id,rol,barbero_id").not("rol", "is", null),
-        ]);
+        const servs = await nombresDe("servicios", (lista || []).map((v) => v.servicio_id), "id,nombre,duracion_min");
         let enviados = 0, fallidos = 0, revisadas = 0;
         for (const v of lista || []) {
           const s = servs?.find((x) => x.id === v.servicio_id);
           const min = Math.round((Date.now() - Date.parse(v.atendido_en)) / 60000);
           if (min < (s?.duracion_min || 30) + 10) continue;
           // Al barbero de ese cliente; si no tiene cuenta (o no hay barbero), a los administradores
-          let usuarios = (perfiles || []).filter((p) => v.barbero_id != null && p.barbero_id === v.barbero_id).map((p) => p.user_id);
-          if (!usuarios.length) usuarios = (perfiles || []).filter((p) => p.rol === "admin").map((p) => p.user_id);
+          const perfiles = await personalDe(v.sucursal_id);
+          let usuarios = perfiles.filter((p) => v.barbero_id != null && p.barbero_id === v.barbero_id).map((p) => p.user_id);
+          if (!usuarios.length) usuarios = perfiles.filter((p) => p.rol === "admin").map((p) => p.user_id);
           await sb.from("visitas").update({ aviso_cobro_en: new Date().toISOString() }).eq("id", v.id);   // una sola vez
           revisadas++;
           if (!usuarios.length) continue;
-          const { data: subs } = await sb.from("push_suscripciones").select("*").in("user_id", usuarios);
-          const r = await mandar(subs || [], {
+          const r = await mandar(await celularesDe(usuarios), {
             title: `¿Ya terminaste con ${String(v.cliente_nombre).split(" ")[0]}?`,
             body: `Lleva ${min} min en la silla (${s?.nombre || "servicio"}). En 5 min se cobra solo, en efectivo y sin propina. Si pagó con tarjeta o dejó propina, toca para cobrarle bien.`,
             tag: `cobro-${v.id}`, url: `${panelDe(v.sucursal_id, `cobrar=${v.id}`)}#hoy`,
@@ -242,18 +259,14 @@ Deno.serve(async (req) => {
       // ----- Promo propuesta para un día flojo: aviso a los administradores -----
       if (cuerpo.tipo === "promo") {
         const ids = (cuerpo.promos || []).map(Number).filter(Boolean);
-        const [{ data: lista }, { data: admins }] = await Promise.all([
-          sb.from("promos").select("*").in("id", ids.length ? ids : [0]).eq("estado", "propuesta"),
-          sb.from("perfiles").select("user_id").eq("rol", "admin"),
-        ]);
-        const usuarios = (admins || []).map((a) => a.user_id);
-        if (!lista?.length || !usuarios.length) return responder({ ok: true, nada: "sin propuestas o sin administradores" });
-        const { data: subs } = await sb.from("push_suscripciones").select("*").in("user_id", usuarios);
+        const { data: lista } = await sb.from("promos").select("*").in("id", ids.length ? ids : [0]).eq("estado", "propuesta");
+        if (!lista?.length) return responder({ ok: true, nada: "sin propuestas" });
         let total = { enviados: 0, fallidos: 0 };
         for (const pr of lista) {
+          if (!negocioDe(pr.sucursal_id)?.vigente) continue;
           const desc = pr.tipo === "porcentaje" ? `${Number(pr.valor)}% de descuento` : `$${Number(pr.valor)} de descuento`;
           const horas = pr.hora_ini ? ` de ${String(pr.hora_ini).slice(0, 5)} a ${String(pr.hora_fin).slice(0, 5)}` : " todo el día";
-          const r = await mandar(subs || [], {
+          const r = await mandar(await celularesDe(await adminsDe(pr.sucursal_id)), {
             title: `💡 Día flojo: ${fechaBonita(pr.fecha, "")}${enSuc(pr.sucursal_id)}`,
             body: `Propuesta: ${desc} ${pr.texto}${horas}. ${pr.motivo || ""} Toca para aceptarla o cambiarla.`.trim(),
             tag: `promo-${pr.id}`, url: `${panelDe(pr.sucursal_id)}#inicio`,
@@ -267,11 +280,8 @@ Deno.serve(async (req) => {
       if (cuerpo.tipo === "sitio") {
         const TABLA = { pedido: "pedidos", transferencia: "pagos", pago: "pagos", opinion: "opiniones" }[cuerpo.que];
         if (!TABLA) return responder({ ok: true, nada: "aviso desconocido" });
-        const [{ data: x }, { data: admins }] = await Promise.all([
-          sb.from(TABLA).select("*").eq("id", Number(cuerpo.id)).maybeSingle(),
-          sb.from("perfiles").select("user_id").eq("rol", "admin"),
-        ]);
-        const usuarios = (admins || []).map((a) => a.user_id);
+        const { data: x } = await sb.from(TABLA).select("*").eq("id", Number(cuerpo.id)).maybeSingle();
+        const usuarios = x ? await adminsDe(x.sucursal_id) : [];
         if (!x || !usuarios.length) return responder({ ok: true, nada: "sin datos o sin administradores" });
         const $$ = (n) => "$" + Number(n).toLocaleString("es-MX");
         const [title, body, tab] = {
@@ -280,23 +290,22 @@ Deno.serve(async (req) => {
           pago: () => [`Pagaron ${$$(x.monto)} con tarjeta`, `${x.cliente_nombre}: ${x.concepto}${x.nota ? `. ${x.nota}` : ""}`, "sitio"],
           opinion: () => [`Opinión nueva: ${x.estrellas} de 5 estrellas`, `${x.nombre}${x.comentario ? `: ${x.comentario.slice(0, 120)}` : ""}`, "sitio"],
         }[cuerpo.que]();
-        const { data: subs } = await sb.from("push_suscripciones").select("*").in("user_id", usuarios);
-        const r = await mandar(subs || [], { title: title + enSuc(x.sucursal_id), body, tag: `${cuerpo.que}-${x.id}`, url: `${panelDe(x.sucursal_id)}#${tab}` });
+        const r = await mandar(await celularesDe(usuarios), { title: title + enSuc(x.sucursal_id), body, tag: `${cuerpo.que}-${x.id}`, url: `${panelDe(x.sucursal_id)}#${tab}` });
         return responder({ ok: true, ...r });
       }
 
       const { data: c } = await sb.from("citas").select("*").eq("id", Number(cuerpo.cita)).maybeSingle();
       if (!c) return responder({ ok: true, nada: "cita no encontrada" });
-      const [{ data: perfiles }, { data: serv }, { data: barberos }] = await Promise.all([
-        sb.from("perfiles").select("user_id,rol,barbero_id").not("rol", "is", null),
+      const [perfiles, { data: serv }] = await Promise.all([
+        personalDe(c.sucursal_id),
         sb.from("servicios").select("nombre").eq("id", c.servicio_id).maybeSingle(),
-        sb.from("barberos").select("*"),
       ]);
+      const barberos = await nombresDe("barberos", [c.barbero_id, cuerpo.antes?.barbero_id, ...perfiles.map((p) => p.barbero_id)], "id,nombre,sucursal_id");
       const nomBarbero = (id) => barberos?.find((b) => b.id === id)?.nombre || "cualquier barbero";
       // A quién: el barbero de la cita; si es «cualquiera», todo el equipo de ESA sucursal (y los
       // administradores). Nunca a quien hizo el cambio.
       const deAqui = (p) => p.rol === "admin" || (barberos?.find((b) => b.id === p.barbero_id)?.sucursal_id ?? c.sucursal_id) === c.sucursal_id;
-      const usuariosDe = (barberoId) => (perfiles || [])
+      const usuariosDe = (barberoId) => perfiles
         .filter((p) => (barberoId == null ? deAqui(p) : p.barbero_id === barberoId) && p.user_id !== cuerpo.actor)
         .map((p) => p.user_id);
       const detalle = `${c.cliente_nombre} · ${serv?.nombre || "Servicio"} (${c.duracion_min} min)${enSuc(c.sucursal_id)}`;
@@ -336,8 +345,7 @@ Deno.serve(async (req) => {
       let total = { enviados: 0, fallidos: 0 };
       for (const [usuarios, mensaje] of envios) {
         if (!usuarios.length) continue;
-        const { data: subs } = await sb.from("push_suscripciones").select("*").in("user_id", usuarios);
-        const r = await mandar(subs || [], mensaje);
+        const r = await mandar(await celularesDe(usuarios), mensaje);
         total.enviados += r.enviados; total.fallidos += r.fallidos;
       }
       return responder({ ok: true, ...total });
@@ -351,8 +359,8 @@ Deno.serve(async (req) => {
     const { data: sesion } = await sb.auth.getUser(token);
     const yo = sesion?.user;
     if (!yo) return responder({ error: "Tu sesión expiró. Vuelve a entrar al panel." }, 401);
-    const { data: perfil } = await sb.from("perfiles").select("rol").eq("user_id", yo.id).maybeSingle();
-    if (!perfil?.rol) return responder({ error: "Solo el personal puede activar avisos." }, 403);
+    const { data: perfil } = await sb.from("perfiles").select("rol,barbero_id,negocio_id").eq("user_id", yo.id).maybeSingle();
+    if (!perfil?.rol || !perfil.negocio_id) return responder({ error: "Solo el personal puede activar avisos." }, 403);
 
     if (cuerpo.accion === "clave") return responder({ clave: vapidPublica(jwk) });
 
@@ -368,19 +376,19 @@ Deno.serve(async (req) => {
     // cuerpo.citas = [{ id, minutos }]. Solo citas de hoy, todavía apartadas. Para no molestar,
     // a una misma cita solo se le vuelve a avisar si el retraso creció 10 minutos o más.
     if (cuerpo.accion === "retraso") {
-      const { data: yoPerfil } = await sb.from("perfiles").select("rol,barbero_id").eq("user_id", yo.id).maybeSingle();
       const pedidas = (Array.isArray(cuerpo.citas) ? cuerpo.citas : []).slice(0, 30)
         .map((x) => ({ id: Number(x?.id), minutos: Math.round(Number(x?.minutos)) }))
         .filter((x) => x.id > 0 && x.minutos >= 5 && x.minutos <= 240);
       if (!pedidas.length) return responder({ ok: true, enviados: 0, avisadas: 0 });
       const { data: lista, error: eL } = await sb.from("citas")
-        .select("id,fecha,hora,token,barbero_id,estado,retraso_min,cita_push(*)")
+        .select("id,fecha,hora,token,barbero_id,sucursal_id,estado,retraso_min,cita_push(*)")
         .in("id", pedidas.map((x) => x.id)).eq("fecha", hoyLocal()).eq("estado", "agendada");
       if (eL) return responder({ error: eL.message.includes("retraso_min") ? "Falta ejecutar 20_retrasos.sql en Supabase." : eL.message }, 500);
       let enviados = 0, fallidos = 0, avisadas = 0;
       for (const c of lista || []) {
+        if (negocioDe(c.sucursal_id)?.id !== perfil.negocio_id) continue;   // cita de otra barbería
         // Un barbero solo avisa de sus citas (o de las de «cualquier barbero»)
-        if (yoPerfil?.rol !== "admin" && c.barbero_id != null && c.barbero_id !== yoPerfil?.barbero_id) continue;
+        if (perfil.rol !== "admin" && c.barbero_id != null && c.barbero_id !== perfil.barbero_id) continue;
         const min = pedidas.find((x) => x.id === c.id).minutos;
         if (c.retraso_min != null && min < c.retraso_min + 10) continue;
         const hh = String(c.hora).slice(0, 5), [h, m] = hh.split(":").map(Number), t = h * 60 + m + min;
@@ -392,7 +400,7 @@ Deno.serve(async (req) => {
         const r = await mandar(subs, {
           title: `Vamos unos ${min} min atrasados 🙏`,
           body: `Una disculpa: tu cita de las ${hh} empezaría cerca de las ${nueva}. Si prefieres otro horario, toca aquí.`,
-          tag: `retraso-${c.id}`, url: `${SITIO}/cita.html?c=${c.token}`,
+          tag: `retraso-${c.id}`, url: urlCita(c),
         }, "cita_push");
         enviados += r.enviados; fallidos += r.fallidos;
       }

@@ -1,7 +1,7 @@
 // =========================================================
 //  Función "asistente": el bot de Telegram con IA del equipo.
 //
-//  - Platica con Alejandro y los barberos: «¿cómo va la fila?», «mete a
+//  - Platica con el administrador y los barberos: «¿cómo va la fila?», «mete a
 //    Juan a la fila para corte», «cobra al 5 con tarjeta», «¿qué horas
 //    tengo libres mañana?», «agenda a Pedro el viernes a las 5».
 //  - Pregunta sola cuando alguien lleva rato en la silla («¿ya terminaste?
@@ -33,9 +33,6 @@ const responder = (cuerpo: unknown, estado = 200) =>
   new Response(JSON.stringify(cuerpo), { status: estado, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const ZONA = "America/Mexico_City";
-const SITIO = "https://sotanodelbarbero.github.io";
-const PANEL = SITIO + "/panel.html";
-const NEGOCIO = "Sótano del Barbero";
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const MI_URL = URL_SB + "/functions/v1/asistente";
 const TG_TOKEN = Deno.env.get("TELEGRAM_TOKEN") || "";
@@ -53,24 +50,44 @@ let cliente: Anthropic | null = null;
 const ia = () => (cliente ??= new Anthropic());
 
 // ---------- Utilidades ----------
-type Perfil = { user_id: string; chat_id: number; nombre: string; rol: "admin" | "barbero"; barbero_id: number | null; sucursal_id: number | null };
+type Perfil = { user_id: string; chat_id: number; nombre: string; rol: "admin" | "barbero"; barbero_id: number | null; negocio_id: number; sucursal_id: number };
+type Negocio = { id: number; nombre: string; slug: string; vigente: boolean };
 type Servicio = { id: number; nombre: string; precio: number; duracion_min: number | null; activo: boolean };
 type Barbero = { id: number; nombre: string; activo: boolean };
-type Sucursal = { id: number; nombre: string; slug: string; activa: boolean };
-// suc = sucursal de este catálogo (null = todas). sucursales = lista completa (vacía si no se ha corrido 24_sucursales.sql)
-type Catalogo = { servicios: Servicio[]; barberos: Barbero[]; suc: number | null; sucursales: Sucursal[] };
+type Sucursal = { id: number; nombre: string; slug: string; activa: boolean; negocio_id: number };
+// suc = sucursal de este catálogo (null = todas las de esa barbería). sucursales = solo las de esa barbería
+type Catalogo = { servicios: Servicio[]; barberos: Barbero[]; suc: number | null; sucursales: Sucursal[]; negocio: Negocio };
+
+// ---------- Barberías (32_funciones.sql) ----------
+// Un solo bot para todas: cada quien ve y cambia únicamente lo de la suya
+type App = { sitio: string; negocios: Negocio[]; sucursales: Sucursal[] };
+let app: App | null = null, appVence = 0;
+async function verApp(): Promise<App> {
+  if (app && appVence > Date.now()) return app;
+  const { data, error } = await sb.rpc("datos_funciones");
+  if (error || !data?.sitio) throw new Error("Falta ejecutar 32_funciones.sql en Supabase.");
+  app = data as App; appVence = Date.now() + 30_000;
+  return app;
+}
+const elPanel = async () => (await verApp()).sitio + "/panel.html";
+async function negocioDeSuc(suc: number | null): Promise<number | null> {
+  return (await verApp()).sucursales.find((s) => s.id === suc)?.negocio_id ?? null;
+}
 
 // ---------- Sucursales (24_sucursales.sql) ----------
 const POR_SUCURSAL = new Set(["servicios", "barberos", "visitas", "citas", "bloqueos", "productos", "ventas_productos",
   "gastos", "cortes", "horario", "horario_especial", "promos"]);
 // El bot entra con la llave de servicio, que se salta las reglas de seguridad: aquí se asegura que todo lo
 // que lea o escriba una acción sea de SU sucursal.
-function deSuc(suc: number | null): typeof sb {
-  if (suc == null) return sbTodo;
+const porSuc = new Map<number, typeof sb>();   // para las funciones de la base de datos: con «x-sucursal» saben de qué barbería se trata
+function deSuc(suc: number): typeof sb {
+  if (suc == null) throw new Error("Falta la sucursal");
+  if (!porSuc.has(suc)) porSuc.set(suc, createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false }, global: { headers: { "x-sucursal": String(suc) } } }) as typeof sb);
   const con = (v: any) => (Array.isArray(v) ? v.map((x) => ({ ...x, sucursal_id: suc })) : { ...v, sucursal_id: suc });
   return {
     auth: sbTodo.auth,
-    rpc: (f: string, a?: any) => sbTodo.rpc(f, a),
+    rpc: (f: string, a?: any) => porSuc.get(suc)!.rpc(f, a),
     from: (t: string) => {
       const q: any = sbTodo.from(t);
       if (!POR_SUCURSAL.has(t)) return q;
@@ -83,12 +100,6 @@ function deSuc(suc: number | null): typeof sb {
       };
     },
   } as unknown as typeof sb;
-}
-async function verSucursales(): Promise<Sucursal[]> {
-  const { data, error } = await sbTodo.from("sucursales").select("id,nombre,slug,activa").order("id");
-  // Si la tabla no existe todavía, hay una sola barbería. Cualquier otro error se avisa: no hay que adivinar la sucursal.
-  if (error && !["42P01", "PGRST205"].includes(error.code)) throw new Error("No pude leer las sucursales: " + error.message);
-  return (data || []) as Sucursal[];
 }
 const abiertas = (l: Sucursal[]) => l.filter((s) => s.activa);
 // « · Centro» cuando hay varias; nada cuando hay una sola
@@ -156,14 +167,20 @@ async function secretoTelegram() {
 }
 
 // ---------- Datos ----------
-async function catalogo(suc: number | null): Promise<Catalogo> {
-  const sb = deSuc(suc);
-  const [{ data: servicios }, { data: barberos }, sucursales] = await Promise.all([
-    sb.from("servicios").select("id,nombre,precio,duracion_min,activo").order("orden").order("id"),
-    sb.from("barberos").select("id,nombre,activo,comision_pct").order("id"),
-    verSucursales(),
+async function catalogo(suc: number): Promise<Catalogo> {
+  const neg = await negocioDeSuc(suc);
+  if (neg == null) throw new Error("Esa sucursal ya no existe");
+  return leerCatalogo(neg, suc);
+}
+const catalogoNegocio = (neg: number) => leerCatalogo(neg, null);   // el de todas sus sucursales
+async function leerCatalogo(neg: number, suc: number | null): Promise<Catalogo> {
+  const a = await verApp(), sucursales = a.sucursales.filter((s) => s.negocio_id === neg);
+  const ids = suc == null ? sucursales.map((s) => s.id) : [suc];
+  const [{ data: servicios }, { data: barberos }] = await Promise.all([
+    sbTodo.from("servicios").select("id,nombre,precio,duracion_min,activo").in("sucursal_id", ids).order("orden").order("id"),
+    sbTodo.from("barberos").select("id,nombre,activo,comision_pct").in("sucursal_id", ids).order("id"),
   ]);
-  return { servicios: (servicios || []) as Servicio[], barberos: (barberos || []) as Barbero[], suc, sucursales };
+  return { servicios: (servicios || []) as Servicio[], barberos: (barberos || []) as Barbero[], suc, sucursales, negocio: a.negocios.find((n) => n.id === neg)! };
 }
 const nomServ = (c: Catalogo, id: number | null) => c.servicios.find((s) => s.id === id)?.nombre || "servicio";
 const nomBarb = (c: Catalogo, id: number | null) => (id == null ? null : c.barberos.find((b) => b.id === id)?.nombre || null);
@@ -174,20 +191,23 @@ async function conectados(chatId?: number): Promise<Perfil[]> {
   if (chatId != null) q = q.eq("chat_id", chatId);
   const { data: vin } = await q;
   if (!vin?.length) return [];
-  const [{ data: perf }, { data: barbs }, sucs] = await Promise.all([
-    sb.from("perfiles").select("user_id,rol,barbero_id").in("user_id", vin.map((x) => x.user_id)),
-    sb.from("barberos").select("*"), verSucursales(),
+  const [{ data: perf }, { sucursales }] = await Promise.all([
+    sb.from("perfiles").select("user_id,rol,barbero_id,negocio_id").in("user_id", vin.map((x) => x.user_id)), verApp(),
   ]);
+  const { data: barbs } = await sb.from("barberos").select("id,sucursal_id").in("id", (perf || []).map((p) => p.barbero_id).filter((x) => x != null));
   const pm = new Map((perf || []).map((p) => [p.user_id, p]));
-  const principal = sucs[0]?.id ?? null;
-  return vin.filter((x) => pm.get(x.user_id)?.rol).map((x) => {
-    const { rol, barbero_id } = pm.get(x.user_id)!;
-    const suya = rol === "admin" ? x.sucursal_id : barbs?.find((b) => b.id === barbero_id)?.sucursal_id;
-    return { user_id: x.user_id, chat_id: x.chat_id, nombre: x.nombre || "", rol, barbero_id, sucursal_id: principal == null ? null : suya ?? principal };
+  return vin.flatMap((x): Perfil[] => {
+    const pf = pm.get(x.user_id), suyas = sucursales.filter((s) => s.negocio_id === pf?.negocio_id);
+    if (!pf?.rol || !pf.negocio_id || !suyas.length) return [];
+    const elegida = pf.rol === "admin" ? x.sucursal_id : barbs?.find((b) => b.id === pf.barbero_id)?.sucursal_id;
+    // La que tenía elegida solo cuenta si es de su barbería
+    const suc = suyas.find((s) => s.id === elegida) || suyas[0];
+    return [{ user_id: x.user_id, chat_id: x.chat_id, nombre: x.nombre || "", rol: pf.rol, barbero_id: pf.barbero_id, negocio_id: pf.negocio_id, sucursal_id: suc.id }];
   });
 }
+const vigente = async (neg: number) => !!(await verApp()).negocios.find((n) => n.id === neg)?.vigente;
 const quienEs = async (chatId: number): Promise<Perfil | null> => (await conectados(chatId))[0] || null;
-// A quién preguntarle por un cliente: al barbero que lo atiende; si no está conectado, a los admins
+// A quién preguntarle por un cliente: al barbero que lo atiende; si no está conectado, a los admins de esa barbería
 function paraBarbero(todos: Perfil[], barberoId: number | null) {
   const suyos = todos.filter((p) => barberoId != null && p.barbero_id === barberoId);
   return suyos.length ? suyos : todos.filter((p) => p.rol === "admin");
@@ -203,9 +223,9 @@ function contrasena() {
 }
 // La contraseña va directo por Telegram, sin pasar por la IA ni quedar en el historial
 async function mandarContrasena(chatId: number, nombre: string, email: string, password: string, nueva: boolean) {
-  await enviar(chatId, `🔑 ${nueva ? `Cuenta de ${nombre}` : "Contraseña nueva"}\nEntra en: ${PANEL}\nCorreo: ${email}\nContraseña: ${password}\n\nPásasela en persona o por WhatsApp. Que la cambie en el panel (botón del candado) la primera vez. Te sugiero borrar este mensaje después.`);
+  await enviar(chatId, `🔑 ${nueva ? `Cuenta de ${nombre}` : "Contraseña nueva"}\nEntra en: ${await elPanel()}\nCorreo: ${email}\nContraseña: ${password}\n\nPásasela en persona o por WhatsApp. Que la cambie en el panel (botón del candado) la primera vez. Te sugiero borrar este mensaje después.`);
 }
-async function datosCaja(fecha: string, suc: number | null) {
+async function datosCaja(fecha: string, suc: number) {
   const sb = deSuc(suc);
   const [{ data: corte }, { data: vs }, { data: vp }, { data: gs }] = await Promise.all([
     sb.from("cortes").select("fondo_inicial,efectivo_contado,notas,cerrado_en").eq("fecha", fecha).maybeSingle(),
@@ -232,7 +252,7 @@ async function datosCaja(fecha: string, suc: number | null) {
 const soloAdmin = (p: Perfil) => (p.rol !== "admin" ? { error: "Eso solo lo puede hacer el administrador." } : null);
 
 const CAMPOS_V = "id,fecha,turno,cliente_nombre,servicio_id,barbero_id,estado,creado_en,atendido_en,monto,propina,metodo_pago,cobro_auto,cobro_revisado_en";
-async function visita(id: number, suc: number | null) {
+async function visita(id: number, suc: number) {
   const { data } = await deSuc(suc).from("visitas").select(CAMPOS_V).eq("id", id).maybeSingle();
   return data;
 }
@@ -313,7 +333,7 @@ async function pasarASilla(p: Perfil, cat: Catalogo, id: number, barberoId: numb
 }
 
 async function fila(cat: Catalogo) {
-  const sb = deSuc(cat.suc);
+  const sb = deSuc(cat.suc!);
   const hoy = ahoraMx().fecha;
   const { data } = await sb.from("visitas").select(CAMPOS_V).eq("fecha", hoy).order("turno");
   const vs = data || [];
@@ -337,7 +357,7 @@ function textoFila(f: Awaited<ReturnType<typeof fila>>) {
 }
 
 async function citasDe(cat: Catalogo, fecha: string) {
-  const sb = deSuc(cat.suc);
+  const sb = deSuc(cat.suc!);
   const { data } = await sb.from("citas").select("id,fecha,hora,cliente_nombre,telefono,servicio_id,barbero_id,estado").eq("fecha", fecha).order("hora");
   return (data || []).map((c) => ({
     cita_id: c.id, hora: hhmm(c.hora), cliente: c.cliente_nombre, servicio: nomServ(cat, c.servicio_id),
@@ -346,7 +366,7 @@ async function citasDe(cat: Catalogo, fecha: string) {
 }
 
 async function resumen(p: Perfil, cat: Catalogo, fecha: string) {
-  const sb = deSuc(cat.suc);
+  const sb = deSuc(cat.suc!);
   let q = sb.from("visitas").select(CAMPOS_V).eq("fecha", fecha);
   if (p.rol !== "admin") q = q.eq("barbero_id", p.barbero_id ?? -1);
   const { data } = await q;
@@ -373,13 +393,15 @@ async function resumen(p: Perfil, cat: Catalogo, fecha: string) {
 }
 
 // Cómo se le dice al cliente: con varias sucursales, también cuál
-const lugar = (c: Catalogo) => NEGOCIO + (enSuc(c) ? ` (${enSuc(c).slice(3)})` : "");
+const paginaCita = (c: Catalogo) => `${app!.sitio}/${c.negocio.slug}/cita.html`;   // un catálogo siempre se lee después de verApp()
+const lugar = (c: Catalogo) => c.negocio.nombre + (enSuc(c) ? ` (${enSuc(c).slice(3)})` : "");
 function waCita(cat: Catalogo, nombre: string, tel: string, fecha: string, hora: string, serv: string, token: string | null, tipo: "nueva" | "cancelada") {
   const n = tel10(tel); if (!n) return null;
+  const pagina = paginaCita(cat);
   const slug = enSuc(cat) ? cat.sucursales.find((x) => x.id === cat.suc)?.slug : "";
   const msg = tipo === "nueva"
-    ? `Hola ${primer(nombre)}, quedó tu cita en ${lugar(cat)} ${cuando(fecha)} a las ${h12(hora)} (${serv}).${token ? `\n\nConfirma o cancela aquí 👉 ${SITIO}/cita.html?c=${token}` : ""}\n\n¡Te esperamos!`
-    : `Hola ${primer(nombre)}, una disculpa: tuvimos que cancelar tu cita en ${lugar(cat)} ${cuando(fecha)} a las ${h12(hora)}. ¿Te acomodamos otro horario? Agenda aquí 👉 ${SITIO}/cita.html${slug ? "?s=" + slug : ""}`;
+    ? `Hola ${primer(nombre)}, quedó tu cita en ${lugar(cat)} ${cuando(fecha)} a las ${h12(hora)} (${serv}).${token ? `\n\nConfirma o cancela aquí 👉 ${pagina}?c=${token}` : ""}\n\n¡Te esperamos!`
+    : `Hola ${primer(nombre)}, una disculpa: tuvimos que cancelar tu cita en ${lugar(cat)} ${cuando(fecha)} a las ${h12(hora)}. ¿Te acomodamos otro horario? Agenda aquí 👉 ${pagina}${slug ? "?s=" + slug : ""}`;
   return `https://wa.me/52${n}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -577,15 +599,16 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       const { error } = await sb.from("citas").update({ fecha: e.fecha, hora: e.hora, barbero_id: bid }).eq("id", c.id).eq("estado", "agendada");
       if (error) return { error: error.message };
       const n = tel10(c.telefono);
-      const wa = n ? `https://wa.me/52${n}?text=${encodeURIComponent(`Hola ${primer(c.cliente_nombre)}, tu cita en ${lugar(cat)} quedó ${cuando(e.fecha)} a las ${h12(e.hora)}.${c.token ? `\n\nConfírmala o cámbiala aquí 👉 ${SITIO}/cita.html?c=${c.token}` : ""}`)}` : null;
+      const wa = n ? `https://wa.me/52${n}?text=${encodeURIComponent(`Hola ${primer(c.cliente_nombre)}, tu cita en ${lugar(cat)} quedó ${cuando(e.fecha)} a las ${h12(e.hora)}.${c.token ? `\n\nConfírmala o cámbiala aquí 👉 ${paginaCita(cat)}?c=${c.token}` : ""}`)}` : null;
       return { ok: true, texto: `Moví la cita de ${c.cliente_nombre} a ${cuando(e.fecha)} ${h12(e.hora)}${bid ? " con " + nomBarb(cat, bid) : ""}.`, enlace_whatsapp_para_avisar_al_cliente: wa };
     }
     case "buscar_cliente": {
       const t = String(e.texto || "").trim(); if (t.length < 2) return { error: "Dame al menos 2 letras o el teléfono." };
       const dig = t.replace(/\D/g, "");
       // Los clientes son de todas las sucursales: el admin ve su historial completo
-      const catC = p.rol === "admin" ? await catalogo(null) : cat;
-      let q = (p.rol === "admin" ? sbTodo : sb).from("visitas").select("fecha,cliente_nombre,telefono,servicio_id,barbero_id,estado,monto,propina").eq("estado", "cobrado").order("fecha", { ascending: false }).limit(300);
+      const catC = p.rol === "admin" ? await catalogoNegocio(p.negocio_id) : cat;
+      let q = sbTodo.from("visitas").select("fecha,cliente_nombre,telefono,servicio_id,barbero_id,estado,monto,propina")
+        .in("sucursal_id", p.rol === "admin" ? cat.sucursales.map((s) => s.id) : [p.sucursal_id]).eq("estado", "cobrado").order("fecha", { ascending: false }).limit(300);
       q = dig.length >= 7 ? q.ilike("telefono", `%${dig.slice(-10)}%`) : q.ilike("cliente_nombre", `%${t.replace(/[%_,()]/g, "")}%`);
       const { data: vs } = await q;
       let qc = sb.from("citas").select("id,fecha,hora,cliente_nombre,telefono,servicio_id,barbero_id").eq("estado", "agendada").gte("fecha", hoy).order("fecha").limit(10);
@@ -792,7 +815,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
     case "ver_equipo": {
       const [{ data: bs }, { data: ts }] = await Promise.all([
         sb.from("barberos").select("id,nombre,activo,comision_pct,usa_turno").order("id"),
-        sb.from("barbero_turno").select("barbero_id,dia,entra,sale").order("dia"),
+        sb.from("barbero_turno").select("barbero_id,dia,entra,sale").in("barbero_id", cat.barberos.map((b) => b.id)).order("dia"),
       ]);
       const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
       return { barberos: (bs || []).map((b: any) => ({
@@ -856,11 +879,9 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
     }
     case "ver_cuentas": {
       const no = soloAdmin(p); if (no) return no;
-      const [{ data: pf }, { data: vin }] = await Promise.all([
-        sb.from("perfiles").select("user_id,email,rol,barbero_id").order("creado_en"),
-        sb.from("telegram_vinculos").select("user_id"),
-      ]);
-      const catT = await catalogo(null);   // las cuentas son de todas las sucursales
+      const { data: pf } = await sb.from("perfiles").select("user_id,email,rol,barbero_id").eq("negocio_id", p.negocio_id).order("creado_en");
+      const { data: vin } = await sb.from("telegram_vinculos").select("user_id").in("user_id", (pf || []).map((x) => x.user_id));
+      const catT = await catalogoNegocio(p.negocio_id);   // las cuentas son de todas las sucursales
       const conTg = new Set((vin || []).map((v) => v.user_id));
       return { cuentas: (pf || []).map((x) => ({
         user_id: x.user_id, correo: x.email, rol: x.rol || "sin acceso (pendiente de aprobar)",
@@ -889,14 +910,14 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
         if (barberoNuevo) await sb.from("barberos").delete().eq("id", barberoId);
         return { error: /already|registered|exists/i.test(e2.message) ? "Ese correo ya tiene una cuenta." : e2.message };
       }
-      const { error: e3 } = await sb.from("perfiles").upsert({ user_id: creado.user.id, email, rol, barbero_id: barberoId }, { onConflict: "user_id" });
+      const { error: e3 } = await sb.from("perfiles").upsert({ user_id: creado.user.id, email, rol, barbero_id: barberoId, negocio_id: p.negocio_id }, { onConflict: "user_id" });
       if (e3) return { error: "La cuenta se creó pero no se pudo aprobar: " + e3.message };
       await mandarContrasena(p.chat_id, nombre, email, password, true);
       return { ok: true, texto: `Cuenta creada para ${nombre} (${email}) como ${rol}. Ya te mandé su contraseña en un mensaje aparte.` };
     }
     case "nueva_contrasena": {
       const no = soloAdmin(p); if (no) return no;
-      const { data: pf } = await sb.from("perfiles").select("email").eq("user_id", e.user_id).maybeSingle();
+      const { data: pf } = await sb.from("perfiles").select("email").eq("user_id", e.user_id).eq("negocio_id", p.negocio_id).maybeSingle();
       if (!pf) return { error: "No encontré esa cuenta." };
       const password = contrasena();
       const { error } = await sb.auth.admin.updateUserById(e.user_id, { password });
@@ -908,6 +929,8 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       const no = soloAdmin(p); if (no) return no;
       const email = String(e.email || "").trim().toLowerCase();
       if (!correoValido(email)) return { error: "Ese correo no es válido." };
+      const { data: suya } = await sb.from("perfiles").select("user_id").eq("user_id", e.user_id).eq("negocio_id", p.negocio_id).maybeSingle();
+      if (!suya) return { error: "No encontré esa cuenta." };
       const { error } = await sb.auth.admin.updateUserById(e.user_id, { email, email_confirm: true });
       if (error) return { error: /already|registered|exists/i.test(error.message) ? "Ese correo ya lo usa otra cuenta." : error.message };
       await sb.from("perfiles").update({ email }).eq("user_id", e.user_id);
@@ -917,7 +940,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
       const no = soloAdmin(p); if (no) return no;
       if (e.user_id === p.user_id && e.rol !== "admin") return { error: "No te puedes quitar a ti mismo el acceso de admin." };
       const rol = e.rol === "sin_acceso" ? null : e.rol;
-      const { data, error } = await sb.from("perfiles").update({ rol }).eq("user_id", e.user_id).select("email");
+      const { data, error } = await sb.from("perfiles").update({ rol }).eq("user_id", e.user_id).eq("negocio_id", p.negocio_id).select("email");
       if (error) return { error: error.message };
       if (!data?.length) return { error: "No encontré esa cuenta." };
       if (!rol) await sb.from("telegram_vinculos").delete().eq("user_id", e.user_id);
@@ -940,7 +963,7 @@ async function ejecutar(nombre: string, e: Record<string, any>, p: Perfil, cat: 
 function instrucciones(p: Perfil, cat: Catalogo) {
   const { fecha, hora } = ahoraMx();
   const yo = p.rol === "admin" ? `el administrador${p.barbero_id ? ` (también corta como ${nomBarb(cat, p.barbero_id)}, barbero_id ${p.barbero_id})` : ""}` : `el barbero ${nomBarb(cat, p.barbero_id)} (barbero_id ${p.barbero_id})`;
-  return `Eres el asistente de ${NEGOCIO}, una barbería en México. Hablas por Telegram con ${p.nombre || "alguien del equipo"}, que es ${yo}.
+  return `Eres el asistente de ${cat.negocio.nombre}, una barbería en México. Hablas por Telegram con ${p.nombre || "alguien del equipo"}, que es ${yo}.
 Hoy es ${fechaLarga(fecha)} (${fecha}) y son las ${h12(hora)} (hora del centro de México).
 ${!enSuc(cat) ? "" : p.rol === "admin" ? `
 Hay varias sucursales (id · nombre): ${abiertas(cat.sucursales).map((s) => `${s.id} · ${s.nombre}`).join(", ")}.
@@ -1086,7 +1109,7 @@ async function alMensaje(m: any) {
         await sb.from("telegram_codigos").delete().eq("codigo", codigo);
         const p = await quienEs(chatId);
         return void enviar(chatId, [
-          `¡Listo${nombre ? ", " + primer(nombre) : ""}! 💈 Ya estás conectado al asistente de ${NEGOCIO}${p?.rol === "admin" ? " como administrador" : ""}.`,
+          `¡Listo${nombre ? ", " + primer(nombre) : ""}! 💈 Ya estás conectado al asistente de ${(await verApp()).negocios.find((n) => n.id === p?.negocio_id)?.nombre || "tu barbería"}${p?.rol === "admin" ? " como administrador" : ""}.`,
           "",
           "Te voy a avisar de citas nuevas o canceladas, te preguntaré cuando alguien lleve rato en la silla y te mando el resumen del día.",
           "",
@@ -1115,7 +1138,8 @@ async function alMensaje(m: any) {
     }
   }
   const p = await quienEs(chatId);
-  if (!p) return void enviar(chatId, `Hola 👋 Soy el asistente de ${NEGOCIO}. Para usarme, entra al panel y toca «Conectar Telegram»:\n${PANEL}`);
+  if (!p) return void enviar(chatId, `Hola 👋 Soy el asistente de las barberías. Para usarme, entra a tu panel y toca «Conectar Telegram»:\n${await elPanel()}`);
+  if (!(await vigente(p.negocio_id))) return void enviar(chatId, `Tu barbería no tiene acceso por ahora. Renueva tu plan en el panel y sigo contigo:\n${await elPanel()}`);
 
   if (/^\/olvidar/.test(texto)) {
     await sb.from("telegram_mensajes").delete().eq("chat_id", chatId);
@@ -1168,10 +1192,11 @@ async function alBoton(q: any) {
   const id = Number(idTxt);
   const p = chatId ? await quienEs(chatId) : null;
   if (!p) return void tg("answerCallbackQuery", { callback_query_id: q.id, text: "Conéctate desde el panel primero." });
+  if (!(await vigente(p.negocio_id))) return void tg("answerCallbackQuery", { callback_query_id: q.id, text: "Tu barbería no tiene acceso: renueva tu plan en el panel." });
   // El admin recibe botones de todas las sucursales: se usa la del turno, no la que tenga elegida
-  if (p.rol === "admin" && p.sucursal_id != null && ["c", "ok", "n"].includes(accion)) {
+  if (p.rol === "admin" && ["c", "ok", "n"].includes(accion)) {
     const { data: v } = await sbTodo.from("visitas").select("sucursal_id").eq("id", id).maybeSingle();
-    if (v) p.sucursal_id = v.sucursal_id;
+    if (v && (await negocioDeSuc(v.sucursal_id)) === p.negocio_id) p.sucursal_id = v.sucursal_id;   // nunca la de otra barbería
   }
   const cat = await catalogo(p.sucursal_id);
   let r: { ok?: boolean; error?: string; texto?: string };
@@ -1197,12 +1222,18 @@ async function alBoton(q: any) {
 // ---------- Avisos automáticos (los pide la base de datos) ----------
 async function revisar() {
   const hoy = ahoraMx().fecha;
-  const [cat, todos, { data }] = await Promise.all([
-    catalogo(null), conectados(),
+  const [todos, { data }] = await Promise.all([
+    conectados(),
     sb.from("visitas").select("*").eq("fecha", hoy).is("tg_aviso_en", null).in("estado", ["atendiendo", "cobrado"]),
   ]);
   let enviados = 0;
+  const cats = new Map<number, Catalogo>();
   for (const v of data || []) {
+    const neg = await negocioDeSuc(v.sucursal_id);
+    const suyos = todos.filter((p) => p.negocio_id === neg);
+    if (neg == null || !suyos.length || !(await vigente(neg))) continue;
+    if (!cats.has(neg)) cats.set(neg, await catalogoNegocio(neg));
+    const cat = cats.get(neg)!;
     const s = cat.servicios.find((x) => x.id === v.servicio_id);
     const enSilla = minDesde(v.atendido_en);
     const tarde = v.estado === "atendiendo" && enSilla != null && enSilla > (s?.duracion_min ?? 30) + 8;
@@ -1219,18 +1250,19 @@ async function revisar() {
       : [`🤖 Cobré solo a ${quien}: ${peso(v.monto)} en efectivo, porque nadie le dio «Cobrar». ¿Estuvo bien?`,
          [[{ text: "✅ Sí, efectivo", callback_data: `ok:${v.id}` }, { text: "💳 Fue tarjeta", callback_data: `c:${v.id}:t` }, { text: "🏦 Transferencia", callback_data: `c:${v.id}:x` }],
           [{ text: "🚪 No se atendió", callback_data: `n:${v.id}` }]]];
-    for (const p of paraBarbero(todos, v.barbero_id)) { await enviar(p.chat_id, texto as string, botones as Boton[][]); enviados++; }
+    for (const p of paraBarbero(suyos, v.barbero_id)) { await enviar(p.chat_id, texto as string, botones as Boton[][]); enviados++; }
   }
   return { enviados };
 }
 
 async function avisarCita(citaId: number, evento: string, actor: string | null) {
-  const [{ data: c }, cat, todos] = await Promise.all([
-    sb.from("citas").select("*").eq("id", citaId).maybeSingle(),
-    catalogo(null), conectados(),
+  const [{ data: c }, todos] = await Promise.all([
+    sb.from("citas").select("*").eq("id", citaId).maybeSingle(), conectados(),
   ]);
-  if (!c) return { enviados: 0 };
-  const destino = todos.filter((p) => p.user_id !== actor && (p.rol === "admin" || (c.barbero_id == null ? p.sucursal_id === (c.sucursal_id ?? null) : p.barbero_id === c.barbero_id)));
+  const neg = c && await negocioDeSuc(c.sucursal_id);
+  if (!neg) return { enviados: 0 };
+  const cat = await catalogoNegocio(neg);
+  const destino = todos.filter((p) => p.negocio_id === neg && p.user_id !== actor && (p.rol === "admin" || (c.barbero_id == null ? p.sucursal_id === (c.sucursal_id ?? null) : p.barbero_id === c.barbero_id)));
   const b = nomBarb(cat, c.barbero_id);
   const det = `${c.cliente_nombre} · ${nomServ(cat, c.servicio_id)} · ${cuando(c.fecha)} ${h12(c.hora)}${b ? " con " + b : ""}${enSuc(cat, c.sucursal_id)}`;
   const texto = evento === "nueva" ? `📅 Nueva cita: ${det}` : evento === "cancelada" ? `❌ Se canceló la cita: ${det}` : `🔁 Cita movida, ahora: ${det}`;
@@ -1240,18 +1272,20 @@ async function avisarCita(citaId: number, evento: string, actor: string | null) 
 
 // Cada sucursal abierta con la gente a la que le toca su aviso: sus barberos y los administradores
 async function porSucursal(hacer: (cat: Catalogo, gente: Perfil[]) => Promise<number>) {
-  const [sucs, todos] = await Promise.all([verSucursales(), conectados()]);
+  const [{ sucursales }, todos] = await Promise.all([verApp(), conectados()]);
   let enviados = 0;
-  for (const id of sucs.length ? abiertas(sucs).map((s) => s.id) : [null]) {
+  for (const { id, negocio_id } of abiertas(sucursales)) {
+    const gente = todos.filter((p) => p.negocio_id === negocio_id && (p.rol === "admin" || p.sucursal_id === id));
+    if (!gente.length || !(await vigente(negocio_id))) continue;
     // Si una sucursal falla, las demás reciben su aviso igual
-    try { enviados += await hacer(await catalogo(id), todos.filter((p) => p.rol === "admin" || p.sucursal_id === id)); }
+    try { enviados += await hacer(await catalogo(id), gente); }
     catch (e) { console.error("Sucursal", id, e); }
   }
   return { enviados };
 }
 
 const buenosDias = () => porSucursal(async (cat, gente) => {
-  const hoy = ahoraMx().fecha, sb = deSuc(cat.suc), aqui = enSuc(cat);
+  const hoy = ahoraMx().fecha, sb = deSuc(cat.suc!), aqui = enSuc(cat);
   const citas = (await citasDe(cat, hoy)).filter((c) => c.estado === "agendada");
   const { data: prods } = await sb.from("productos").select("nombre,existencias,minimo").eq("activo", true);
   const bajos = (prods || []).filter((x) => x.existencias <= x.minimo).map((x) => `${x.nombre} (quedan ${x.existencias})`);
@@ -1327,9 +1361,9 @@ Deno.serve(async (req) => {
       if (b.tipo === "buenos_dias") return responder(await buenosDias());
       if (b.tipo === "resumen") return responder(await resumenNoche());
       if (b.tipo === "amigo") {
-        const { data: r } = await sb.from("recomendaciones").select("nombre_nuevo,nombre_recomienda").eq("id", Number(b.id)).maybeSingle();
+        const { data: r } = await sb.from("recomendaciones").select("nombre_nuevo,nombre_recomienda,negocio_id").eq("id", Number(b.id)).maybeSingle();
         if (!r) return responder({ enviados: 0 });
-        const admins = (await conectados()).filter((p) => p.rol === "admin");
+        const admins = (await conectados()).filter((p) => p.rol === "admin" && p.negocio_id === r.negocio_id);
         for (const p of admins) await enviar(p.chat_id, `🤝 ${r.nombre_nuevo || "Un cliente nuevo"} vino recomendado por ${r.nombre_recomienda || "otro cliente"}: +1 sello para cada uno.`);
         return responder({ enviados: admins.length });
       }

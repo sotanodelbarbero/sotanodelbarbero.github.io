@@ -43,7 +43,7 @@ values ('avisos_secreto', replace(gen_random_uuid()::text || gen_random_uuid()::
 on conflict (clave) do nothing;
 -- Dirección de la función (la URL del proyecto es pública; está también en config.js)
 insert into privado.ajustes (clave, valor)
-values ('avisos_url', 'https://iqvdfhjonrricibdwchc.supabase.co/functions/v1/avisos')
+values ('avisos_url', 'https://nkqrdeklzhxyilrsvyes.supabase.co/functions/v1/avisos')
 on conflict (clave) do nothing;
 
 -- Solo la función «avisos» (con la llave de servidor) lee y guarda ajustes privados
