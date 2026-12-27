@@ -814,6 +814,7 @@
   </script>
   <link rel="stylesheet" href="movimiento.css">
   <link rel="stylesheet" href="panel-premium.css">
+  <link rel="stylesheet" href="menu.css">
   <script src="movimiento.js" defer></script>
 </head>
 <body>
@@ -930,11 +931,11 @@
       <div class="muted small txt-hoy" style="padding:0 12px"></div>
       <div class="sesion">
         <div class="sesion-quien"><span class="muted small">Sesión iniciada como</span><b class="txt-correo"></b></div>
-        <a class="ghost sesion-btn boton-enlace" href="index.html" title="Ir a la página que ven los clientes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>Página principal</a>
-        <button class="ghost sesion-btn" id="ayudaBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>¿Cómo se usa?</button>
-        <button class="ghost sesion-btn" id="avisosBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span id="avisosBtnTxt">Avisos al celular</span></button>
-        <button class="ghost sesion-btn" id="miPass"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Mi contraseña</button>
-        <button class="sesion-btn salir" id="salir"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Cerrar sesión</button>
+        <a class="ghost sesion-btn boton-enlace" href="index.html" title="Ir a la página que ven los clientes" aria-label="Página que ven los clientes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span>Página</span></a>
+        <button class="ghost sesion-btn" id="ayudaBtn" title="¿Cómo se usa?" aria-label="Ayuda: cómo se usa"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg><span>Ayuda</span></button>
+        <button class="ghost sesion-btn" id="avisosBtn" title="Avisos al celular" aria-label="Avisos al celular"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span>Avisos</span></button>
+        <button class="ghost sesion-btn" id="miPass" title="Cambiar mi contraseña" aria-label="Clave: cambiar mi contraseña"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg><span>Clave</span></button>
+        <button class="sesion-btn salir" id="salir" title="Cerrar sesión" aria-label="Salir: cerrar sesión"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Salir</span></button>
       </div>
     </aside>
 
@@ -2111,7 +2112,8 @@
   function pintarPush() {
     const activo = !!push.sus && push.soportado && Notification.permission === "granted";
     ["avisosBtn", "avisosMovil"].forEach((id) => $(id)?.classList.toggle("activo", activo));
-    $("avisosBtnTxt").textContent = activo ? "Avisos activados" : "Avisos al celular";
+    const txtAvisos = activo ? "Avisos activados" : "Avisos al celular";
+    $("avisosBtn").title = txtAvisos; $("avisosBtn").setAttribute("aria-label", txtAvisos);
     const card = $("avisoPush");
     const iosSinInstalar = push.ios && !push.instalada;
     const mostrar = !activo && !pushLuego() && (push.soportado || iosSinInstalar) && window.Notification?.permission !== "denied";
@@ -6366,7 +6368,7 @@
     );
     p.push(
       [movil ? "#salirMovil" : "#salir", "Tu sesión", movil ? "Arriba cambias tu contraseña (candado) y cierras sesión al terminar." : "Aquí cambias tu contraseña y cierras sesión al terminar."],
-      [movil ? "#ayudaMovil" : "#ayudaBtn", "¿Te perdiste?", "Cada sección te enseña sus botones la primera vez que entras. Si se te olvida algo, toca «¿Cómo se usa?» y te lo repite. ¡Listo!"],
+      [movil ? "#ayudaMovil" : "#ayudaBtn", "¿Te perdiste?", "Cada sección te enseña sus botones la primera vez que entras. Si se te olvida algo, toca «Ayuda» (el signo de pregunta) y te lo repite. ¡Listo!"],
     );
     return p;
   }

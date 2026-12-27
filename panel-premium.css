@@ -113,7 +113,7 @@ html[data-estilo="premium"] .ayuda svg, html[data-estilo="premium"] .alerta.info
   html[data-estilo="premium"] .sidebar .tabs { scrollbar-color: var(--p-borde) transparent; }
   html[data-estilo="premium"] .sidebar .tabs::-webkit-scrollbar-thumb { background: var(--p-borde); }
 }
-html[data-estilo="premium"] .cuenta { background: var(--oro); color: #111; }
+html[data-estilo="premium"] .cuenta { background: var(--oro); color: var(--accent-ink); }
 html[data-estilo="premium"] .sidebar .sesion { border-top: 1px solid var(--p-borde); }
 html[data-estilo="premium"] .sidebar .sesion-btn.ghost { color: color-mix(in srgb, var(--text) 75%, transparent); font-size: .875rem; }
 html[data-estilo="premium"] .sidebar .sesion-btn.ghost svg { color: var(--muted); }

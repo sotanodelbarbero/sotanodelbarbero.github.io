@@ -1,0 +1,52 @@
+/* =========================================================
+   Menú de la compu: cada sección con su ícono en un círculo y el
+   nombre al lado. Vale para los tres estilos (Premium, Barbería y
+   Apple) y todos los temas: usa los colores de cada uno.
+   En celular el menú es la barra de abajo y no cambia.
+   ========================================================= */
+@media (min-width: 769px) {
+  #vistaApp .sidebar { --circulo: 38px; gap: 12px; padding-bottom: 12px; }
+
+  #vistaApp .tabs { gap: 1px; }
+  #vistaApp .tabs-grupo { margin: 14px 8px 4px; font-size: .8125rem; font-weight: 600; color: var(--muted); }
+  #vistaApp .tabs-grupo:first-child { margin-top: 0; }
+
+  #vistaApp .tabs button { gap: 12px; padding: 2px 10px 2px 4px; border-radius: 999px; color: var(--text);
+    font-size: 1rem; font-weight: 500; background: transparent; }
+  #vistaApp .tabs button::before { display: none; }
+  #vistaApp .tabs button svg { box-sizing: border-box; width: var(--circulo); height: var(--circulo); padding: 9px; border-radius: 50%;
+    color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent);
+    transition: background-color .15s ease, color .15s ease; }
+  #vistaApp .tabs button:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+  #vistaApp .tabs button:hover svg { background: color-mix(in srgb, var(--text) 16%, transparent); }
+
+  /* La sección abierta: círculo lleno del color del tema */
+  #vistaApp .tabs button[aria-selected="true"] { background: color-mix(in srgb, var(--oro) 13%, transparent); color: var(--text); font-weight: 700; }
+  #vistaApp .tabs button[aria-selected="true"] svg { background: var(--oro); color: var(--accent-ink); }
+
+  /* La fecha ya sale en Inicio: aquí le quitaba lugar a las secciones */
+  #vistaApp .sidebar .txt-hoy { display: none; }
+
+  /* Abajo: tu cuenta en una sola fila de círculos con su nombre */
+  #vistaApp .sidebar .sesion { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; padding-top: 10px; }
+  #vistaApp .sesion-quien { grid-column: 1 / -1; padding: 0 6px 8px; }
+  #vistaApp .sesion-quien .small { display: none; }
+  #vistaApp .sidebar .sesion-btn { flex-direction: column; justify-content: center; gap: 4px; min-height: 0; padding: 2px 0; border: 0;
+    border-radius: 10px; background: transparent; color: var(--text); font-size: .75rem; font-weight: 500; line-height: 1.2; opacity: 1; }
+  #vistaApp .sidebar .sesion-btn svg { box-sizing: border-box; width: 34px; height: 34px; padding: 8px; border-radius: 50%;
+    color: var(--text); background: color-mix(in srgb, var(--text) 9%, transparent); transition: background-color .15s ease; }
+  #vistaApp .sidebar .sesion-btn:hover { background: transparent; }
+  #vistaApp .sidebar .sesion-btn:hover svg { background: color-mix(in srgb, var(--text) 18%, transparent); }
+  #vistaApp .sidebar #avisosBtn.activo svg { background: var(--oro); color: var(--accent-ink); }
+  #vistaApp .sidebar .sesion-btn.salir { color: var(--bad); }
+  #vistaApp .sidebar .sesion-btn.salir svg { color: var(--bad); background: color-mix(in srgb, var(--bad) 13%, transparent); }
+  #vistaApp .sidebar .sesion-btn.salir:hover svg { background: color-mix(in srgb, var(--bad) 24%, transparent); }
+}
+/* Pantallas bajas: círculos un poco más chicos para que quepan más secciones */
+@media (min-width: 769px) and (max-height: 760px) {
+  #vistaApp .sidebar { --circulo: 32px; }
+  #vistaApp .tabs { gap: 1px; }
+  #vistaApp .tabs button { font-size: .9375rem; }
+  #vistaApp .tabs button svg { padding: 7px; }
+  #vistaApp .tabs-grupo { margin-top: 8px; }
+}
