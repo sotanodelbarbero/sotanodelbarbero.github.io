@@ -1,115 +1,89 @@
 /* =========================================================
-   «Abre tu barbería» en negro y dorado (igual que el inicio de sesión del panel).
-   A la izquierda el mensaje; a la derecha la caja con los pasos.
+   «Abre tu barbería»: a la izquierda el nombre como letrero de hoja
+   de oro (se escribe mientras lo tecleas); a la derecha la caja.
+   Mismos colores que el inicio de sesión del panel.
    ========================================================= */
 :root:root:root {
-  --bg: #0b0b0b; --surface: #141414; --surface-2: rgba(255, 255, 255, .05);
-  --line: rgba(255, 255, 255, .09); --text: #f2eee7; --muted: #a39d94;
-  --oro: #c9a063; --oro-2: #dbb987; --tint: #c9a063;
-  --ok: #4cc27a; --bad: #ef7a6e; --radius: 12px;
-  --serif: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bg: #15110d; --surface: #1e1914; --surface-2: rgba(239, 230, 214, .05);
+  --line: rgba(239, 230, 214, .1); --text: #efe6d6; --muted: #a89c8a;
+  --oro: #c99a45; --oro-1: #f3dc9c; --tint: #c99a45;
+  --ok: #6fcf8f; --bad: #ef8a7c; --radius: 10px;
+  --letra: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: dark;
 }
 body.reg-lujo {
   margin: 0; min-height: 100vh; min-height: 100dvh;
-  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(400px, 1fr); grid-template-rows: auto 1fr;
-  grid-template-areas: "marca caja" "texto caja";
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(360px, 440px); grid-template-rows: auto 1fr;
+  grid-template-areas: "marca caja" "vidrio caja"; gap: 0 clamp(24px, 5vw, 72px);
+  padding: 32px clamp(24px, 6vw, 96px); box-sizing: border-box;
   background: var(--bg); color: var(--text); font-family: var(--sans);
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
+.rl-marca { grid-area: marca; }
+.rl-marca b { font-family: var(--letra); font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em; }
 
-/* Fondo: luz dorada suave y unas tijeras grandes */
-.rl-arte { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
-  background:
-    radial-gradient(55% 55% at 22% 30%, rgba(201, 160, 99, .12), transparent 70%),
-    radial-gradient(50% 50% at 90% 100%, rgba(201, 160, 99, .07), transparent 70%),
-    linear-gradient(180deg, #0e0e0e, #090909); }
-.rl-tijeras { position: absolute; left: 26%; top: 54%; width: 36%; max-width: 520px; transform: translateY(-50%) rotate(-18deg); color: var(--oro); opacity: .07; }
-.rl-tijeras svg { display: block; width: 100%; height: auto; }
+/* El letrero */
+.rl-vidrio { grid-area: vidrio; align-self: center; min-width: 0; padding: 32px 0; }
+.letrero {
+  margin: 0; font-family: var(--letra); font-weight: 700;
+  font-size: clamp(2.75rem, 7vw, 6rem); line-height: .95; letter-spacing: -0.01em; overflow-wrap: anywhere;
+  background: linear-gradient(176deg, #f6e3ad 0%, #d9ad58 38%, #a87a30 55%, #e8c777 72%, #b88a3c 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(2px 3px 0 #000) drop-shadow(0 0 1px rgba(0, 0, 0, .6));
+}
+.rl-nota { margin: 20px 0 0; max-width: 420px; color: var(--muted); font-size: 1rem; line-height: 1.5; }
 
-.rl-marca, .rl-texto, .rl-caja { position: relative; z-index: 1; }
-.rl-marca { grid-area: marca; display: flex; align-items: center; gap: 12px; padding: 32px clamp(28px, 6vw, 88px) 0; }
-.rl-logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--oro);
-  border: 1px solid rgba(201, 160, 99, .45); background: rgba(201, 160, 99, .06); }
-.rl-logo svg { width: 22px; height: 22px; }
-.rl-marca small { display: block; font-size: .6875rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
-.rl-marca b { display: block; font-family: var(--serif); font-weight: 600; font-size: 1.5rem; line-height: 1.05; letter-spacing: .01em; }
+/* La caja */
+.rl-caja { grid-area: caja; align-self: center; width: 100%; box-sizing: border-box; margin: 24px 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 32px 30px 24px; }
+.rl-cab { margin: 0 0 22px; }
+.rl-cab h1 { margin: 0; font-family: var(--letra); font-weight: 600; font-size: 1.75rem; letter-spacing: -0.01em; line-height: 1.1; color: var(--text); }
+.rl-cab p { margin: 8px 0 0; color: var(--muted); font-size: .9375rem; }
 
-.rl-texto { grid-area: texto; align-self: center; padding: 40px clamp(28px, 6vw, 88px) 56px; max-width: 660px; }
-.rl-ceja { margin: 0 0 18px; color: var(--oro); font-size: .75rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
-.rl-titulo { margin: 0; font-family: var(--serif); font-weight: 600; font-size: clamp(2.75rem, 5.2vw, 4.75rem); line-height: .98; letter-spacing: -0.01em; }
-.rl-titulo em { font-style: normal; color: var(--oro); }
-.rl-sub { margin: 22px 0 0; max-width: 430px; color: color-mix(in srgb, var(--text) 80%, transparent); font-size: 1rem; line-height: 1.6; }
-.rl-ventajas { list-style: none; margin: 38px 0 0; padding: 0; display: grid; gap: 20px; }
-.rl-ventajas li { display: flex; gap: 14px; align-items: flex-start; }
-.rl-ventajas svg { width: 30px; height: 30px; flex: none; color: var(--oro); }
-.rl-ventajas b { display: block; font-weight: 600; font-size: .9375rem; }
-.rl-ventajas span { display: block; margin-top: 2px; font-size: .8125rem; color: var(--muted); }
-
-/* Caja con los pasos */
-.rl-caja { grid-area: caja; align-self: center; justify-self: center; width: min(440px, calc(100% - 48px)); margin: 32px 0;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 36px 34px 28px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
-.rl-cab { margin: 0 0 24px; }
-.rl-cab h1 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 2.25rem; letter-spacing: 0; line-height: 1.05; color: var(--text); }
-.rl-cab h1::after { content: ""; display: block; width: 36px; height: 2px; border-radius: 2px; background: var(--oro); margin-top: 12px; }
-.rl-cab p { margin: 14px 0 0; color: var(--muted); font-size: .875rem; }
-
-/* Campos: etiqueta arriba, caja oscura con borde fino */
+/* Campos: etiqueta arriba */
 .reg-lujo .grupo { background: none; box-shadow: none; border-radius: 0; overflow: visible; display: grid; gap: 16px; }
 .reg-lujo .grupo > .campo { display: block; padding: 0; min-height: 0; }
 .reg-lujo .grupo > .campo + .campo::before { display: none; }
-.reg-lujo .grupo > .campo label { display: block; width: auto; margin: 0 0 7px; font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.reg-lujo .grupo > .campo label { display: block; width: auto; margin: 0 0 6px; font-size: .875rem; font-weight: 600; color: var(--text); }
 .reg-lujo .grupo > .campo input, .reg-lujo input:not([type="checkbox"]) {
-  width: 100%; padding: 14px; border-radius: 8px; border: 1px solid var(--line); background: #0e0e0e; color: var(--text);
+  width: 100%; padding: 13px 14px; border-radius: 6px; border: 1px solid var(--line); background: #120f0b; color: var(--text);
   font: inherit; font-size: 1rem; transition: border-color .15s ease, box-shadow .15s ease; }
-.reg-lujo input::placeholder { color: #6c675f; }
-.reg-lujo input:focus, .reg-lujo .grupo > .campo input:focus { outline: none; border-color: var(--oro); box-shadow: 0 0 0 3px rgba(201, 160, 99, .18); }
+.reg-lujo input::placeholder { color: #6f6556; }
+.reg-lujo input:focus, .reg-lujo .grupo > .campo input:focus { outline: none; border-color: var(--oro); box-shadow: 0 0 0 3px rgba(201, 154, 69, .2); }
 .reg-lujo input[type="checkbox"] { accent-color: var(--oro); width: 16px; height: 16px; }
 
-.reg-lujo .enlace { margin: 8px 2px 0; font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
-.reg-lujo .enlace b { color: var(--oro-2); font-weight: 600; }
-.reg-lujo .acepto { display: flex; gap: 10px; align-items: flex-start; margin: 20px 2px 0; font-size: .8125rem; color: var(--muted); font-weight: 400; }
-.reg-lujo .acepto a, .reg-lujo .pie a { color: var(--oro); font-weight: 600; text-decoration: none; }
-.reg-lujo .acepto a:hover, .reg-lujo .pie a:hover { text-decoration: underline; }
+.reg-lujo .enlace { margin: 8px 0 0; font-size: .8125rem; color: var(--muted); overflow-wrap: anywhere; }
+.reg-lujo .enlace b { color: var(--text); font-weight: 600; }
+.reg-lujo .acepto { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 0; font-size: .875rem; color: var(--muted); font-weight: 400; }
+.reg-lujo .acepto a, .reg-lujo .pie a { color: var(--oro-1); font-weight: 600; }
 
 /* Botones */
 .reg-lujo button { font-family: var(--sans); }
-.reg-lujo button.primary.big { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 22px;
-  border: 0; border-radius: 8px; background: var(--oro); color: #15110a; font-weight: 700; font-size: .8125rem; letter-spacing: .12em; text-transform: uppercase; }
-.reg-lujo button.primary.big svg { width: 18px; height: 18px; transition: transform .2s ease; }
-.reg-lujo button.primary.big:hover { background: var(--oro-2); filter: none; }
-.reg-lujo button.primary.big:hover svg { transform: translateX(3px); }
-.reg-lujo button.big:not(.primary), .reg-lujo #btnCopiar { border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; background: transparent; color: var(--text); }
-.reg-lujo button.big:not(.primary):hover, .reg-lujo #btnCopiar:hover { border-color: var(--oro); color: var(--oro-2); }
-.reg-lujo button.ghost { color: var(--oro); width: 100%; }
-.reg-lujo .error { color: var(--bad); text-align: center; margin-top: 12px; min-height: 1.2em; font-size: .875rem; }
-.reg-lujo .pie { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; font-size: .875rem; color: var(--muted); }
+.reg-lujo button.primary.big { width: 100%; min-height: 50px; margin-top: 20px; border: 0; border-radius: 6px;
+  background: var(--oro); color: #1a1209; font-weight: 700; font-size: 1rem; letter-spacing: 0; text-transform: none; }
+.reg-lujo button.primary.big:hover { background: #d6aa57; filter: none; }
+.reg-lujo button.big:not(.primary), .reg-lujo #btnCopiar { border: 1px solid rgba(239, 230, 214, .18); border-radius: 6px; background: transparent; color: var(--text); }
+.reg-lujo button.big:not(.primary):hover, .reg-lujo #btnCopiar:hover { border-color: var(--oro); }
+.reg-lujo button.ghost { color: var(--oro-1); width: 100%; }
+.reg-lujo .error { color: var(--bad); margin-top: 12px; min-height: 1.2em; font-size: .9375rem; }
+.reg-lujo .pie { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: .875rem; color: var(--muted); }
 
 /* Pasos 2 y 4 */
-.reg-lujo .card { background: transparent; border: 0; box-shadow: none; padding: 0; }
-.reg-lujo .grande { font-size: 2.75rem; text-align: center; margin: 0 0 10px; }
+.reg-lujo .card { background: transparent; border: 0; box-shadow: none; padding: 0; text-align: left !important; }
 .reg-lujo .card p { margin: 0 0 10px; }
 .reg-lujo .muted { color: var(--muted); }
-.reg-lujo #listoNombre { color: var(--oro-2); font-family: var(--serif); font-size: 1.5rem; font-weight: 600; }
 .reg-lujo .copiar { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-.reg-lujo .copiar code { flex: 1; background: #0e0e0e; border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; overflow-wrap: anywhere; font-size: .875rem; color: var(--oro-2); }
+.reg-lujo .copiar code { flex: 1; background: #120f0b; border: 1px solid var(--line); border-radius: 6px; padding: 11px 12px; overflow-wrap: anywhere; font-size: .875rem; color: var(--text); }
 .reg-lujo .lista { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
 .reg-lujo .lista li { margin: 6px 0; }
 .reg-lujo .lista b { color: var(--text); }
-.reg-lujo #cargando { color: var(--muted); text-align: center; padding: 20px 0; }
-.reg-lujo .paso { animation: rlEntra .35s cubic-bezier(.2, .8, .2, 1); }
-@keyframes rlEntra { from { opacity: 0; transform: translateY(8px); } }
+.reg-lujo #cargando { color: var(--muted); padding: 20px 0; }
 
-/* Celular: el mensaje arriba (más corto) y la caja abajo */
-@media (max-width: 880px) {
-  body.reg-lujo { grid-template-columns: 1fr; grid-template-rows: auto auto auto; grid-template-areas: "marca" "texto" "caja"; }
-  .rl-marca { padding: 22px 22px 0; }
-  .rl-texto { padding: 40px 22px 28px; }
-  .rl-sub { font-size: .9375rem; }
-  .rl-ventajas { display: none; }
-  .rl-tijeras { width: 70%; left: 45%; top: 22%; }
-  .rl-caja { width: calc(100% - 32px); margin: 0 auto 32px; padding: 28px 22px 22px; }
+@media (max-width: 860px) {
+  body.reg-lujo { grid-template-columns: 1fr; grid-template-rows: auto auto auto; grid-template-areas: "marca" "vidrio" "caja"; padding: 22px 18px 32px; }
+  .rl-vidrio { padding: 28px 0 8px; }
+  .letrero { font-size: clamp(2.5rem, 12vw, 3.5rem); }
+  .rl-nota { font-size: .9375rem; }
+  .rl-caja { padding: 24px 20px 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .reg-lujo .paso { animation: none; } }

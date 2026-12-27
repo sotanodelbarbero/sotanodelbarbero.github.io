@@ -2,26 +2,26 @@
    Estilo «Premium» del panel (el que viene de fábrica).
    Ajustes → Personalizar → Estilo → Premium.
 
-   Negro carbón con dorado, títulos con letra elegante (Cormorant)
-   y el resto con la letra del sistema. Cajas con borde fino,
-   botón principal dorado y lo elegido marcado en dorado.
+   Café muy oscuro (como el cuero de los sillones) con latón,
+   títulos en Zilla Slab (la letra de los letreros pintados) y el resto
+   con la letra del sistema. Botón principal de latón.
    Con «Tema → Claro» queda en marfil con dorado.
    Se carga después de los estilos del panel, así que aquí manda esto.
    ========================================================= */
 html[data-estilo="premium"]:root:root:root:root {
-  --bg: #0d0d0d; --surface: #161616; --surface-2: rgba(255, 255, 255, .05);
-  --line: rgba(255, 255, 255, .08); --text: #f2eee7; --muted: #9b958c;
-  --bar: rgba(13, 13, 13, .8); --fondo-dlg: #171717; --fondo-side: #0a0a0a;
+  --bg: #15110d; --surface: #1e1914; --surface-2: rgba(239, 230, 214, .05);
+  --line: rgba(239, 230, 214, .08); --text: #efe6d6; --muted: #a89c8a;
+  --bar: rgba(21, 17, 13, .85); --fondo-dlg: #201a15; --fondo-side: #110e0b;
   --oro-2: color-mix(in srgb, var(--oro) 78%, white);
   --tint: var(--oro);
   --ok: #4cc27a; --warn: #e2a23b; --bad: #ef5a4c;
-  --radius: 14px;
-  --p-borde: rgba(255, 255, 255, .08);
-  --p-campo: #111111;
-  --p-sombra: 0 1px 0 rgba(255, 255, 255, .02) inset, 0 12px 32px rgba(0, 0, 0, .35);
+  --radius: 10px;
+  --p-borde: rgba(239, 230, 214, .08);
+  --p-campo: #120f0b;
+  --p-sombra: none;
   --p-sombra-alta: 0 30px 80px rgba(0, 0, 0, .65);
   --p-sel: color-mix(in srgb, var(--oro) 12%, transparent);
-  --serif: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
+  --serif: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
   --display: var(--serif);
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: dark;
@@ -48,17 +48,12 @@ html[data-estilo="premium"] body {
 }
 html[data-estilo="premium"] body::before { display: none; }
 html[data-estilo="premium"] .page-title, html[data-estilo="premium"] .hero h1 {
-  font-family: var(--serif); text-transform: none; font-weight: 600;
-  font-size: 2.75rem; letter-spacing: -0.01em; line-height: 1.02; color: var(--text);
+  font-family: var(--serif); text-transform: none; font-weight: 700;
+  font-size: 2.375rem; letter-spacing: -0.015em; line-height: 1.05; color: var(--text);
 }
-/* Rayita dorada bajo el título, como en la muestra */
-html[data-estilo="premium"] .page-title::after {
-  content: ""; display: block; width: 36px; height: 2px; border-radius: 2px; margin-top: 12px; background: var(--oro);
-}
-html[data-estilo="premium"] .saludo .page-title::after { display: none; }
-html[data-estilo="premium"] .saludo p { color: var(--oro); font-size: .75rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; margin-top: 10px; }
+html[data-estilo="premium"] .saludo p { color: var(--muted); font-size: 1rem; margin-top: 6px; }
 html[data-estilo="premium"] h2 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.01em; }
-html[data-estilo="premium"] dialog h2 { font-family: var(--serif); font-weight: 600; font-size: 1.625rem; letter-spacing: 0; }
+html[data-estilo="premium"] dialog h2 { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; letter-spacing: -0.01em; }
 
 /* ---------- Cajas: carbón con borde fino ---------- */
 html[data-estilo="premium"] .card, html[data-estilo="premium"] .kpi,
@@ -79,13 +74,13 @@ html[data-estilo="premium"] .kpi .v {
   font-family: var(--sans); font-weight: 600; letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums; font-size: 1.875rem; color: var(--text);
 }
-html[data-estilo="premium"] .kpi .l { font-size: .6875rem; font-weight: 600; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 4px; }
+html[data-estilo="premium"] .kpi .l { font-size: .8125rem; font-weight: 500; color: var(--muted); margin-top: 4px; }
 html[data-estilo="premium"] .kpi:last-child .v { color: var(--oro-2); }
 html[data-estilo="premium"] .m-datos .v, html[data-estilo="premium"] .pf-numeros .v, html[data-estilo="premium"] .prox .h {
   font-family: var(--sans); font-weight: 600; letter-spacing: -0.02em;
 }
 html[data-estilo="premium"] .pf-pct { font-family: var(--serif); font-weight: 600; color: var(--oro-2); }
-html[data-estilo="premium"] .pf-cab h2 { font-family: var(--serif); text-transform: none; font-weight: 600; letter-spacing: 0; font-size: 2.25rem; }
+html[data-estilo="premium"] .pf-cab h2 { font-family: var(--serif); text-transform: none; font-weight: 700; letter-spacing: -0.015em; font-size: 2rem; }
 html[data-estilo="premium"] .m-datos, html[data-estilo="premium"] .pf-numeros, html[data-estilo="premium"] .dc-datos { background: var(--p-borde); }
 html[data-estilo="premium"] .m-datos div, html[data-estilo="premium"] .pf-numeros div, html[data-estilo="premium"] .dc-datos div { background: var(--p-campo); }
 html[data-estilo="premium"] .avatar {
@@ -107,8 +102,8 @@ html[data-estilo="premium"] .ayuda svg, html[data-estilo="premium"] .alerta.info
 /* ---------- Barra lateral ---------- */
 @media (min-width: 769px) {
   html[data-estilo="premium"] .sidebar { background: var(--fondo-side); border-right: 1px solid var(--p-borde); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  html[data-estilo="premium"] .sidebar .brand h1 { font-family: var(--serif); text-transform: none; font-weight: 600; font-size: 1.375rem; letter-spacing: .01em; line-height: 1.05; }
-  html[data-estilo="premium"] .tabs-grupo { font-size: .6875rem; font-weight: 600; color: var(--oro); letter-spacing: .16em; text-transform: uppercase; margin: 20px 12px 8px; }
+  html[data-estilo="premium"] .sidebar .brand h1 { font-family: var(--serif); text-transform: none; font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em; line-height: 1.1; }
+  html[data-estilo="premium"] .tabs-grupo { font-size: .8125rem; font-weight: 600; color: var(--muted); letter-spacing: 0; text-transform: none; margin: 20px 12px 6px; }
   html[data-estilo="premium"] .tabs button { color: color-mix(in srgb, var(--text) 82%, transparent); font-weight: 500; font-size: .9375rem; border-radius: 8px; padding: 9px 12px; position: relative; }
   html[data-estilo="premium"] .tabs button svg { color: var(--muted); width: 20px; height: 20px; }
   html[data-estilo="premium"] .tabs button:hover { background: var(--surface-2); color: var(--text); }
@@ -144,7 +139,7 @@ html[data-estilo="premium"] .mas-item[aria-current="true"] { border-color: var(-
 html[data-estilo="premium"] button:not(.seg button):not(.tabs button):not(.color-op):not(.opcion) { border-radius: 8px; }
 html[data-estilo="premium"] button.primary, html[data-estilo="premium"] .primary {
   background: var(--oro); color: var(--accent-ink); border-color: transparent;
-  font-weight: 700; font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase;
+  font-weight: 650; font-size: .9375rem; letter-spacing: 0; text-transform: none;
 }
 html[data-estilo="premium"] button.primary:hover { background: var(--oro-2); filter: none; }
 html[data-estilo="premium"] button:not([class]):not([role="tab"]),
@@ -208,90 +203,60 @@ html[data-estilo="premium"] #personalizar .no-premium { display: none; }
 }
 
 /* =========================================================
-   Inicio de sesión (siempre negro y dorado)
+   Inicio de sesión: el nombre de la barbería como letrero
+   de hoja de oro en el vidrio, y al lado la caja para entrar.
    ========================================================= */
 #vistaLogin.login-lujo {
-  --l-oro: #c9a063; --l-oro-2: #dbb987; --l-fondo: #0b0b0b; --l-caja: #141414; --l-borde: rgba(255, 255, 255, .09);
-  --l-texto: #f2eee7; --l-gris: #a39d94;
-  --l-serif: "Cormorant Garamond", "Cormorant", Garamond, "Times New Roman", serif;
-  --l-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --l-oro-1: #f3dc9c; --l-oro-2: #c99a45; --l-oro-3: #8a6224; --l-fondo: #15110d; --l-caja: #1e1914;
+  --l-borde: rgba(239, 230, 214, .1); --l-texto: #efe6d6; --l-gris: #a89c8a;
+  --l-letra: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
+  --l-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   position: fixed; inset: 0; z-index: 20; overflow-y: auto;
-  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr); grid-template-rows: auto 1fr auto;
-  grid-template-areas: "marca caja" "texto caja" "ventajas caja";
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(360px, 440px); align-items: center; gap: 0 clamp(24px, 5vw, 72px);
+  padding: 40px clamp(24px, 6vw, 96px);
   background: var(--l-fondo); color: var(--l-texto); font-family: var(--l-sans);
   -webkit-font-smoothing: antialiased; color-scheme: dark;
 }
-#vistaLogin.login-lujo .ll-arte { grid-column: 1 / -1; grid-row: 1 / -1; position: relative; overflow: hidden; background: #0e0e0e; }
-#vistaLogin.login-lujo .ll-foto { position: absolute; inset: 0; background: center / cover no-repeat; filter: saturate(.85) contrast(1.05); opacity: 0; transform: scale(1.04);
-  transition: opacity .9s ease, transform 2.4s cubic-bezier(.2, .8, .2, 1); }
-#vistaLogin.login-lujo.con-foto .ll-foto { opacity: 1; transform: none; }
-#vistaLogin.login-lujo .ll-arte::after { content: ""; position: absolute; inset: 0;
-  background:
-    linear-gradient(90deg, rgba(11, 11, 11, .96) 0%, rgba(11, 11, 11, .78) 40%, rgba(11, 11, 11, .6) 62%, rgba(11, 11, 11, .92) 100%),
-    linear-gradient(0deg, rgba(11, 11, 11, .9) 0%, transparent 40%),
-    radial-gradient(70% 60% at 85% 20%, rgba(201, 160, 99, .14), transparent 70%); }
-#vistaLogin.login-lujo .ll-tijeras { position: absolute; left: 30%; top: 50%; width: 34%; max-width: 520px; transform: translateY(-50%) rotate(-18deg);
-  color: var(--l-oro); opacity: .13; z-index: 1; }
-#vistaLogin.login-lujo.con-foto .ll-tijeras { display: none; }
-#vistaLogin.login-lujo .ll-tijeras svg { width: 100%; height: auto; display: block; }
+#vistaLogin.login-lujo .ll-foto { position: absolute; inset: 0; z-index: 0; background: center / cover no-repeat; opacity: 0; transition: opacity .8s ease; }
+#vistaLogin.login-lujo.con-foto .ll-foto { opacity: .28; filter: grayscale(.4) brightness(.8); }
+#vistaLogin.login-lujo .ll-vidrio, #vistaLogin.login-lujo .ll-caja { position: relative; z-index: 1; }
 
-#vistaLogin.login-lujo .ll-marca { grid-area: marca; position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 32px clamp(28px, 6vw, 88px) 0; }
-#vistaLogin.login-lujo .ll-marca img { width: 44px; height: 44px; border-radius: 12px; object-fit: contain; background: #fff; }
-#vistaLogin.login-lujo .ll-marca small { display: block; font-size: .6875rem; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--l-gris); }
-#vistaLogin.login-lujo .ll-marca b { display: block; font-family: var(--l-serif); font-weight: 600; font-size: 1.5rem; line-height: 1.05; letter-spacing: .01em; }
+/* El letrero */
+#vistaLogin.login-lujo .ll-vidrio { padding: 24px 0; min-width: 0; }
+#vistaLogin.login-lujo .ll-logo { display: block; width: 64px; height: 64px; border-radius: 14px; object-fit: contain; background: #fff; margin: 0 0 28px; }
+.letrero {
+  margin: 0; font-family: var(--l-letra, "Zilla Slab", Georgia, serif); font-weight: 700;
+  font-size: clamp(2.75rem, 7vw, 6rem); line-height: .95; letter-spacing: -0.01em; overflow-wrap: anywhere;
+  background: linear-gradient(176deg, #f6e3ad 0%, #d9ad58 38%, #a87a30 55%, #e8c777 72%, #b88a3c 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(2px 3px 0 #000) drop-shadow(0 0 1px rgba(0, 0, 0, .6));
+}
+#vistaLogin.login-lujo .ll-pie-letrero { margin: 18px 0 0; font-size: 1rem; color: var(--l-gris); }
 
-#vistaLogin.login-lujo .ll-texto { grid-area: texto; position: relative; z-index: 2; align-self: center; padding: 40px clamp(28px, 6vw, 88px); max-width: 640px; }
-#vistaLogin.login-lujo .ll-ceja { margin: 0 0 18px; color: var(--l-oro); font-size: .75rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
-#vistaLogin.login-lujo .ll-titulo { margin: 0; font-family: var(--l-serif); font-weight: 600; font-size: clamp(2.75rem, 5.4vw, 4.75rem); line-height: .98; letter-spacing: -0.01em; color: var(--l-texto); }
-#vistaLogin.login-lujo .ll-titulo em { font-style: normal; color: var(--l-oro); }
-#vistaLogin.login-lujo .ll-sub { margin: 22px 0 0; max-width: 380px; color: color-mix(in srgb, var(--l-texto) 82%, transparent); font-size: 1rem; line-height: 1.55; }
-
-#vistaLogin.login-lujo .ll-ventajas { grid-area: ventajas; position: relative; z-index: 2; list-style: none; margin: 0; display: flex; flex-wrap: wrap; gap: 18px 36px;
-  padding: 0 clamp(28px, 6vw, 88px) 36px; }
-#vistaLogin.login-lujo .ll-ventajas li { display: flex; gap: 12px; align-items: flex-start; }
-#vistaLogin.login-lujo .ll-ventajas svg { width: 30px; height: 30px; color: var(--l-oro); flex: none; }
-#vistaLogin.login-lujo .ll-ventajas b { display: block; font-weight: 600; font-size: .9375rem; }
-#vistaLogin.login-lujo .ll-ventajas span { display: block; font-size: .8125rem; color: var(--l-gris); margin-top: 2px; }
-
-#vistaLogin.login-lujo .ll-caja { grid-area: caja; position: relative; z-index: 2; align-self: center; justify-self: center; width: min(420px, calc(100% - 48px)); margin: 32px 0;
-  background: var(--l-caja); border: 1px solid var(--l-borde); border-radius: 16px; padding: 36px 34px 28px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
-#vistaLogin.login-lujo .ll-caja h2 { margin: 0; font-family: var(--l-serif); font-weight: 600; font-size: 2.125rem; letter-spacing: 0; color: var(--l-texto); text-align: left; }
-#vistaLogin.login-lujo .ll-caja h2::after { content: ""; display: block; width: 36px; height: 2px; border-radius: 2px; background: var(--l-oro); margin-top: 12px; }
-#vistaLogin.login-lujo .ll-caja-sub { margin: 14px 0 22px; color: var(--l-gris); font-size: .875rem; }
-#vistaLogin.login-lujo form { display: grid; gap: 0; }
-#vistaLogin.login-lujo label { display: block; margin: 0 0 7px; font-size: .75rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--l-gris); }
-#vistaLogin.login-lujo input { width: 100%; margin: 0 0 18px; padding: 14px 14px; border-radius: 8px; border: 1px solid var(--l-borde); background: #0e0e0e; color: var(--l-texto);
+/* La caja */
+#vistaLogin.login-lujo .ll-caja { background: var(--l-caja); border: 1px solid var(--l-borde); border-radius: 10px; padding: 32px 30px 24px; }
+#vistaLogin.login-lujo .ll-caja h2 { margin: 0; font-family: var(--l-letra); font-weight: 600; font-size: 1.75rem; letter-spacing: -0.01em; color: var(--l-texto); text-align: left; }
+#vistaLogin.login-lujo .ll-caja-sub { margin: 8px 0 24px; color: var(--l-gris); font-size: .9375rem; line-height: 1.45; }
+#vistaLogin.login-lujo form { display: grid; }
+#vistaLogin.login-lujo label { display: block; margin: 0 0 6px; font-size: .875rem; font-weight: 600; color: var(--l-texto); }
+#vistaLogin.login-lujo input { width: 100%; margin: 0 0 18px; padding: 13px 14px; border-radius: 6px; border: 1px solid var(--l-borde); background: #120f0b; color: var(--l-texto);
   font: inherit; font-size: 1rem; transition: border-color .15s ease, box-shadow .15s ease; }
-#vistaLogin.login-lujo input::placeholder { color: #6c675f; }
-#vistaLogin.login-lujo input:focus { outline: none; border-color: var(--l-oro); box-shadow: 0 0 0 3px rgba(201, 160, 99, .18); }
-#vistaLogin.login-lujo button.primary.big { margin-top: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 8px;
-  background: var(--l-oro); color: #15110a; font-weight: 700; font-size: .8125rem; letter-spacing: .12em; text-transform: uppercase; }
-#vistaLogin.login-lujo button.primary.big svg { width: 18px; height: 18px; transition: transform .2s ease; }
-#vistaLogin.login-lujo button.primary.big:hover { background: var(--l-oro-2); filter: none; }
-#vistaLogin.login-lujo button.primary.big:hover svg { transform: translateX(3px); }
-#vistaLogin.login-lujo .error { text-align: center; color: #ef7a6e; }
-#vistaLogin.login-lujo .ll-seguro { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 0; font-size: .8125rem; color: var(--l-gris); }
-#vistaLogin.login-lujo .ll-seguro svg { width: 15px; height: 15px; color: var(--l-oro); }
-#vistaLogin.login-lujo .ll-registro { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--l-borde); text-align: center; font-size: .875rem; color: var(--l-gris); }
-#vistaLogin.login-lujo .ll-registro a { color: var(--l-oro); font-weight: 600; text-decoration: none; }
-#vistaLogin.login-lujo .ll-registro a:hover { text-decoration: underline; }
+#vistaLogin.login-lujo input::placeholder { color: #6f6556; }
+#vistaLogin.login-lujo input:focus { outline: none; border-color: var(--l-oro-2); box-shadow: 0 0 0 3px rgba(201, 154, 69, .2); }
+#vistaLogin.login-lujo button.primary.big { margin-top: 4px; min-height: 50px; border-radius: 6px; border: 0;
+  background: var(--l-oro-2); color: #1a1209; font-weight: 700; font-size: 1rem; letter-spacing: 0; text-transform: none; }
+#vistaLogin.login-lujo button.primary.big:hover { background: #d6aa57; filter: none; }
+#vistaLogin.login-lujo .error { text-align: left; color: #ef8a7c; font-size: .9375rem; }
+#vistaLogin.login-lujo .ll-registro { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--l-borde); font-size: .875rem; color: var(--l-gris); }
+#vistaLogin.login-lujo .ll-registro a { color: var(--l-oro-1); font-weight: 600; }
 
-/* Celular: foto y título arriba, la caja abajo */
 @media (max-width: 860px) {
-  #vistaLogin.login-lujo { grid-template-columns: 1fr; grid-template-rows: auto auto auto auto; grid-template-areas: "marca" "texto" "caja" "ventajas"; }
-  #vistaLogin.login-lujo .ll-arte { grid-column: 1; grid-row: 1 / 3; }
-  #vistaLogin.login-lujo .ll-arte::after { background: linear-gradient(180deg, rgba(11, 11, 11, .55) 0%, rgba(11, 11, 11, .8) 60%, #0b0b0b 100%); }
-  #vistaLogin.login-lujo .ll-tijeras { width: 70%; left: 48%; }
-  #vistaLogin.login-lujo .ll-marca { padding: 22px 22px 0; }
-  #vistaLogin.login-lujo .ll-texto { padding: 48px 22px 34px; }
-  #vistaLogin.login-lujo .ll-sub { font-size: .9375rem; }
-  #vistaLogin.login-lujo .ll-caja { width: calc(100% - 32px); margin: 0 auto; padding: 28px 22px 22px; }
-  #vistaLogin.login-lujo .ll-ventajas { padding: 28px 22px 32px; flex-direction: column; gap: 16px; }
+  #vistaLogin.login-lujo { grid-template-columns: 1fr; align-content: start; padding: 28px 18px 32px; }
+  #vistaLogin.login-lujo .ll-vidrio { padding: 12px 4px 28px; }
+  #vistaLogin.login-lujo .ll-logo { width: 52px; height: 52px; margin-bottom: 20px; }
+  #vistaLogin.login-lujo .ll-caja { padding: 24px 20px 20px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  #vistaLogin.login-lujo .ll-foto { transition: opacity .3s ease; transform: none; }
-}
+@media (prefers-reduced-motion: reduce) { #vistaLogin.login-lujo .ll-foto { transition: none; } }
 
 /* =========================================================
    Temas del estilo Premium (Ajustes → Personalizar → Tema)
