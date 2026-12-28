@@ -84,6 +84,7 @@
       if (r.perdido || r.estado === "pendiente") { avisar("Estamos confirmando tu pago", "No cierres esta página ni pagues otra vez.", ""); r = await seguir(id); }
       if (r.estado === "pagado") return listo(r.mensaje);
       if (r.estado === "pendiente") return avisar("Tu pago está en revisión", "Stripe lo está revisando. En cuanto lo apruebe, tu acceso se extiende solo. No pagues otra vez.");
+      if (datos.prueba && r.estado === "rechazado") return fallo("No pasó. En modo de prueba solo sirve la tarjeta 4242 4242 4242 4242; las tarjetas de verdad se rechazan y no se les cobra.");
       fallo(r.mensaje || r.error || "No se pudo completar el pago. Intenta otra vez.");
     } catch { fallo("Algo falló. Revisa tu internet y tu panel antes de pagar otra vez."); } finally { ocupar(false); }
   }
