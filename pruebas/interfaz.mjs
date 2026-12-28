@@ -144,6 +144,19 @@ await prueba("Al cerrar un día en vivo se descarta la hora que estaba seleccion
   assert.equal(ejecutar(c, "sel.hora"), null);
 });
 
+await prueba("«Cómo llegar» usa el punto exacto y, si no hay, la dirección", () => {
+  const de = (cfg) => { const c = vm.createContext({ window: { BARBERIA: cfg }, encodeURIComponent }); ejecutar(c, leer("llegar.js")); return c.window.Llegar; };
+  const panel = entorno(); ejecutar(panel, tramo(leer("panel.html"), "  const puntoDe = (x)", "  // Usa los campos de camposPunto()"));
+  const mapa = ejecutar(panel, "mapaDe({ lat: 19.04331234567, lon: -98.1981 })");
+  assert.equal(JSON.stringify(ejecutar(panel, `puntoDe({ mapa: ${JSON.stringify(mapa)} })`)), '{"lat":19.043312,"lon":-98.1981}');
+  const p = de({ direccion: "Calle 1", mapa });
+  assert.equal(p.punto(), "19.043312,-98.1981"); assert.equal(p.google(), "https://www.google.com/maps/dir/?api=1&destination=19.043312%2C-98.1981");
+  assert.match(p.waze(), /ll=19\.043312%2C-98\.1981/); assert.match(p.mapa("19.1,-98.2"), /saddr=19\.1%2C-98\.2&daddr=19\.043312%2C-98\.1981/);
+  const d = de({ direccion: "Calle 1 & 2" }); assert.match(d.google(), /destination=Calle%201%20%26%202$/); assert.match(d.waze(), /q=Calle%201%20%26%202$/);
+  const viejo = de({ direccion: "", mapa: "https://maps.app.goo.gl/x" }); assert.equal(viejo.google(), "https://maps.app.goo.gl/x"); assert.equal(viejo.waze(), "");
+  assert.equal(de({}).hay(), false);
+});
+
 await prueba("El checador entiende coordenadas y enlaces largos de Google Maps", () => {
   const c = entorno(); ejecutar(c, tramo(leer("panel.html"), "  function coordsDe(txt) {", "  let mapaListo = null;"));
   const de = (s) => JSON.stringify(ejecutar(c, `coordsDe(${JSON.stringify(s)})`));

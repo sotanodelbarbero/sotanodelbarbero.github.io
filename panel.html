@@ -1530,6 +1530,12 @@
           <div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="primary" id="ngGuardar" style="flex:0 0 auto">Guardar</button></div>
         </div>
       </form>
+      <div class="card solo-admin hidden" style="margin-top:16px" id="cardUbicacion">
+        <h2 id="ubTitulo">Ubicación</h2>
+        <p class="muted" style="margin:6px 0 4px">Tus clientes ven el mapa en tu página y la ruta para llegar desde donde estén.</p>
+        <p id="ubTexto" style="margin:8px 0 12px"></p>
+        <div class="fila" style="flex-wrap:wrap;gap:8px"><button class="primary" type="button" id="ubPoner" style="flex:0 0 auto">Poner ubicación</button><a class="boton-enlace hidden" id="ubVer" target="_blank" rel="noopener" style="flex:0 0 auto">Ver cómo queda</a></div>
+      </div>
       <div class="card solo-admin hidden" style="margin-top:16px" id="cardSucursales">
         <h2>Sucursales</h2>
         <p class="muted" style="margin:6px 0 12px">Cada una tiene sus precios, barberos, fila, citas, horario, productos y caja. Los clientes y sus sellos se comparten.</p>
@@ -1911,33 +1917,57 @@
   }
   document.querySelectorAll(".suc-sel").forEach((el) => (el.onchange = () => irSucursal(el.value)));
 
+  // ---------- Ubicación: dirección y punto en el mapa, para «Cómo llegar» ----------
+  function pintarUbicacion() {
+    $("cardUbicacion").classList.toggle("hidden", !haySucursales() || !esAdmin()); if (!haySucursales()) return;
+    const listo = suc.direccion || suc.mapa;
+    $("ubTitulo").textContent = variasSuc() ? `Ubicación de ${suc.nombre}` : "Ubicación";
+    $("ubTexto").textContent = !listo ? "Todavía no la pones: tus clientes no saben dónde estás."
+      : (suc.direccion || "Sin dirección escrita") + (puntoDe(suc) ? ". Punto en el mapa listo." : suc.mapa ? "" : ". Falta el punto exacto en el mapa.");
+    $("ubPoner").textContent = listo ? "Cambiar ubicación" : "Poner ubicación";
+    $("ubVer").classList.toggle("hidden", !listo || !suc.activa); $("ubVer").href = enlaceCliente("") + "#visitanos";
+  }
+  function editarUbicacion(x) {
+    abrirSimple(variasSuc() ? `Ubicación de ${x.nombre}` : "Ubicación de tu barbería", `${camposPunto('Dirección <span class="muted small">(la ven los clientes)</span>', x.direccion)}
+      <p class="aviso-form">Escribe la dirección y toca «Buscar», o toca «Usar mi ubicación actual» si estás en la barbería. Si el punto no quedó en la puerta, muévelo.</p>`, async () => {
+      const direccion = $("acBuscar").value.trim() || null, p = lugar.punto();
+      if (direccion && (/^https?:/i.test(direccion) || coordsDe(direccion))) return "Eso es un enlace o coordenadas: toca «Buscar» y luego escribe la dirección con calle y número.";
+      // Un enlace de mapa puesto a mano (de antes) se conserva mientras no se elija un punto
+      const mapa = p ? mapaDe(p) : puntoDe(x) ? null : x.mapa || null;
+      const { data, error } = await db.from("sucursales").update({ direccion, mapa }).eq("id", x.id).select("*");
+      if (error || !data.length) return "No se pudo guardar: " + (error?.message || "sin permiso");
+      Object.assign(x, data[0]); aplicarSucursal(); pintarSucursales(); toast(direccion || mapa ? "Ubicación guardada" : "Ubicación quitada"); return null;
+    });
+    const lugar = mapaPunto({ punto: puntoDe(x), centro: x.id === suc.id && che.config?.lat != null ? che.config : null, soloDireccion: true,
+      guardado: "Punto guardado ✓ Puedes moverlo en el mapa.", vacio: "Falta el punto en el mapa: con él la ruta llega hasta la puerta." });
+  }
+  $("ubPoner").onclick = () => editarUbicacion(suc);
+
   function pintarSucursales() {
+    pintarUbicacion();
     $("btnSucursal").disabled = !haySucursales();
     $("listaSucursales").innerHTML = !haySucursales() ? '<p class="muted small" style="margin:0">Falta ejecutar <b>24_sucursales.sql</b> en Supabase.</p>'
       : sucursales.map((x) => `<div class="rec-fila"><div class="q"><b>${esc(x.nombre)}</b>${x.activa ? "" : ' <span class="badge cancelado">oculta</span>'}${variasSuc() && x.id === suc.id ? ' <span class="badge cobrado">la estás viendo</span>' : ""}
           <span class="muted small">${esc(x.direccion || "Sin dirección")}${x.whatsapp ? " · WhatsApp " + esc(x.whatsapp) : ""}</span></div>
-        <div class="fila" style="flex:0 0 auto;gap:6px;flex-wrap:wrap">${x.activa ? "" : `<button type="button" class="primary" data-suc-abrir="${x.id}">Abrir a clientes</button>`}${x.id === suc.id ? "" : `<button type="button" data-suc-ver="${x.id}">Ver</button>`}<button type="button" data-suc-editar="${x.id}">Editar</button></div></div>`).join("");
+        <div class="fila" style="flex:0 0 auto;gap:6px;flex-wrap:wrap">${x.activa ? "" : `<button type="button" class="primary" data-suc-abrir="${x.id}">Abrir a clientes</button>`}${x.id === suc.id ? "" : `<button type="button" data-suc-ver="${x.id}">Ver</button>`}${variasSuc() ? `<button type="button" data-suc-ubi="${x.id}">Ubicación</button>` : ""}<button type="button" data-suc-editar="${x.id}">Editar</button></div></div>`).join("");
   }
   const camposSucursal = (x = {}) => `
     <label for="uNombre">Nombre</label><input id="uNombre" maxlength="60" required autocomplete="off" placeholder="Centro" value="${esc(x.nombre)}">
-    <label for="uDir">Dirección <span class="muted small">(la ven los clientes)</span></label><input id="uDir" maxlength="200" autocomplete="off" placeholder="Calle, número, colonia" value="${esc(x.direccion)}">
-    <label for="uWa">WhatsApp <span class="muted small">(vacío = el de siempre)</span></label><input id="uWa" type="tel" inputmode="tel" maxlength="15" autocomplete="off" placeholder="10 dígitos" value="${esc(x.whatsapp)}">
-    <label for="uMapa">Enlace de Google Maps <span class="muted small">(opcional)</span></label><input id="uMapa" type="url" maxlength="500" autocomplete="off" placeholder="https://maps.app.goo.gl/…" value="${esc(x.mapa)}">`;
+    <label for="uWa">WhatsApp <span class="muted small">(vacío = el de siempre)</span></label><input id="uWa" type="tel" inputmode="tel" maxlength="15" autocomplete="off" placeholder="10 dígitos" value="${esc(x.whatsapp)}">`;
   function leerSucursal() {
-    const d = { nombre: $("uNombre").value.trim(), direccion: $("uDir").value.trim() || null, whatsapp: $("uWa").value.replace(/\D/g, "") || null, mapa: $("uMapa").value.trim() || null };
+    const d = { nombre: $("uNombre").value.trim(), whatsapp: $("uWa").value.replace(/\D/g, "") || null };
     if (d.nombre.length < 2) return { error: "Escribe el nombre." };
     if (d.whatsapp && d.whatsapp.length < 10) return { error: "El WhatsApp debe tener 10 dígitos (o déjalo vacío)." };
-    if (d.mapa && !/^https:\/\//.test(d.mapa)) return { error: "El enlace del mapa debe empezar con https://" };
     return { d };
   }
   $("btnSucursal").onclick = () => abrirSimple("Abrir sucursal",
     `${camposSucursal()}
      <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:16px"><input type="checkbox" id="uCopiar" style="width:auto" checked> Copiar los servicios y productos de ${esc(suc.nombre)}</label>
      <p class="aviso-form">Es solo para empezar: después cada sucursal cambia sus precios. Los productos empiezan en 0 piezas.</p>
-     <p class="aviso-form">Los clientes todavía no la verán. Agrega sus barberos, revisa precios y horario, y luego toca «Abrir a clientes» en Ajustes → Sucursales.</p>`,
+     <p class="aviso-form">Los clientes todavía no la verán. Pon su ubicación, agrega sus barberos, revisa precios y horario, y luego toca «Abrir a clientes» en Ajustes → Sucursales.</p>`,
     async () => {
       const { d, error: mal } = leerSucursal(); if (mal) return mal;
-      const { data, error } = await db.rpc("crear_sucursal", { p_nombre: d.nombre, p_direccion: d.direccion, p_whatsapp: d.whatsapp, p_mapa: d.mapa, p_copiar: $("uCopiar").checked, p_activa: false });
+      const { data, error } = await db.rpc("crear_sucursal", { p_nombre: d.nombre, p_direccion: null, p_whatsapp: d.whatsapp, p_mapa: null, p_copiar: $("uCopiar").checked, p_activa: false });
       if (error) return "No se pudo abrir: " + error.message;
       irSucursal(data.id, "equipo");   // lo primero que le falta: sus barberos
       return null;
@@ -1945,7 +1975,8 @@
   $("listaSucursales").addEventListener("click", async (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.sucVer) return irSucursal(b.dataset.sucVer);
-    const x = sucursales.find((y) => y.id === Number(b.dataset.sucEditar || b.dataset.sucAbrir)); if (!x) return;
+    const x = sucursales.find((y) => y.id === Number(b.dataset.sucEditar || b.dataset.sucAbrir || b.dataset.sucUbi)); if (!x) return;
+    if (b.dataset.sucUbi) return editarUbicacion(x);
     if (b.dataset.sucAbrir) {
       const { count } = await todas(db.from("barberos").select("id", { count: "exact", head: true })).eq("sucursal_id", x.id).eq("activo", true);
       if (!confirm(`¿Abrir ${x.nombre} a los clientes? Desde ahora podrán tomar turno y agendar ahí.${count ? "" : "\n\nOjo: todavía no tiene barberos."}`)) return;
@@ -4173,6 +4204,75 @@
     }));
   }
 
+  // ---------- Elegir un punto en el mapa (Ajustes → Ubicación y el checador) ----------
+  const camposPunto = (titulo, valor) => `<label for="acBuscar">${titulo}</label>
+      <div class="fila"><input id="acBuscar" autocomplete="off" maxlength="200" placeholder="Calle, número, colonia y ciudad" value="${esc(valor || "")}"><button type="button" id="acBuscarBtn" style="flex:0 0 auto">Buscar</button></div>
+      <div id="acRes" class="ac-res"></div>
+      <div id="acMapa"></div>
+      <p class="muted small" id="acUbi" role="status" style="margin:0 0 8px"></p>
+      <div class="fila"><button type="button" id="acPoner">Usar mi ubicación actual</button><button type="button" class="ghost" id="acQuitar" style="flex:0 0 auto">Quitar</button></div>`;
+  // El punto que ven los clientes va en «mapa» como enlace de Google Maps (lo lee llegar.js)
+  const puntoDe = (x) => { const m = String(x?.mapa || "").match(/[?&]destination=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/); return m ? { lat: Number(m[1]), lon: Number(m[2]) } : null; };
+  const mapaDe = (p) => `https://www.google.com/maps/dir/?api=1&destination=${+p.lat.toFixed(6)},${+p.lon.toFixed(6)}`;
+  // Usa los campos de camposPunto(). «radio» (opcional) dibuja el círculo de qué tan cerca deben estar.
+  function mapaPunto({ punto, centro, guardado, vacio, radio, soloDireccion }) {
+    const escrita = $("acBuscar").value;
+    const pinta = (txt) => { $("acUbi").textContent = txt || (punto ? guardado : vacio); $("acQuitar").classList.toggle("hidden", !punto); };
+    pinta();
+    let mapa = null, pin = null, aro = null;
+    const poner = (p, txt, acercar = true) => {
+      punto = { lat: p.lat, lon: p.lon }; pinta(txt);
+      if (!mapa) return;
+      const ll = [punto.lat, punto.lon];
+      if (!pin) { pin = L.marker(ll, { draggable: true }).addTo(mapa); if (radio) aro = L.circle(ll, { radius: radio(), color: "#c9a227", weight: 2, fillOpacity: .12 }).addTo(mapa);
+        pin.on("dragend", () => { const x = pin.getLatLng(); poner({ lat: x.lat, lon: x.lng }, "Punto movido. Toca Aceptar para guardarlo.", false); }); }
+      pin.setLatLng(ll); aro?.setLatLng(ll);
+      if (acercar) mapa.setView(ll, 17);
+    };
+    const caja = $("acMapa");
+    cargarMapa().then(() => {
+      if (!caja.isConnected) return;
+      const c = punto || centro;
+      mapa = L.map(caja, { scrollWheelZoom: false }).setView(c ? [c.lat, c.lon] : [19.0414, -98.2063], c ? 17 : 12);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
+      mapa.on("click", (e) => poner({ lat: e.latlng.lat, lon: e.latlng.lng }, "Punto elegido en el mapa. Toca Aceptar para guardarlo.", false));
+      if (punto) poner(punto, $("acUbi").textContent);
+      setTimeout(() => mapa.invalidateSize(), 150);
+    }).catch(() => {});   // sin mapa, buscar y «Usar mi ubicación» siguen funcionando
+    const buscar = async () => {
+      const q = $("acBuscar").value.trim(); $("acRes").innerHTML = "";
+      if (!q) return pinta("Escribe la dirección o el nombre del lugar.");
+      const c = coordsDe(q);
+      if (c) { if (soloDireccion) $("acBuscar").value = coordsDe(escrita) ? "" : escrita; return poner(c, "Punto tomado de las coordenadas. Revísalo en el mapa y toca Aceptar."); }
+      if (/goo\.gl|maps\.app/i.test(q)) return pinta("Ese enlace corto no trae la ubicación. Ábrelo en Google Maps y copia la dirección, o mantén presionado el punto y copia sus coordenadas.");
+      $("acBuscarBtn").disabled = true; pinta("Buscando…");
+      try {
+        const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=mx&accept-language=es&q=" + encodeURIComponent(q);
+        const lista = await (await fetch(u, { signal: AbortSignal.timeout(15000) })).json();
+        if (!caja.isConnected) return;
+        if (!lista.length) return pinta("No encontré ese lugar. Prueba con calle, número, colonia y ciudad, o muévete en el mapa y toca el punto.");
+        const elegir = (x) => { $("acRes").innerHTML = ""; poner({ lat: Number(x.lat), lon: Number(x.lon) }, `${x.display_name.split(", ").slice(0, 3).join(", ")}. Si no quedó exacto, mueve el punto en el mapa. Toca Aceptar para guardarlo.`); };
+        if (lista.length === 1) return elegir(lista[0]);
+        pinta("¿Cuál es?");
+        $("acRes").innerHTML = lista.map((x, i) => `<button type="button" data-i="${i}">${esc(x.display_name)}</button>`).join("");
+        $("acRes").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) elegir(lista[Number(b.dataset.i)]); };
+      } catch { if (caja.isConnected) pinta("No se pudo buscar. Revisa tu internet e intenta otra vez."); }
+      finally { if (caja.isConnected) $("acBuscarBtn").disabled = false; }
+    };
+    $("acBuscarBtn").onclick = buscar;
+    $("acBuscar").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } };   // Enter busca, no guarda
+    $("acPoner").onclick = async () => {
+      $("acPoner").disabled = true; pinta("Buscando ubicación…");
+      const u = await ubicar(); if (!caja.isConnected) return;
+      $("acPoner").disabled = false;
+      if (u.falla) return pinta(u.falla + " Actívala en los ajustes del celular e intenta otra vez.");
+      if (u.precision > 200) return pinta(`La ubicación salió muy imprecisa (${Math.round(u.precision)} m). Hazlo desde tu celular, cerca de la entrada.`);
+      poner(u, `Ubicación tomada (margen de ${Math.round(u.precision)} m). Toca Aceptar para guardarla.`);
+    };
+    $("acQuitar").onclick = () => { punto = null; pin?.remove(); aro?.remove(); pin = aro = null; pinta(); };
+    return { punto: () => punto, radio: () => aro?.setRadius(radio()) };
+  }
+
   // ---------- El barbero ----------
   async function cargarMiChecador() {
     if (!user || esAdmin() || che.ocupado) return;
@@ -4334,80 +4434,26 @@
     cargarAsistencia();
   });
   $("asisAjustes").onclick = () => {
-    const c = che.config || {}; let punto = c.lat != null ? { lat: c.lat, lon: c.lon } : null;
-    const pinta = (txt) => { $("acUbi").textContent = txt || (punto ? "Ubicación del local guardada ✓" : "Sin ubicación: no se revisa dónde están al checar."); $("acQuitar").classList.toggle("hidden", !punto); };
+    const c = che.config || {};
     abrirSimple("Checador del equipo", `
       <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="acOn" style="width:auto" ${c.activo || !che.config ? "checked" : ""}> Encendido</label>
       <label for="acTol">Minutos de tolerancia</label><input type="number" id="acTol" min="0" max="60" inputmode="numeric" value="${c.tolerancia ?? 10}">
-      <label for="acBuscar">Ubicación del local</label>
-      <div class="fila"><input id="acBuscar" autocomplete="off" maxlength="200" placeholder="Dirección, lugar o enlace de Google Maps" value="${esc(cfg.direccion || "")}"><button type="button" id="acBuscarBtn" style="flex:0 0 auto">Buscar</button></div>
-      <div id="acRes" class="ac-res"></div>
-      <div id="acMapa"></div>
-      <p class="muted small" id="acUbi" style="margin:0 0 8px"></p>
-      <div class="fila"><button type="button" id="acPoner">Usar mi ubicación actual</button><button type="button" class="ghost" id="acQuitar" style="flex:0 0 auto">Quitar</button></div>
+      ${camposPunto("Ubicación del local", cfg.direccion)}
       <label for="acRadio">Qué tan cerca deben estar</label><div class="fila"><select id="acRadio">${(() => { const rm = c.radio_m || 150, fijas = [30, 50, 75, 100, 150, 300, 500]; return fijas.map((m) => `<option value="${m}" ${m === rm ? "selected" : ""}>${m} metros</option>`).join("") + `<option value="otro" ${fijas.includes(rm) ? "" : "selected"}>Otro…</option>`; })()}</select><input type="number" id="acMetros" min="30" max="2000" step="5" inputmode="numeric" aria-label="Metros" placeholder="Metros" value="${c.radio_m || 150}" style="flex:0 0 120px" class="${[30, 50, 75, 100, 150, 300, 500].includes(c.radio_m || 150) ? "hidden" : ""}"></div><p class="muted small" style="margin:4px 0 0">Menos de 50 m puede marcar «lejos» a quien sí está adentro: el GPS falla bajo techo. Al revisar se le perdona su margen de error, hasta 150 m.</p>
       <p class="muted small" style="margin:10px 0 0">Busca la dirección o toca «Usar mi ubicación» estando en la barbería. Si el punto no quedó exacto, muévelo en el mapa. Si alguien checa lejos o sin ubicación no se bloquea: te queda por revisar. Avísale a tu equipo antes de encenderlo.</p>`, async () => {
       if (!radioOk()) return "La distancia va de 30 a 2000 metros.";
       const tol = Number($("acTol").value); if ($("acTol").value === "" || !Number.isInteger(tol) || tol < 0 || tol > 60) return "La tolerancia va de 0 a 60 minutos.";
+      const punto = lugar.punto();
       const { error } = await db.from("checador_config").upsert({ sucursal_id: suc?.id || 1, activo: $("acOn").checked, tolerancia: tol, lat: punto ? +punto.lat.toFixed(6) : null, lon: punto ? +punto.lon.toFixed(6) : null, radio_m: radio() }, { onConflict: "sucursal_id" });
       if (error) return "No se pudo guardar: " + error.message;
       toast($("acOn").checked ? "Checador encendido" : "Checador apagado"); cargarAsistencia();
     });
-    pinta();
-    // Mapa: tocar o arrastrar el punto lo cambia; el círculo es qué tan cerca deben estar
-    let mapa = null, pin = null, aro = null;
     const radio = () => Math.round(Number($("acRadio").value === "otro" ? $("acMetros").value : $("acRadio").value));
     const radioOk = () => radio() >= 30 && radio() <= 2000;
-    const ponerPunto = (p, txt, acercar = true) => {
-      punto = { lat: p.lat, lon: p.lon }; pinta(txt);
-      if (!mapa) return;
-      const ll = [punto.lat, punto.lon];
-      if (!pin) { pin = L.marker(ll, { draggable: true }).addTo(mapa); aro = L.circle(ll, { radius: radio(), color: "#c9a227", weight: 2, fillOpacity: .12 }).addTo(mapa);
-        pin.on("dragend", () => { const x = pin.getLatLng(); ponerPunto({ lat: x.lat, lng: x.lng, lon: x.lng }, "Punto movido. Toca Aceptar para guardarlo.", false); }); }
-      pin.setLatLng(ll); aro.setLatLng(ll);
-      if (acercar) mapa.setView(ll, 17);
-    };
-    cargarMapa().then(() => {
-      if (!$("acMapa")?.isConnected) return;
-      mapa = L.map("acMapa", { scrollWheelZoom: false }).setView(punto ? [punto.lat, punto.lon] : [19.0414, -98.2063], punto ? 17 : 12);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapa);
-      mapa.on("click", (e) => ponerPunto({ lat: e.latlng.lat, lon: e.latlng.lng }, "Punto elegido en el mapa. Toca Aceptar para guardarlo.", false));
-      if (punto) ponerPunto(punto, null);
-      setTimeout(() => mapa.invalidateSize(), 150);
-    }).catch(() => {});   // sin mapa, buscar y «Usar mi ubicación» siguen funcionando
-    $("acRadio").onchange = () => { const otro = $("acRadio").value === "otro"; $("acMetros").classList.toggle("hidden", !otro); if (otro) $("acMetros").focus(); if (radioOk()) aro?.setRadius(radio()); };
-    $("acMetros").oninput = () => { if (radioOk()) aro?.setRadius(radio()); };
-    const buscar = async () => {
-      const q = $("acBuscar").value.trim(); $("acRes").innerHTML = "";
-      if (!q) return pinta("Escribe la dirección o el nombre del lugar.");
-      const c = coordsDe(q);
-      if (c) return ponerPunto(c, "Punto tomado de las coordenadas. Revísalo en el mapa y toca Aceptar.");
-      if (/goo\.gl|maps\.app/i.test(q)) return pinta("Ese enlace corto no trae la ubicación. Ábrelo en Google Maps y copia la dirección, o mantén presionado el punto y copia sus coordenadas.");
-      $("acBuscarBtn").disabled = true; pinta("Buscando…");
-      try {
-        const u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=mx&accept-language=es&q=" + encodeURIComponent(q);
-        const lista = await (await fetch(u, { signal: AbortSignal.timeout(15000) })).json();
-        if (!$("acRes")) return;
-        if (!lista.length) return pinta("No encontré ese lugar. Prueba con calle, número, colonia y ciudad, o muévete en el mapa y toca el punto.");
-        const elegir = (x) => { $("acRes").innerHTML = ""; ponerPunto({ lat: Number(x.lat), lon: Number(x.lon) }, `${x.display_name.split(", ").slice(0, 3).join(", ")}. Si no quedó exacto, mueve el punto en el mapa. Toca Aceptar para guardarlo.`); };
-        if (lista.length === 1) return elegir(lista[0]);
-        pinta("¿Cuál es?");
-        $("acRes").innerHTML = lista.map((x, i) => `<button type="button" data-i="${i}">${esc(x.display_name)}</button>`).join("");
-        $("acRes").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) elegir(lista[Number(b.dataset.i)]); };
-      } catch { pinta("No se pudo buscar. Revisa tu internet e intenta otra vez."); }
-      finally { if ($("acBuscarBtn")) $("acBuscarBtn").disabled = false; }
-    };
-    $("acBuscarBtn").onclick = buscar;
-    $("acBuscar").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); buscar(); } };   // Enter busca, no guarda
-    $("acPoner").onclick = async () => {
-      $("acPoner").disabled = true; pinta("Buscando ubicación…");
-      const u = await ubicar(); if (!$("acPoner")) return;
-      $("acPoner").disabled = false;
-      if (u.falla) return pinta(u.falla + " Actívala en los ajustes del celular e intenta otra vez.");
-      if (u.precision > 200) return pinta(`La ubicación salió muy imprecisa (${Math.round(u.precision)} m). Hazlo desde tu celular, cerca de la entrada.`);
-      ponerPunto(u, `Ubicación tomada (margen de ${Math.round(u.precision)} m). Toca Aceptar para guardarla.`);
-    };
-    $("acQuitar").onclick = () => { punto = null; pin?.remove(); aro?.remove(); pin = aro = null; pinta(); };
+    const lugar = mapaPunto({ punto: c.lat != null ? { lat: c.lat, lon: c.lon } : null, centro: puntoDe(suc), radio,
+      guardado: "Ubicación del local guardada ✓", vacio: "Sin ubicación: no se revisa dónde están al checar." });
+    $("acRadio").onchange = () => { const otro = $("acRadio").value === "otro"; $("acMetros").classList.toggle("hidden", !otro); if (otro) $("acMetros").focus(); if (radioOk()) lugar.radio(); };
+    $("acMetros").oninput = () => { if (radioOk()) lugar.radio(); };
   };
   $("asisCsv").onclick = () => {
     if (!che.filas.length) return toast("No hay checadas en este periodo");
@@ -6397,6 +6443,7 @@
       ["Crea la cuenta de tus barberos", "Para que cada uno entre con su correo.", (pf || []).some((p) => p.rol === "barbero"), "equipo"],
       ["Revisa precios y tiempos", "Cuánto cobras y cuánto tarda cada servicio.", leerLocal("visto-precios") === "1", "precios"],
       ["Revisa tu horario", "Los días y horas en que abres; marca festivos.", leerLocal("visto-horario") === "1", "horario"],
+      ["Pon tu ubicación", "Para que tus clientes vean el mapa y cómo llegar.", !!(suc?.direccion || suc?.mapa), "ajustes"],
       ["Imprime el QR de la entrada", "Para que los clientes se formen solos.", leerLocal("visto-qr") === "1", "ajustes"],
     ];
     const hechos = pasos.filter((p) => p[2]).length;

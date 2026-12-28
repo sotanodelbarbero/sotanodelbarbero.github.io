@@ -233,6 +233,7 @@
   <script src="conexion.js"></script>
   <script src="negocio.js"></script>
   <script src="sucursales.js"></script>
+  <script src="llegar.js"></script>
   <script src="enlinea.js"></script>
   <script src="novedades.js" defer></script>
   <script>
@@ -557,7 +558,7 @@
       if (tipo === "confirmar") return [`Hola 👋 Acabo de agendar una cita en ${cfg.nombre}:`, "", ...datos, `🙋 A nombre de: ${cliente}`, "", "¿Me la confirman? Gracias."].join("\n");
       if (tipo === "cancelar") return `Hola, soy ${cliente}. Cancelé mi cita del ${fechaLarga(d.fecha)} a las ${hora12(d.hora)}. Gracias.`;
       // "guardar": para mandárselo uno mismo
-      return [`Mi cita en ${cfg.nombre} 💈`, "", ...datos, cfg.direccion ? `📍 ${cfg.direccion}` : "", "", `Ver o cancelar: ${enlaceCita()}`].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
+      return [`Mi cita en ${cfg.nombre} 💈`, "", ...datos, cfg.direccion ? `📍 ${cfg.direccion}` : "", Llegar.hay() ? `Cómo llegar: ${Llegar.google()}` : "", "", `Ver o cancelar: ${enlaceCita()}`].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
     }
     const enlaceWa = (numero, texto) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
     // Enlace personal: abre ESTA cita en cualquier teléfono (lleva el código secreto de la cita)
@@ -656,6 +657,7 @@
           ${d.cancelable ? (d.confirmada ? `<div class="ya-confirmada">✓ Confirmaste tu asistencia</div>` : `<button class="big btn-oro" id="btnConfirmar">Confirmar asistencia</button><div class="error" id="errConfirmar" role="alert"></div>`) : ""}
           ${d.cancelable && pushPosible() ? (d.aviso_celular && avisoEnEste(c.token) ? `<div class="aviso-cel">Te avisaremos en este celular un día antes y 2 horas antes de tu cita.</div>` : `<button class="big" id="btnAvisame">Recordármelo en este celular</button><div class="error" id="errAvisame" role="alert"></div>`) : ""}
           ${num ? `<a class="big btn-wa" target="_blank" rel="noopener" href="${esc(enlaceWa(num, mensajeCita(d, "confirmar")))}">${ICONO_WA}Enviar mis datos por WhatsApp</a>` : ""}
+          ${Llegar.hay() ? `<button type="button" class="big" id="btnLlegar">Cómo llegar</button>` : ""}
           <div class="guardar-t">Guarda tu cita</div>
           <div class="guardar">
             <a href="${esc(enlaceGoogle(d))}" target="_blank" rel="noopener">${ICO.google}Google Calendar</a>
@@ -667,6 +669,7 @@
           <a href="index.html" class="big" style="display:block;text-align:center;padding:15px;color:var(--muted);text-decoration:none">Volver al inicio</a>`;
         $("btnCalendario").onclick = () => calendario(d);
         $("btnCopiar").onclick = copiarEnlace;
+        if ($("btnLlegar")) $("btnLlegar").onclick = Llegar.abrir;
         if ($("btnLlegue")) $("btnLlegue").onclick = llegue;
         if ($("btnConfirmar")) $("btnConfirmar").onclick = confirmarAsistencia;
         if ($("btnAvisame")) $("btnAvisame").onclick = activarAvisoCita;

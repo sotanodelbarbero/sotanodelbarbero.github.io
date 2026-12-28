@@ -99,6 +99,7 @@
   <script src="conexion.js"></script>
   <script src="negocio.js"></script>
   <script src="sucursales.js"></script>
+  <script src="llegar.js"></script>
   <script src="enlinea.js"></script>
   <script src="novedades.js" defer></script>
   <script>
@@ -328,7 +329,8 @@
                </div>`}
           ${SUC.varias() ? `<p class="small" style="margin:16px 0 0">Sucursal <b>${esc(d.sucursal?.nombre)}</b>${d.sucursal?.direccion ? " · " + esc(d.sucursal.direccion) : ""}</p>` : ""}
           <p class="muted small" style="margin:16px 0 0">Deja esta página abierta: aquí te avisamos cuando sea tu turno.</p>`;
-        acc.innerHTML = `<button id="btnCancelar" class="big danger" style="background:var(--surface)">Cancelar mi turno</button>`;
+        acc.innerHTML = `${Llegar.hay() ? '<button type="button" id="btnLlegar" class="big">Cómo llegar</button>' : ""}<button id="btnCancelar" class="big danger" style="background:var(--surface)">Cancelar mi turno</button>`;
+        if ($("btnLlegar")) $("btnLlegar").onclick = Llegar.abrir;
         $("btnCancelar").onclick = cancelar;
       } else if (d.estado === "atendiendo") {
         card.innerHTML = `
