@@ -49,33 +49,47 @@
   <div id="vPanel" class="hidden">
     <header class="d-cab">
       <div class="d-marca" role="img" aria-label="Software para Barberos"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></div>
+      <nav class="d-nav" aria-label="Secciones">
+        <button type="button" data-t="barberias" aria-current="page">Barberías</button>
+        <button type="button" data-t="cobros">Cobros</button>
+      </nav>
       <button class="salir">Salir</button>
     </header>
-    <main class="d-pag">
+
+    <main class="d-pag" id="tBarberias">
       <h1>Barberías</h1>
       <p class="sub" id="quien"></p>
-      <div class="resumen" id="resumen"></div>
+      <div class="resumen" id="resumen" role="group" aria-label="Filtrar barberías"></div>
       <div class="d-dos">
         <section aria-label="Lista de barberías">
           <input class="buscar" id="buscar" type="search" aria-label="Buscar" placeholder="Buscar por nombre, enlace o correo">
-          <div class="filtros" id="filtros" role="group" aria-label="Filtrar"></div>
           <div id="lista"></div>
         </section>
+        <section class="det" id="detalle" aria-label="Barbería elegida"></section>
+      </div>
+    </main>
+
+    <main class="d-pag" id="tCobros" hidden>
+      <h1>Cobros</h1>
+      <p class="sub">Cómo te pagan las barberías cuando se les acaba la prueba o el plan.</p>
+      <div class="d-cobros">
         <section class="d-cobro">
-          <h2>Cómo nos pagan</h2>
-          <p class="sub">Lo ven las barberías cuando se les acaba la prueba o el plan.</p>
+          <h2>Precio y transferencia</h2>
+          <p class="sub">Esto lo ven las barberías en su panel.</p>
           <form id="fAjustes" class="forma">
             <label>Precio al mes (MXN)<input id="aPrecio" type="number" min="0" step="1" required></label>
-            <label>Link de pago (opcional)<input id="aLink" type="url" placeholder="https://…"></label>
             <label>Datos para transferencia<textarea id="aDatos" maxlength="600" placeholder="Banco, CLABE, a nombre de…"></textarea></label>
             <label>WhatsApp para comprobantes<input id="aWa" type="tel" placeholder="52 222 123 4567"></label>
+            <label>Link de pago (opcional)<input id="aLink" type="url" placeholder="https://…"></label>
             <button class="primary big">Guardar</button>
           </form>
-          <div id="stCaja" class="d-mp" hidden></div>
         </section>
+        <section id="stCaja" class="d-cobro" hidden></section>
       </div>
     </main>
   </div>
+
+  <dialog id="dlg" class="d-dlg" aria-labelledby="dlgT"></dialog>
 
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -104,17 +118,23 @@
     document.head.append(sc);
   }
 
-  let negocios = [], ajustes = null, filtro = "todas";
+  let negocios = [], ajustes = null, filtro = "todas", elegida = null, bajas = null, pedido = 0;
+  const angosto = matchMedia("(max-width: 980px)");
+  const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`;
 
   function estado(n) {
-    if (!n.activo) return { k: "pausada", t: "Pausada" };
+    if (!n.activo) return { k: "pausada", t: "Sin acceso" };
     if (!n.pagado_hasta) return { k: "libre", t: "Sin límite" };
     if (!n.vigente) return { k: "vencida", t: "Vencida" };
     const d = dias(n.pagado_hasta);
-    if (n.pagos === 0) return { k: d <= 3 ? "pronto" : "prueba", t: `Prueba, ${d} ${d === 1 ? "día" : "días"}`, f: "prueba" };
-    return { k: d <= 5 ? "pronto" : "pagada", t: `Pagada, ${d} ${d === 1 ? "día" : "días"}`, f: "pagada" };
+    if (n.pagos === 0) return { k: d <= 3 ? "pronto" : "prueba", t: `Prueba, ${plural(d, "día", "días")}`, f: "prueba" };
+    return { k: d <= 5 ? "pronto" : "pagada", t: `Pagada, ${plural(d, "día", "días")}`, f: "pagada" };
   }
-  const grupo = (n) => { const e = estado(n); return e.f || e.k; };
+  const grupo = (n) => { const e = estado(n); return e.f || (e.k === "libre" ? "libre" : "sin"); };
+  // Primero lo urgente: vencidas, las que vencen antes, sin límite y al final las que no tienen acceso
+  const orden = (n) => (!n.activo ? 3e15 : !n.pagado_hasta ? 2e15 : n.vigente ? new Date(n.pagado_hasta).getTime() : 0);
+  const barra = (n) => (n.activo && n.vigente && n.pagado_hasta ? `<span class="barra"><i style="width:${Math.min(100, dias(n.pagado_hasta) / 30 * 100)}%"></i></span>` : "");
+  const liga = (n) => location.origin + location.pathname.replace(/[^/]*$/, "") + n.slug;
 
   const recuperar = CLAVE.montar({ db, form: $("fEntrar"), titulo: $("eTitulo"), sub: $("eSub"), correo: $("eCorreo"), alListo: () => iniciar() });
   async function iniciar() {
@@ -126,115 +146,202 @@
     if (!soy) { $("noCorreo").textContent = user.email; return ver("vNo"); }
     $("quien").textContent = "Entraste como " + user.email;
     ver("vPanel");
-    await Promise.all([cargar(), cargarAjustes(), cargarStripe()]);
+    await Promise.all([cargarAjustes(), cargarBajas(), cargarStripe()]);
+    await cargar();
   }
+
+  document.querySelector(".d-nav").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-t]"); if (!b) return;
+    document.querySelectorAll(".d-nav button").forEach((x) => (x === b ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current")));
+    $("tBarberias").hidden = b.dataset.t !== "barberias"; $("tCobros").hidden = b.dataset.t !== "cobros";
+    scrollTo(0, 0);
+  });
 
   async function cargar() {
     const { data, error } = await db.rpc("dueno_negocios");
     if (error) { $("lista").innerHTML = `<p class="error">${esc(error.message)}</p>`; return; }
-    negocios = data || [];
-    pintar();
+    negocios = (data || []).sort((a, b) => orden(a) - orden(b));
+    if (!negocios.some((n) => n.id === elegida)) elegida = angosto.matches ? null : negocios[0]?.id ?? null;
+    pintar(); pintarDetalle();
+  }
+  // Lo que pagaron las barberías que ya se eliminaron (34_eliminar.sql). Si falta instalarlo, no se ofrece eliminar.
+  async function cargarBajas() {
+    const { data, error } = await db.rpc("dueno_bajas");
+    bajas = error ? null : data;
   }
 
   function pintar() {
     const cuenta = (f) => negocios.filter((n) => grupo(n) === f).length;
-    const cobrado = negocios.reduce((s, n) => s + Number(n.cobrado || 0), 0);
-    $("resumen").innerHTML = [
-      [negocios.length, "barberías"], [cuenta("prueba"), "en prueba"], [cuenta("pagada"), "pagando"],
-      [cuenta("vencida") + cuenta("pausada"), "sin acceso"], [dinero(cobrado), "cobrado en total"],
-    ].map(([v, t]) => `<div class="dato"><b>${esc(v)}</b><span>${t}</span></div>`).join("");
-
-    const FILTROS = [["todas", "Todas"], ["prueba", "En prueba"], ["pagada", "Pagando"], ["vencida", "Vencidas"], ["pausada", "Pausadas"], ["libre", "Sin límite"]];
-    $("filtros").innerHTML = FILTROS.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${filtro === k}">${t}</button>`).join("");
-
+    const cobrado = negocios.reduce((s, n) => s + Number(n.cobrado || 0), Number(bajas?.cobrado || 0));
+    $("resumen").innerHTML = [["todas", negocios.length, "Todas"], ["prueba", cuenta("prueba"), "En prueba"], ["pagada", cuenta("pagada"), "Pagando"], ["libre", cuenta("libre"), "Sin límite"], ["sin", cuenta("sin"), "Sin acceso"]]
+      .map(([k, v, t]) => `<button type="button" class="dato" data-f="${k}" aria-pressed="${filtro === k}"><b>${v}</b><span>${t}</span></button>`).join("")
+      + `<div class="dato total"><b>${dinero(cobrado)}</b><span>Cobrado en total</span></div>`;
     const q = $("buscar").value.trim().toLowerCase();
     const lista = negocios.filter((n) => (filtro === "todas" || grupo(n) === filtro)
       && (!q || [n.nombre, n.slug, n.admin].some((x) => String(x || "").toLowerCase().includes(q))));
-    if (!lista.length) { $("lista").innerHTML = `<p class="vacio">No hay barberías aquí.</p>`; return; }
-    const base = location.origin + location.pathname.replace(/[^/]*$/, "");
-    $("lista").innerHTML = lista.map((n) => {
+    $("lista").innerHTML = lista.length ? lista.map((n) => {
       const e = estado(n);
-      return `<article class="neg" data-id="${n.id}">
-        <div class="neg-cab">
-          <div>
-            <h3>${esc(n.nombre)}</h3>
-            <p class="info"><a href="${esc(base + n.slug)}" target="_blank" rel="noopener">${esc(n.slug)}</a> <span>${esc(n.admin || "sin administrador")}</span></p>
-          </div>
-          <span class="estado e-${e.k}">${esc(e.t)}</span>
+      return `<button type="button" class="neg" data-id="${n.id}" ${n.id === elegida ? `aria-current="true"` : ""}>
+        <span class="neg-t"><b>${esc(n.nombre)}</b><small>${esc(n.admin || "Sin administrador")}</small></span>
+        <span class="neg-e e-${e.k}"><span class="estado">${esc(e.t)}</span>${barra(n)}</span></button>`;
+    }).join("") : `<p class="vacio">${negocios.length ? "No hay barberías aquí." : "Todavía no se registra ninguna barbería."}</p>`;
+  }
+  $("resumen").addEventListener("click", (e) => { const k = e.target.closest("button[data-f]")?.dataset.f; if (!k) return; filtro = k; pintar(); $("resumen").querySelector(`[data-f=${k}]`).focus(); });
+  $("buscar").addEventListener("input", pintar);
+  $("lista").addEventListener("click", (e) => {
+    const id = Number(e.target.closest(".neg")?.dataset.id); if (!id) return;
+    elegida = id; pintar(); pintarDetalle();
+    if (angosto.matches) { history.pushState({ neg: id }, ""); hoja(true); $("detalle").scrollTop = 0; $("detalle").querySelector(".volver").focus(); }
+    else $("lista").querySelector(`[data-id="${id}"]`)?.focus();
+  });
+
+  // En celular la barbería se abre en pantalla completa; «Volver» y el botón de regresar del teléfono la cierran
+  const hoja = (si) => { $("detalle").classList.toggle("abierta", si); document.documentElement.classList.toggle("d-fija", si); };
+  function cerrarHoja() { if (history.state?.neg) history.back(); else hoja(false); }
+  addEventListener("popstate", () => { hoja(false); if (angosto.matches) $("lista").querySelector(`[data-id="${elegida}"]`)?.focus(); });
+
+  function pintarDetalle() {
+    const n = negocios.find((x) => x.id === elegida), caja = $("detalle");
+    if (!n) { hoja(false); caja.innerHTML = `<p class="vacio">Elige una barbería de la lista.</p>`; return; }
+    const e = estado(n), d = n.pagado_hasta ? dias(n.pagado_hasta) : 0;
+    const grande = !n.activo ? "Sin acceso" : !n.pagado_hasta ? "Sin límite" : !n.vigente ? "Vencida" : plural(d, "día", "días");
+    const chico = !n.activo ? "Tú le quitaste el acceso. No se borró nada." : !n.pagado_hasta ? "No tiene fecha de vencimiento." : !n.vigente ? `Se le acabó el ${fecha(n.pagado_hasta)}.` : `${n.pagos ? "Pagada" : "En prueba"} hasta el ${fecha(n.pagado_hasta)}.`;
+    caja.innerHTML = `<button type="button" class="volver">Volver a la lista</button>
+      <h2>${esc(n.nombre)}</h2>
+      <p class="info"><a href="${esc(liga(n))}" target="_blank" rel="noopener">${esc(liga(n).replace(/^https?:\/\//, ""))}</a><button type="button" class="copiar" data-a="copiar">Copiar</button></p>
+      <div class="det-dias e-${e.k}"><strong>${grande}</strong>${barra(n)}<p>${chico}</p></div>
+      <form class="forma det-tiempo" id="fTiempo">
+        <h3>Agregar tiempo</h3>
+        <div class="modos" role="radiogroup" aria-label="Qué vas a registrar">
+          <label><input type="radio" name="modo" value="pago" checked><span>Registrar pago</span></label>
+          <label><input type="radio" name="modo" value="gratis"><span>Dar días gratis</span></label>
         </div>
-        <dl class="datos">${[["Desde", fecha(n.creado_en)], ["Acceso hasta", n.pagado_hasta ? fecha(n.pagado_hasta) : "Sin límite"], ["Cuentas", n.cuentas], ["Citas en 30 días", n.citas_30], ["Cobrado", dinero(n.cobrado)]].map(([t, v]) => `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-        <div class="acciones">
-          <button type="button" class="primary" data-a="pago">Registrar pago</button>
-          <button type="button" data-a="regalo">Dar días gratis</button>
-          <button type="button" data-a="historial">Pagos</button>
-          ${n.activo ? `<button type="button" class="danger" data-a="pausar">Quitar acceso</button>` : `<button type="button" data-a="activar">Devolver acceso</button>`}
-          <button type="button" class="ghost" data-a="limite">${n.pagado_hasta ? "Dejar sin límite" : "Ponerle fecha"}</button>
+        <div class="fichas" role="radiogroup" aria-label="Cuánto tiempo"></div>
+        <label class="otro">¿Cuántos días?<input name="otro" type="number" min="1" max="800" step="1" inputmode="numeric"></label>
+        <div class="fila solo-pago">
+          <label>Monto recibido<input name="monto" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Nota (opcional)<input name="nota" maxlength="200" placeholder="Transferencia, efectivo…"></label>
         </div>
-        <div class="extra"></div>
-      </article>`;
-    }).join("");
+        <p class="queda" aria-live="polite"></p>
+        <button class="primary big"></button>
+      </form>
+      <div class="llaves">
+        <label class="llave"><span>Tiene acceso<small>Si lo apagas, su página y su panel dejan de abrir. No se borra nada.</small></span><input type="checkbox" role="switch" data-a="acceso" ${n.activo ? "checked" : ""}></label>
+        <label class="llave"><span>Sin fecha de vencimiento<small>Nunca se le corta por falta de pago.</small></span><input type="checkbox" role="switch" data-a="limite" ${n.pagado_hasta ? "" : "checked"}></label>
+      </div>
+      <dl class="datos">${[["Se registró", fecha(n.creado_en)], ["Citas en 30 días", n.citas_30], ["Ha pagado", dinero(n.cobrado)]].map(([t, v]) => `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      <h3>Pagos</h3><div id="dPagos"><p class="info">Cargando…</p></div>
+      <div id="dCuentas"></div>`;
+    montarTiempo(n); cargarDetalle(n);
   }
 
-  $("filtros").addEventListener("click", (e) => { const b = e.target.closest("button[data-f]"); if (!b) return; filtro = b.dataset.f; pintar(); });
-  $("buscar").addEventListener("input", pintar);
+  function montarTiempo(n) {
+    const f = $("fTiempo"), precio = Number(ajustes?.precio || 0), base = Math.max(Date.now(), n.pagado_hasta ? new Date(n.pagado_hasta).getTime() : 0);
+    const gratis = () => f.modo.value === "gratis";
+    const cuantos = () => (gratis() ? (f.cuanto.value === "otro" ? Math.floor(Number(f.otro.value || 0)) : Number(f.cuanto.value)) : Number(f.cuanto.value) * 30);
+    const ver = () => {
+      const d = cuantos(), bien = d >= 1 && d <= 800;
+      f.querySelector(".solo-pago").hidden = gratis(); f.querySelector(".otro").hidden = !(gratis() && f.cuanto.value === "otro");
+      f.querySelector(".queda").textContent = !bien ? "Escribe de 1 a 800 días." : `Su acceso queda hasta el ${fecha(base + d * 86400000)}.${!n.pagado_hasta ? " Ahora no tiene límite; con esto empieza a tener fecha." : ""}${!n.activo ? " También se le devuelve el acceso." : ""}`;
+      const b = f.querySelector("button.primary"); b.disabled = !bien; b.textContent = !gratis() ? "Guardar pago" : bien ? `Dar ${plural(d, "día", "días")} gratis` : "Dar días gratis";
+    };
+    const fichas = () => {
+      const op = gratis() ? [[7, "7 días"], [15, "15 días"], [30, "30 días"], ["otro", "Otro"]] : [1, 2, 3, 6, 12].map((m) => [m, plural(m, "mes", "meses")]);
+      f.querySelector(".fichas").innerHTML = op.map(([v, t]) => `<label><input type="radio" name="cuanto" value="${v}" ${v === (gratis() ? 15 : 1) ? "checked" : ""}><span>${t}</span></label>`).join("");
+      f.monto.value = precio; ver();
+    };
+    f.addEventListener("change", (e) => {
+      if (e.target.name === "modo") return fichas();
+      if (e.target.name === "cuanto") { if (!gratis()) f.monto.value = precio * Number(f.cuanto.value); ver(); if (f.cuanto.value === "otro") f.otro.focus(); }
+    });
+    f.otro.addEventListener("input", ver);
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const d = cuantos(), g = gratis(), b = f.querySelector("button.primary"); b.disabled = true;
+      const ok = await llamar("dueno_pago", { p_neg: n.id, p_dias: d, p_monto: g ? 0 : Number(f.monto.value || 0), p_nota: g ? "Días gratis" : f.nota.value }, g ? `Listo: ${plural(d, "día", "días")} gratis` : `Pago guardado: ${d} días más`);
+      if (!ok) b.disabled = false;
+    });
+    fichas();
+  }
 
+  async function cargarDetalle(n) {
+    const yo = ++pedido;
+    const [pagos, det] = await Promise.all([db.rpc("dueno_pagos", { p_neg: n.id }), bajas ? db.rpc("dueno_detalle", { p_neg: n.id }) : { data: null }]);
+    if (yo !== pedido) return;   // ya eligió otra
+    $("dPagos").innerHTML = pagos.error ? `<p class="error">${esc(pagos.error.message)}</p>` : pagos.data.length
+      ? `<ul class="historial">${pagos.data.map((p) => `<li><span>${esc(fecha(p.creado_en))}<small>${plural(p.dias, "día", "días")}${p.nota ? ". " + esc(p.nota) : ""}</small></span><b>${Number(p.monto) ? dinero(p.monto) : "Gratis"}</b></li>`).join("")}</ul>`
+      : `<p class="info">Todavía no hay pagos.</p>`;
+    const x = det.data; if (!x) return;
+    $("dCuentas").innerHTML = `<h3>Cuentas</h3>
+      <ul class="historial cuentas">${x.cuentas.map((c) => `<li><span>${esc(c.correo)}<small>${c.rol === "admin" ? "Administrador" : "Barbero" + (c.barbero ? ", " + esc(c.barbero) : "")}. ${c.ultima ? "Entró el " + fecha(c.ultima) : "Nunca ha entrado"}</small></span>
+        ${c.dueno ? "<em>Dueño del sistema</em>" : c.unico ? "<em>Único administrador</em>" : `<button type="button" class="danger" data-a="cuenta" data-u="${esc(c.id)}">Eliminar</button>`}</li>`).join("") || `<li><span>No tiene cuentas.</span></li>`}</ul>
+      <div class="fin"><h3>Eliminar barbería</h3>
+        ${x.no_eliminar ? `<p class="info">No se puede eliminar. ${esc(x.no_eliminar)}</p>` : `<p class="info">Se borra todo lo de esta barbería y las cuentas de su gente. No se puede deshacer.</p><button type="button" class="danger" data-a="eliminar">Eliminar barbería</button>`}</div>`;
+    $("dCuentas").onclick = async (ev) => {
+      const b = ev.target.closest("button[data-a]"); if (!b) return;
+      if (b.dataset.a === "cuenta") {
+        const c = x.cuentas.find((k) => k.id === b.dataset.u);
+        if (await preguntar({ titulo: "¿Eliminar esta cuenta?", texto: [`${c.correo} ya no podrá entrar. Sus cortes y ventas se quedan en «${n.nombre}».`, "No se puede deshacer."], boton: "Eliminar cuenta", peligro: true }))
+          await llamar("dueno_cuenta_eliminar", { p_user: c.id }, "Cuenta eliminada");
+      } else if (await preguntar({ titulo: `¿Eliminar «${n.nombre}»?`, boton: "Eliminar para siempre", peligro: true, escribir: n.nombre,
+        texto: [`Se borran ${plural(x.cuentas.length, "cuenta", "cuentas")}, ${plural(x.citas, "cita", "citas")}, ${plural(x.visitas, "corte o visita", "cortes y visitas")}, su página, sus fotos y su historial.`, "No se puede deshacer. Si solo quieres que no entre, mejor apaga «Tiene acceso»."] })) eliminar(n);
+    };
+  }
+
+  async function eliminar(n) {
+    const { data, error } = await db.rpc("dueno_eliminar", { p_neg: n.id, p_nombre: n.nombre });
+    if (error) return toastSimple("No se pudo: " + error.message, true);
+    let mal = false;
+    for (const [caja, rutas] of Object.entries(data.fotos || {})) for (let i = 0; i < rutas.length; i += 100) {
+      const r = await db.storage.from(caja).remove(rutas.slice(i, i + 100)).catch((e) => ({ error: e })); if (r.error) mal = true;
+    }
+    if ($("detalle").classList.contains("abierta")) cerrarHoja();
+    elegida = null; toastSimple(mal ? `«${n.nombre}» se eliminó, pero quedaron fotos guardadas en Supabase` : `«${n.nombre}» se eliminó`, mal);
+    await cargarBajas(); await cargar();
+  }
+
+  $("detalle").addEventListener("click", async (e) => {
+    if (e.target.closest(".volver")) return cerrarHoja();
+    if (!e.target.closest("[data-a=copiar]")) return;
+    const n = negocios.find((x) => x.id === elegida);
+    try { await navigator.clipboard.writeText(liga(n)); toastSimple("Enlace copiado"); } catch { toastSimple("No se pudo copiar", true); }
+  });
+  $("detalle").addEventListener("change", async (e) => {
+    const s = e.target, n = negocios.find((x) => x.id === elegida); if (s.getAttribute("role") !== "switch") return;
+    const si = s.checked; s.disabled = true;
+    const [p, fn, args, ok] = s.dataset.a === "acceso"
+      ? [!si && { titulo: `¿Quitarle el acceso a «${n.nombre}»?`, texto: ["Sus clientes ya no verán su página y su personal no podrá usar el panel.", "No se borra nada. Puedes devolverlo cuando quieras."], boton: "Quitar acceso", peligro: true }, "dueno_acceso", { p_neg: n.id, p_activo: si }, si ? "Acceso devuelto" : "Acceso quitado"]
+      : [si ? { titulo: `¿Dejar «${n.nombre}» sin límite?`, texto: ["Va a poder usar el sistema sin pagar hasta que le pongas fecha otra vez."], boton: "Dejar sin límite" }
+          : { titulo: `¿Ponerle fecha a «${n.nombre}»?`, texto: ["Queda vencida desde hoy, hasta que registres un pago o le des días."], boton: "Ponerle fecha", peligro: true }, "dueno_sin_limite", { p_neg: n.id, p_sin_limite: si }, si ? "Sin límite" : "Ahora tiene fecha"];
+    if ((p && !(await preguntar(p))) || !(await llamar(fn, args, ok))) { s.checked = !si; s.disabled = false; s.focus(); }
+  });
+
+  // Pregunta antes de hacer algo. «escribir»: hay que teclear ese texto para poder aceptar.
+  function preguntar({ titulo, texto, boton, peligro, escribir }) {
+    const d = $("dlg"), igual = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+    d.innerHTML = `<form method="dialog"><h2 id="dlgT">${esc(titulo)}</h2>${texto.map((t) => `<p>${esc(t)}</p>`).join("")}
+      ${escribir ? `<label><span>Escribe <b>${esc(escribir)}</b> para confirmar</span><input name="t" autocomplete="off" spellcheck="false"></label>` : ""}
+      <div class="fila"><button type="button" class="no">Cancelar</button><button value="si" class="${peligro ? "danger" : "primary"}" ${escribir ? "disabled" : ""}>${esc(boton)}</button></div></form>`;
+    const b = d.querySelector("[value=si]");
+    if (escribir) d.querySelector("input").oninput = (e) => { b.disabled = !igual(e.target.value, escribir); };
+    d.querySelector(".no").onclick = () => d.close("");
+    d.returnValue = ""; d.showModal(); (d.querySelector("input") || d.querySelector(".no")).focus();
+    return new Promise((ok) => d.addEventListener("close", () => ok(d.returnValue === "si"), { once: true }));
+  }
   async function llamar(fn, args, ok) {
     const { error } = await db.rpc(fn, args);
-    if (error) { alert("No se pudo: " + error.message); return false; }
+    if (error) { toastSimple("No se pudo: " + error.message, true); return false; }
     if (ok) toastSimple(ok);
     await cargar();
     return true;
   }
-  function toastSimple(t) {
+  function toastSimple(t, mal) {
+    document.querySelectorAll(".d-aviso").forEach((x) => x.remove());
     const el = document.createElement("div");
-    el.textContent = t; el.setAttribute("role", "status");
-    el.className = "d-aviso";
-    document.body.append(el); setTimeout(() => el.remove(), 2200);
+    el.textContent = t; el.setAttribute("role", mal ? "alert" : "status");
+    el.className = "d-aviso" + (mal ? " mal" : "");
+    document.body.append(el); setTimeout(() => el.remove(), mal ? 6000 : 2600);
   }
-
-  $("lista").addEventListener("click", async (e) => {
-    const b = e.target.closest("button[data-a]"); if (!b) return;
-    const card = b.closest(".neg"), id = Number(card.dataset.id), n = negocios.find((x) => x.id === id), extra = card.querySelector(".extra");
-    const a = b.dataset.a;
-    if (a === "pago") {
-      const precio = Number(ajustes?.precio || 0);
-      extra.innerHTML = `<form class="forma">
-        <div class="fila">
-          <label>Meses<select name="meses">${[1, 2, 3, 6, 12].map((m) => `<option value="${m}">${m} ${m === 1 ? "mes" : "meses"}</option>`).join("")}</select></label>
-          <label>Monto recibido<input name="monto" type="number" min="0" step="0.01" value="${precio}"></label>
-        </div>
-        <label>Nota (opcional)<input name="nota" maxlength="200" placeholder="Transferencia, Mercado Pago, efectivo…"></label>
-        <div class="fila"><button class="primary">Guardar pago</button><button type="button" class="ghost cancelar">Cancelar</button></div>
-      </form>`;
-      const f = extra.querySelector("form");
-      f.meses.onchange = () => { f.monto.value = precio * Number(f.meses.value); };
-      f.querySelector(".cancelar").onclick = () => { extra.innerHTML = ""; };
-      f.onsubmit = async (ev) => {
-        ev.preventDefault();
-        const meses = Number(f.meses.value);
-        await llamar("dueno_pago", { p_neg: id, p_dias: meses * 30, p_monto: Number(f.monto.value || 0), p_nota: f.nota.value }, `Pago guardado: +${meses * 30} días`);
-      };
-    } else if (a === "regalo") {
-      const d = Number(prompt(`¿Cuántos días gratis le das a «${n.nombre}»?`, "15"));
-      if (!d) return;
-      await llamar("dueno_pago", { p_neg: id, p_dias: d, p_monto: 0, p_nota: "Días gratis" }, `+${d} días gratis`);
-    } else if (a === "historial") {
-      const { data, error } = await db.rpc("dueno_pagos", { p_neg: id });
-      if (error) return alert(error.message);
-      extra.innerHTML = data.length
-        ? `<ul class="historial">${data.map((p) => `<li><span>${esc(fecha(p.creado_en))}<small>${p.dias} días${p.nota ? ". " + esc(p.nota) : ""}</small></span><b>${dinero(p.monto)}</b></li>`).join("")}</ul>`
-        : `<p class="info" style="margin-top:16px">Todavía no hay pagos.</p>`;
-    } else if (a === "pausar") {
-      if (!confirm(`¿Quitarle el acceso a «${n.nombre}»?\n\nSus clientes ya no verán su página y su personal no podrá usar el panel. No se borra nada: puedes devolverlo cuando quieras.`)) return;
-      await llamar("dueno_acceso", { p_neg: id, p_activo: false }, "Acceso quitado");
-    } else if (a === "activar") {
-      await llamar("dueno_acceso", { p_neg: id, p_activo: true }, "Acceso devuelto");
-    } else if (a === "limite") {
-      const sin = !!n.pagado_hasta;
-      if (!confirm(sin ? `¿Dejar «${n.nombre}» sin fecha de vencimiento?` : `¿Ponerle fecha a «${n.nombre}»? Queda vencida desde hoy hasta que registres un pago.`)) return;
-      await llamar("dueno_sin_limite", { p_neg: id, p_sin_limite: sin }, sin ? "Sin límite" : "Ahora tiene fecha");
-    }
-  });
 
   async function cargarAjustes() {
     const { data } = await db.rpc("dueno_ajustes");
@@ -249,8 +356,8 @@
     const { data, error } = await db.rpc("dueno_guardar_ajustes", {
       p_precio: Number($("aPrecio").value || 0), p_datos: $("aDatos").value, p_link: $("aLink").value.trim(), p_whatsapp: $("aWa").value,
     });
-    if (error) return alert("No se pudo guardar: " + error.message);
-    ajustes = data; toastSimple("Guardado");
+    if (error) return toastSimple("No se pudo guardar: " + error.message, true);
+    ajustes = data; toastSimple("Guardado"); pintarDetalle();
   });
 
   // Stripe de la plataforma (33_mensualidad.sql): con esto las barberías pagan con tarjeta en pagar.html
@@ -260,7 +367,7 @@
   }
   function pintarStripe(m) {
     const caja = $("stCaja"); caja.hidden = false;
-    caja.innerHTML = `<h3>Pago con tarjeta</h3>
+    caja.innerHTML = `<h2>Pago con tarjeta</h2>
       <p class="sub">${!m.listo ? "Conecta tu cuenta de Stripe y las barberías pagan en tu página. Su acceso se extiende solo."
         : m.prueba ? `Cuenta de prueba conectada, termina en ${esc(m.termina)}. Solo tú ves el botón de pagar y no se cobra dinero.`
         : `Conectado, termina en ${esc(m.termina)}. Las barberías ya pueden pagar con tarjeta.`}</p>
@@ -269,15 +376,15 @@
     caja.querySelector("[data-m=conectar]").onclick = () => formaStripe(m);
     const q = caja.querySelector("[data-m=quitar]");
     if (q) q.onclick = async () => {
-      if (!confirm("¿Desconectar Stripe?\n\nLas barberías ya no podrán pagar con tarjeta hasta que lo conectes otra vez.")) return;
+      if (!(await preguntar({ titulo: "¿Desconectar Stripe?", texto: ["Las barberías ya no podrán pagar con tarjeta hasta que lo conectes otra vez."], boton: "Desconectar", peligro: true }))) return;
       const { data, error } = await db.rpc("dueno_stripe_quitar");
-      if (error) return alert("No se pudo: " + error.message);
+      if (error) return toastSimple("No se pudo: " + error.message, true);
       pintarStripe(data); toastSimple("Desconectado");
     };
   }
   function formaStripe(m) {
     const caja = $("stCaja");
-    caja.innerHTML = `<h3>Conectar Stripe</h3>
+    caja.innerHTML = `<h2>Conectar Stripe</h2>
       <form class="forma">
         <ol class="d-pasos">
           <li>Crea tu cuenta en <a href="https://dashboard.stripe.com/register" target="_blank" rel="noopener">Stripe</a> o entra a la que ya tienes. Ahí pones el banco donde vas a recibir el dinero.</li>

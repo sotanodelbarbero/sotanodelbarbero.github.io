@@ -252,7 +252,7 @@ const sinRls = await q(`select c.relname from pg_class c join pg_namespace n on 
 prueba("Todas las tablas tienen reglas de seguridad encendidas", sinRls.length === 0, sinRls);
 const sinGuardia = await q(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r'
   and c.relname not in ('perfiles', 'push_suscripciones', 'telegram_codigos', 'telegram_mensajes', 'google_codigos', 'google_vinculos', 'google_pendientes',
-                      'plataforma_duenos', 'plataforma_pagos', 'plataforma_ajustes', 'plataforma_cobros')
+                      'plataforma_duenos', 'plataforma_pagos', 'plataforma_ajustes', 'plataforma_cobros', 'plataforma_bajas')
   and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'zz_guardia_negocio')`);
 prueba("Todas las tablas de una barbería tienen la guardia", sinGuardia.length === 0, sinGuardia);
 const expuestas = await q(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'

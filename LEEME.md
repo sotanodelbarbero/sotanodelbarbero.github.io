@@ -44,6 +44,7 @@ Para publicar cambios: guarda los archivos y ejecuta en esta carpeta
 | `supabase/functions/calendario/index.ts` | Función que conecta Google Calendar y pone, mueve y borra las citas (ver **Google Calendar** abajo). |
 | `supabase/26_en_linea.sql` | Pagos y anticipos en línea, tienda y cursos, opiniones, galería y contador de visitas (ver **Pagos en línea** y **Mi página** abajo). |
 | `pagar.html`, `supabase/33_mensualidad.sql` y `supabase/functions/mensualidad/index.ts` | Las barberías pagan su plan con tarjeta sin salir de la página (ver **Pago del plan con tarjeta**). |
+| `supabase/34_eliminar.sql` | Los dueños eliminan barberías y cuentas desde `dueno.html`. Ejecutarlo no borra nada, solo instala los botones. |
 | `supabase/functions/pagos/index.ts` | Función que cobra con Mercado Pago y recibe sus avisos de pago. |
 | `supabase/27_checador.sql` | Checador: entrada y salida de los barberos, retardos, faltas y correcciones (ver **Asistencia** abajo). |
 | `tienda.html` | **Tienda**: el cliente pide productos o aparta lugar en un curso, paga en línea o al recoger, y ve cómo va su pedido. |
@@ -148,7 +149,7 @@ La barbería entra a su panel, toca **Pagar con tarjeta**, escoge 1, 3, 6 o 12 m
 
 1. Ejecuta `supabase/33_mensualidad.sql` en el SQL Editor.
 2. En **Edge Functions → Deploy a new function → Via Editor**, nombre `mensualidad` (exactamente así), pega `supabase/functions/mensualidad/index.ts` y **Deploy**. En **Details** apaga **Verify JWT with legacy secret**: Stripe avisa sin sesión y la función revisa por su cuenta la sesión o la firma.
-3. En `dueno.html`, en **Cómo nos pagan**, toca **Conectar Stripe** y pega las dos claves de prueba. Los avisos de pago y el dominio se dan de alta solos. Con las de prueba solo los dueños ven el botón, no se cobra dinero y no se suman días.
+3. En `dueno.html`, en **Cobros**, toca **Conectar Stripe** y pega las dos claves de prueba. Los avisos de pago y el dominio se dan de alta solos. Con las de prueba solo los dueños ven el botón, no se cobra dinero y no se suman días.
 4. Cuando la prueba salga bien, activa tu cuenta en Stripe, toca **Cambiar cuenta** y pega las dos claves reales.
 
 PayPal no sale: por Stripe solo es para negocios en Europa.
