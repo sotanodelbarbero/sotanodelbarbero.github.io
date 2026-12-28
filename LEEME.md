@@ -1,6 +1,6 @@
 # Barbería: registro por QR y corte de caja
 
-**Página publicada:** https://sotanodelbarbero.github.io/ (la dirección vieja nutrementeycuerpo.github.io/sotano-del-barbero redirige aquí)
+**Página de la app:** https://softwareparabarberos.uk (en Cloudflare; ver `wrangler.jsonc` y `servidor.js`). Cada barbería entra por su enlace: softwareparabarberos.uk/sotano. La página actual del Sótano sigue aparte en https://sotanodelbarbero.github.io/
 - Clientes: `…/turno.html` (tomar turno) y `…/cita.html` (agendar cita)
 - Personal: `…/panel.html`
 - QR para imprimir: `…/qr.html`

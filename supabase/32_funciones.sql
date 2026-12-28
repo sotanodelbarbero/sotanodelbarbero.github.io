@@ -9,7 +9,7 @@
 --    dinero le llega a ella. Nadie puede leer esas llaves, ni el admin.
 --
 --  OJO: este archivo es solo para el proyecto de la app.
---  Cuando haya dominio propio:  select poner_sitio('https://tudominio.com');
+--  Para cambiar la dirección de la página:  select poner_sitio('https://tudominio.com');
 -- =========================================================
 begin;
 
@@ -27,8 +27,8 @@ select f || '_url', 'https://nkqrdeklzhxyilrsvyes.supabase.co/functions/v1/' || 
 on conflict (clave) do update set valor = excluded.valor;
 
 -- La página que abren los clientes y el panel (para los enlaces de los avisos)
-insert into privado.ajustes (clave, valor) values ('sitio_url', 'https://barebrias.github.io')
-on conflict (clave) do nothing;
+insert into privado.ajustes (clave, valor) values ('sitio_url', 'https://softwareparabarberos.uk')
+on conflict (clave) do update set valor = excluded.valor where ajustes.valor = 'https://barebrias.github.io';   -- la de pruebas
 
 -- Solo desde el SQL Editor
 create or replace function public.poner_sitio(p_url text) returns text

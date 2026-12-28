@@ -1,0 +1,11 @@
+// Cómo se publica en Cloudflare. Cada cambio que llega al repositorio se publica solo.
+{
+  "name": "softwareparabarberos",
+  "main": "servidor.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" },
+  "routes": [
+    { "pattern": "softwareparabarberos.uk", "custom_domain": true },
+    { "pattern": "www.softwareparabarberos.uk", "custom_domain": true }
+  ]
+}

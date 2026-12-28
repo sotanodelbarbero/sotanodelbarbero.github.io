@@ -562,7 +562,7 @@
     const enlaceWa = (numero, texto) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
     // Enlace personal: abre ESTA cita en cualquier teléfono (lleva el código secreto de la cita)
     function enlaceCita() {
-      const c = leer("cita"), u = new URL("cita.html", location.href);
+      const c = leer("cita"), u = new URL(NEG.slug ? `/${NEG.slug}/cita.html` : "cita.html", location.href);
       u.search = ""; u.hash = "";
       if (c?.token) u.searchParams.set("c", c.token);
       return u.href;

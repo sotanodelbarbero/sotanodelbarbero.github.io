@@ -34,9 +34,7 @@
   <script>
     // El QR apunta directo al registro (turno.html), en la misma dirección donde está publicada esta página
     // qr.html?s=centro → el QR de esa sucursal (el panel lo abre así)
-    const suc = new URLSearchParams(location.search).get("s"), destino = new URL("turno.html", location.href);
-    // Sin enlace propio (/sotano/qr.html), el QR lleva la barbería en ?n=
-    if (NEG.slug && !location.pathname.includes("/" + NEG.slug + "/")) destino.searchParams.set("n", NEG.slug);
+    const suc = new URLSearchParams(location.search).get("s"), destino = new URL(NEG.slug ? `/${NEG.slug}/turno.html` : "turno.html", location.href);
     if (/^[a-z][a-z0-9-]{0,39}$/.test(suc || "")) {
       destino.searchParams.set("s", suc);
       const c = window.BARBERIA;

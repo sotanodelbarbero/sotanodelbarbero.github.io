@@ -1,0 +1,17 @@
+# Solo se publican los archivos de la página; lo demás (SQL, funciones, pruebas) no.
+*
+!*.html
+!*.js
+!*.css
+!*.png
+!*.jpg
+!*.svg
+!*.webmanifest
+!robots.txt
+servidor.js
+supabase
+pruebas
+node_modules
+.git
+.github
+.wrangler

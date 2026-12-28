@@ -1799,7 +1799,9 @@
   // Lo que es único por día en la base de datos, ahora también es por sucursal
   const claveDia = () => haySucursales() ? "sucursal_id,fecha" : "fecha";
   // Enlace para clientes, con la sucursal que se está viendo
-  const enlaceCliente = (pag) => { const u = new URL(pag, location.href); if (variasSuc() && suc) u.searchParams.set("s", suc.slug); return u.href; };
+  // Todo enlace para clientes lleva su barbería: tudominio.com/sotano/cita.html (si no, abriría la de otra)
+  const paginaCliente = (pag) => new URL(negocio ? `/${negocio.slug}/${pag}` : pag, location.href).href;
+  const enlaceCliente = (pag) => { const u = new URL(paginaCliente(pag)); if (variasSuc() && suc) u.searchParams.set("s", suc.slug); return u.href; };
   // ---------- Tu barbería (29_negocios.sql): nombre, logo, Instagram y WhatsApp ----------
   let negocio = null;
   async function cargarNegocio() {
@@ -1807,6 +1809,7 @@
     negocio = data || null;
     if (!negocio) { $("cardNegocio").classList.add("hidden"); return; }
     cfgBase.nombre = cfg.nombre = negocio.nombre;
+    document.querySelectorAll('a.boton-enlace[href="index.html"]').forEach((a) => (a.href = paginaCliente("")));
     cfgBase.corto = cfg.corto = negocio.corto || negocio.nombre.split(" ")[0];
     cfgBase.logo = cfg.logo = negocio.logo || "logo-generico.svg";
     if (negocio.instagram) cfgBase.instagram = cfg.instagram = negocio.instagram;
@@ -1896,7 +1899,7 @@
       el.classList.toggle("hidden", !elegir);
     });
     if (!esAdmin() && variasSuc()) ponerTexto("txt-rol", "Barbero · " + suc.nombre);
-    document.querySelectorAll('#tab-ajustes a[href^="qr.html"]').forEach((a) => (a.href = variasSuc() ? "qr.html?s=" + suc.slug : "qr.html"));
+    document.querySelectorAll('#tab-ajustes a[href*="qr.html"]').forEach((a) => (a.href = paginaCliente(variasSuc() ? "qr.html?s=" + suc.slug : "qr.html")));
     $("qrSucursal").classList.toggle("hidden", !variasSuc());
     $("qrSucursal").innerHTML = `Este QR es de <b>${esc(suc.nombre)}</b>. Cada sucursal tiene el suyo.`;
   }
@@ -5144,7 +5147,7 @@
       ? `Hola ${nombre}, te escribimos de ${cfg.nombre}. Tu cita ${dia} a las ${hhmm(c.hora)} sigue en pie; ahora te atenderá otro de nuestros barberos. ¡Te esperamos!`
       : tipo === "reprogramar"
       ? `Hola ${nombre}, te escribimos de ${cfg.nombre}. Tuvimos un cambio y no podremos atenderte ${dia} a las ${hhmm(c.hora)}. ¿Te acomoda otro horario? Disculpa la molestia.`
-      : `Hola ${nombre}, te recordamos tu cita en ${cfg.nombre} ${dia} a las ${hhmm(c.hora)} (${s?.nombre || "servicio"}${b ? " con " + b.nombre : ""}).${c.token ? `\n\nConfirma tu asistencia o cancela aquí 👉 ${new URL("cita.html?c=" + c.token, location.href).href}` : " Si no puedes venir, avísanos por aquí."}\n\n¡Te esperamos!`;
+      : `Hola ${nombre}, te recordamos tu cita en ${cfg.nombre} ${dia} a las ${hhmm(c.hora)} (${s?.nombre || "servicio"}${b ? " con " + b.nombre : ""}).${c.token ? `\n\nConfirma tu asistencia o cancela aquí 👉 ${paginaCliente("cita.html?c=" + c.token)}` : " Si no puedes venir, avísanos por aquí."}\n\n¡Te esperamos!`;
     return `https://wa.me/${telWa(c.telefono)}?text=${encodeURIComponent(txt)}`;
   }
 
@@ -5197,7 +5200,7 @@
   function waRetraso(c, min) {
     const nombre = c.cliente_nombre.split(" ")[0];
     const txt = `Hola ${nombre}, te escribimos de ${cfg.nombre}. Una disculpa 🙏 vamos con unos ${min} minutos de retraso, así que tu cita de las ${hhmm(c.hora)} empezaría cerca de las ${deMin(aMin(c.hora) + min)}.`
-      + (c.token ? `\n\nSi te queda mejor otro horario, dinos por aquí o cámbiala aquí 👉 ${new URL("cita.html?c=" + c.token, location.href).href}` : " Si te queda mejor otro horario, dinos por aquí.")
+      + (c.token ? `\n\nSi te queda mejor otro horario, dinos por aquí o cámbiala aquí 👉 ${paginaCliente("cita.html?c=" + c.token)}` : " Si te queda mejor otro horario, dinos por aquí.")
       + "\n\n¡Gracias por la paciencia!";
     return `https://wa.me/${telWa(c.telefono)}?text=${encodeURIComponent(txt)}`;
   }
@@ -6383,7 +6386,7 @@
   // ---------- Primeros pasos (solo el admin, hasta que termine) ----------
   // Se marcan solos: al visitar Precios u Horario, al abrir el QR, al tener barberos y cuentas.
   document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => guardarLocal("visto-" + b.dataset.tab, "1")));
-  document.querySelector('#tab-ajustes a[href^="qr.html"]')?.addEventListener("click", () => guardarLocal("visto-qr", "1"));
+  document.querySelector('#tab-ajustes a[href*="qr.html"]')?.addEventListener("click", () => guardarLocal("visto-qr", "1"));
 
   async function pintarPrimerosPasos() {
     const cont = $("primerosPasos");
@@ -6540,7 +6543,7 @@
       ["#apColores", "Tu color", "Elige el color del panel. Solo cambia en tu cuenta: cada barbero puede tener el suyo."],
       ['#personalizar [data-ap="tema"]', "Claro u oscuro", "Oscuro, negro (ahorra pila), claro, o «Auto» para que siga a tu celular."],
       ['#personalizar [data-ap="cajas"]', "Las cajas", "«Vidrio» las hace translúcidas como en iPhone. Abajo cambias las esquinas, el fondo, los títulos y el tamaño de la letra."],
-      ['#tab-ajustes a[href^="qr.html"]', "Código QR", "Ábrelo, imprímelo y pégalo en la entrada o en el espejo. Los clientes lo escanean con la cámara, escriben su nombre y entran solos a la fila. En «Hoy» los ves aparecer."],
+      ['#tab-ajustes a[href*="qr.html"]', "Código QR", "Ábrelo, imprímelo y pégalo en la entrada o en el espejo. Los clientes lo escanean con la cámara, escriben su nombre y entran solos a la fila. En «Hoy» los ves aparecer."],
     ],
   };
   // «Ya lo vi»: se guarda en este celular y en la cuenta (así no se repite en otro celular)
@@ -6768,7 +6771,7 @@
   //  Publicar el horario en WhatsApp (Estado, grupos o difusión)
   //  Arma una imagen bonita tamaño Estado (1080×1920) + el texto con el enlace.
   // =========================================================
-  const URL_CITAS = new URL("cita.html", location.href).href;   // para escribir la dirección corta en las imágenes
+  const urlCitas = () => paginaCliente("cita.html");   // para escribir la dirección corta en las imágenes
   const NOMBRES_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
   const CORTO_DIA = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
@@ -6882,7 +6885,7 @@
     const by = op.cta ? H - 360 : H - 330;
     if (op.cta) { brilla(E.cta, 40); caja(150, by, W - 300, 132, 66, E.cta, E.cta); sinBrillo(); texto("AGENDA TU CITA", W / 2, by + 88, `900 68px ${DISP}`, E.ctaTinta); }
     if (op.pie) {
-      texto(URL_CITAS.replace(/^https?:\/\//, "").replace(/\/cita\.html$/, ""), W / 2, by + 200, `500 32px ${SANS}`, E.pie || E.sub);
+      texto(urlCitas().replace(/^https?:\/\//, "").replace(/\/cita\.html$/, ""), W / 2, by + 200, `500 32px ${SANS}`, E.pie || E.sub);
       if (cfg.whatsapp) texto(`WhatsApp ${String(cfg.whatsapp).replace(/(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3")}`, W / 2, by + 248, `600 34px ${SANS}`, E.pie || E.sub);
     }
     if (op.pieTexto.trim()) texto(op.pieTexto.trim(), W / 2, op.cta ? by - 28 : by + 150, ajusta(op.pieTexto.trim(), 700, 40, ANCHO - 40, SANS), E.sub);
@@ -7315,7 +7318,7 @@
       const cta = op.sinCitas ? "SIN CITAS · POR ORDEN DE LLEGADA" : "AGENDA TU CITA";
       texto(cta, W / 2, by + 88, ajusta(cta, 900, 68, W - 380), E.ctaTinta); }
     if (op.pie) {
-      texto(URL_CITAS.replace(/^https?:\/\//, "").replace(/\/cita\.html$/, ""), W / 2, by + 200, `500 32px ${SANS}`, E.pie || E.sub);
+      texto(urlCitas().replace(/^https?:\/\//, "").replace(/\/cita\.html$/, ""), W / 2, by + 200, `500 32px ${SANS}`, E.pie || E.sub);
       if (cfg.whatsapp) texto(`WhatsApp ${String(cfg.whatsapp).replace(/(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3")}`, W / 2, by + 248, `600 34px ${SANS}`, E.pie || E.sub);
     }
 

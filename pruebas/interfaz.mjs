@@ -31,7 +31,8 @@ const cita = leer("cita.html"), tienda = leer("tienda.html");
 
 await prueba("JavaScript y scripts de todas las páginas tienen sintaxis válida", () => {
   for (const archivo of fs.readdirSync(raiz)) {
-    if (archivo.endsWith(".js")) new vm.Script(leer(archivo), { filename: archivo });
+    // servidor.js es el módulo de Cloudflare: "export default" no vale en un script normal.
+    if (archivo.endsWith(".js")) new vm.Script(archivo === "servidor.js" ? leer(archivo).replace("export default", "const modulo =") : leer(archivo), { filename: archivo });
     if (!archivo.endsWith(".html")) continue;
     let i = 0;
     for (const [, atributos, cuerpo] of leer(archivo).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {

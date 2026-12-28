@@ -10,7 +10,7 @@
 // =========================================================
 (function () {
   const cfg = window.BARBERIA || {};
-  const SITIO = location.origin + location.pathname.replace(/[^/]*$/, "");
+  const SITIO = location.origin + (window.NEG?.slug ? `/${NEG.slug}/` : location.pathname.replace(/[^/]*$/, ""));
   const leer = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
   const leerTxt = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const guardarTxt = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
