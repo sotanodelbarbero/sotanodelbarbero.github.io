@@ -203,65 +203,6 @@ html[data-estilo="premium"] #personalizar .no-premium { display: none; }
 }
 
 /* =========================================================
-   Inicio de sesión: el nombre de la barbería como letrero
-   de hoja de oro en el vidrio, y al lado la caja para entrar.
-   ========================================================= */
-#vistaLogin.login-lujo {
-  --l-oro-1: #f3dc9c; --l-oro-2: #c99a45; --l-oro-3: #8a6224; --l-fondo: #15110d; --l-caja: #1e1914;
-  --l-borde: rgba(239, 230, 214, .1); --l-texto: #efe6d6; --l-gris: #a89c8a;
-  --l-letra: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
-  --l-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  position: fixed; inset: 0; z-index: 20; overflow-y: auto;
-  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(360px, 440px); align-items: center; gap: 0 clamp(24px, 5vw, 72px);
-  padding: 40px clamp(24px, 6vw, 96px);
-  background: var(--l-fondo); color: var(--l-texto); font-family: var(--l-sans);
-  -webkit-font-smoothing: antialiased; color-scheme: dark;
-}
-#vistaLogin.login-lujo .ll-foto { position: absolute; inset: 0; z-index: 0; background: center / cover no-repeat; opacity: 0; transition: opacity .8s ease; }
-#vistaLogin.login-lujo.con-foto .ll-foto { opacity: .28; filter: grayscale(.4) brightness(.8); }
-#vistaLogin.login-lujo .ll-vidrio, #vistaLogin.login-lujo .ll-caja { position: relative; z-index: 1; }
-
-/* El letrero */
-#vistaLogin.login-lujo .ll-vidrio { padding: 24px 0; min-width: 0; }
-#vistaLogin.login-lujo .ll-logo { display: block; width: 64px; height: 64px; border-radius: 14px; object-fit: contain; background: #fff; margin: 0 0 28px; }
-.letrero {
-  margin: 0; font-family: var(--l-letra, "Zilla Slab", Georgia, serif); font-weight: 700;
-  font-size: clamp(2.75rem, 7vw, 6rem); line-height: .95; letter-spacing: -0.01em; overflow-wrap: anywhere;
-  background: linear-gradient(176deg, #f6e3ad 0%, #d9ad58 38%, #a87a30 55%, #e8c777 72%, #b88a3c 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-  filter: drop-shadow(2px 3px 0 #000) drop-shadow(0 0 1px rgba(0, 0, 0, .6));
-}
-#vistaLogin.login-lujo .ll-pie-letrero { margin: 18px 0 0; font-size: 1rem; color: var(--l-gris); }
-
-/* La caja */
-#vistaLogin.login-lujo .ll-caja { background: var(--l-caja); border: 1px solid var(--l-borde); border-radius: 10px; padding: 32px 30px 24px; }
-#vistaLogin.login-lujo .ll-caja h2 { margin: 0; font-family: var(--l-letra); font-weight: 600; font-size: 1.75rem; letter-spacing: -0.01em; color: var(--l-texto); text-align: left; }
-#vistaLogin.login-lujo .ll-caja-sub { margin: 8px 0 24px; color: var(--l-gris); font-size: .9375rem; line-height: 1.45; }
-#vistaLogin.login-lujo form { display: grid; }
-#vistaLogin.login-lujo label { display: block; margin: 0 0 6px; font-size: .875rem; font-weight: 600; color: var(--l-texto); }
-#vistaLogin.login-lujo input { width: 100%; margin: 0 0 18px; padding: 13px 14px; border-radius: 6px; border: 1px solid var(--l-borde); background: #120f0b; color: var(--l-texto);
-  font: inherit; font-size: 1rem; transition: border-color .15s ease, box-shadow .15s ease; }
-#vistaLogin.login-lujo input::placeholder { color: #6f6556; }
-#vistaLogin.login-lujo input:focus { outline: none; border-color: var(--l-oro-2); box-shadow: 0 0 0 3px rgba(201, 154, 69, .2); }
-#vistaLogin.login-lujo button.primary.big { margin-top: 4px; min-height: 50px; border-radius: 6px; border: 0;
-  background: var(--l-oro-2); color: #1a1209; font-weight: 700; font-size: 1rem; letter-spacing: 0; text-transform: none; }
-#vistaLogin.login-lujo button.primary.big:hover { background: #d6aa57; filter: none; }
-#vistaLogin.login-lujo .error { text-align: left; color: #ef8a7c; font-size: .9375rem; }
-#vistaLogin.login-lujo [hidden], #vistaLogin.login-lujo .error:empty { display: none; }
-#vistaLogin.login-lujo .clave-liga { justify-self: start; margin: 12px 0 0; padding: 8px 0; min-height: 40px; border: 0; background: none; box-shadow: none;
-  color: var(--l-oro-1); font: inherit; font-size: .9375rem; font-weight: 600; text-align: left; text-transform: none; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-#vistaLogin.login-lujo .ll-registro { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--l-borde); font-size: .875rem; color: var(--l-gris); }
-#vistaLogin.login-lujo .ll-registro a { color: var(--l-oro-1); font-weight: 600; }
-
-@media (max-width: 860px) {
-  #vistaLogin.login-lujo { grid-template-columns: 1fr; align-content: start; padding: 28px 18px 32px; }
-  #vistaLogin.login-lujo .ll-vidrio { padding: 12px 4px 28px; }
-  #vistaLogin.login-lujo .ll-logo { width: 52px; height: 52px; margin-bottom: 20px; }
-  #vistaLogin.login-lujo .ll-caja { padding: 24px 20px 20px; }
-}
-@media (prefers-reduced-motion: reduce) { #vistaLogin.login-lujo .ll-foto { transition: none; } }
-
-/* =========================================================
    Temas del estilo Premium (Ajustes → Personalizar → Tema)
    Cada uno cambia el fondo y las cajas; el color lo pone su tema
    (y se puede cambiar abajo, en «Color»).

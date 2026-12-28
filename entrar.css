@@ -1,0 +1,71 @@
+/* =========================================================
+   Inicio de sesión del panel: el mismo estilo de la página de registro.
+   Negro, líneas finas, el nombre de la barbería, el poste en 3D girando
+   y la caja para entrar.
+   ========================================================= */
+#vistaLogin.login-lujo {
+  --l-oro: #cb9a5a; --l-oro-1: #e8c896; --l-texto: #f1ece3; --l-gris: #aba396; --l-borde: rgba(241, 236, 227, .13); --lado: clamp(20px, 6vw, 104px);
+  --l-letra: "Libre Caslon Text", "Big Caslon", "Book Antiqua", Georgia, serif;
+  --l-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  position: fixed; inset: 0; z-index: 20; overflow: hidden auto; box-sizing: border-box; max-width: none; margin: 0;
+  display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(200px, 21vw, 330px) minmax(360px, 430px); align-items: center;
+  padding: 0 var(--lado) 32px; background: #0b0a09; color: var(--l-texto); font-family: var(--l-sans); -webkit-font-smoothing: antialiased; color-scheme: dark;
+}
+#vistaLogin.login-lujo.hidden { display: none; }
+#vistaLogin.login-lujo > * { position: relative; z-index: 1; }
+#vistaLogin.login-lujo .ll-foto, #vistaLogin.login-lujo .ll-lineas { position: absolute; z-index: 0; inset: 0; pointer-events: none; }
+#vistaLogin.login-lujo .ll-foto { background: center / cover no-repeat; opacity: 0; transition: opacity .8s ease; }
+#vistaLogin.login-lujo.con-foto .ll-foto { opacity: .16; filter: grayscale(.7); }
+#vistaLogin.login-lujo .ll-lineas { inset: 0 var(--lado); background: repeating-linear-gradient(90deg, rgba(241, 236, 227, .08) 0 1px, transparent 1px 25%); border-right: 1px solid rgba(241, 236, 227, .08); }
+
+/* Arriba: la marca del sistema */
+#vistaLogin.login-lujo .ll-marca { grid-column: 1 / -1; justify-self: start; padding: 14px 0; font: 700 1.625rem/.86 "UnifrakturCook", serif; text-align: center; color: var(--l-texto); }
+#vistaLogin.login-lujo .ll-marca span { display: block; } #vistaLogin.login-lujo .ll-marca span:first-child { font-size: .8em; }
+#vistaLogin.login-lujo .ll-marca i { display: block; font: 400 .68em/1 "Pirata One", serif; transform: skewX(-9deg); color: var(--l-oro-1); }
+
+/* La barbería */
+#vistaLogin.login-lujo .ll-vidrio { min-width: 0; padding: 24px 0; }
+#vistaLogin.login-lujo .ll-logo { display: block; width: 72px; height: 72px; margin: 0 0 26px; border-radius: 10px; object-fit: contain; background: #fff; }
+#vistaLogin.login-lujo.sin-negocio .ll-logo, #vistaLogin.login-lujo .ll-logo[src$="logo-generico.svg"] { display: none; }
+#vistaLogin.login-lujo h1 { margin: 0; font-family: var(--l-letra); font-weight: 400; font-size: clamp(2.5rem, 4.6vw, 4.5rem); line-height: 1.06; letter-spacing: -0.02em; text-align: left; text-wrap: balance; overflow-wrap: break-word; color: var(--l-texto); }
+#vistaLogin.login-lujo .ll-pie-letrero { max-width: 26rem; margin: 20px 0 0; font-size: 1.125rem; line-height: 1.5; color: #cfc7ba; }
+
+/* El poste */
+#vistaLogin.login-lujo .ll-poste { z-index: 0; align-self: stretch; min-height: 420px; pointer-events: none; }
+#vistaLogin.login-lujo .ll-poste::before { content: ""; position: absolute; inset: 0 -60%; background: radial-gradient(closest-side, rgba(150, 98, 44, .36), rgba(96, 60, 26, .14) 55%, transparent); }
+#vistaLogin.login-lujo .ll-poste :is(img, canvas) { position: absolute; left: 50%; top: 50%; height: min(100%, 660px); width: auto; aspect-ratio: .9; transform: translate(-50%, -50%); transition: opacity .6s; }
+#vistaLogin.login-lujo .ll-poste img { object-fit: contain; } #vistaLogin.login-lujo .ll-poste canvas, #vistaLogin.login-lujo .con-3d img { opacity: 0; } #vistaLogin.login-lujo .con-3d canvas { opacity: 1; }
+
+/* La caja */
+#vistaLogin.login-lujo .ll-caja { box-sizing: border-box; width: 100%; padding: 36px 34px 26px; border: 1px solid rgba(203, 154, 90, .42); border-radius: 10px; background: linear-gradient(#1c1814, #141210); box-shadow: 0 40px 90px -30px rgba(150, 98, 44, .4); }
+#vistaLogin.login-lujo .ll-caja h2 { margin: 0; font-family: var(--l-letra); font-weight: 400; font-size: 2rem; line-height: 1.12; letter-spacing: -0.015em; text-align: left; text-transform: none; color: var(--l-texto); }
+#vistaLogin.login-lujo .ll-caja-sub { margin: 10px 0 24px; font-size: 1rem; line-height: 1.45; color: var(--l-gris); }
+#vistaLogin.login-lujo form { display: grid; }
+#vistaLogin.login-lujo label { display: block; margin: 0 0 7px; font-size: .9375rem; font-weight: 600; color: var(--l-texto); }
+#vistaLogin.login-lujo input { box-sizing: border-box; width: 100%; min-height: 48px; margin: 0 0 18px; padding: 0 14px; border: 1px solid #4d463d; border-radius: 5px; background: #0d0b0a; color: var(--l-texto); font: 400 1rem/1.3 var(--l-sans); transition: border-color .15s, box-shadow .15s; }
+#vistaLogin.login-lujo input::placeholder { color: #8f8679; opacity: 1; }
+#vistaLogin.login-lujo input:focus { outline: none; border-color: var(--l-oro); box-shadow: 0 0 0 3px rgba(203, 154, 90, .25); }
+#vistaLogin.login-lujo input:-webkit-autofill { -webkit-text-fill-color: #f1ece3; box-shadow: inset 0 0 0 99px #221c15; }
+#vistaLogin.login-lujo button.primary.big { width: 100%; min-height: 52px; margin-top: 4px; border: 0; border-radius: 4px; background: var(--l-oro); color: #17100a; font: 600 1rem/1.2 var(--l-sans); letter-spacing: 0; text-transform: none; }
+#vistaLogin.login-lujo button.primary.big:hover { background: #dcae70; filter: none; }
+#vistaLogin.login-lujo :is(a, button):focus-visible { outline: 2px solid var(--l-oro-1); outline-offset: 3px; }
+#vistaLogin.login-lujo .error { margin-top: 14px; padding: 11px 14px; border: 1px solid rgba(255, 157, 138, .5); border-radius: 5px; background: #2b1613; color: #ffc9bd; font-size: .9375rem; text-align: left; }
+#vistaLogin.login-lujo [hidden], #vistaLogin.login-lujo .error:empty { display: none; }
+#vistaLogin.login-lujo .clave-liga { justify-self: start; min-height: 40px; margin: 12px 0 0; padding: 8px 0; border: 0; background: none; box-shadow: none; color: var(--l-oro-1); font: 600 .9375rem/1.3 var(--l-sans); text-align: left; text-transform: none; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#vistaLogin.login-lujo .ll-registro { margin: 14px 0 0; padding-top: 18px; border-top: 1px solid var(--l-borde); font-size: .9375rem; line-height: 1.5; color: var(--l-gris); }
+#vistaLogin.login-lujo .ll-registro a { color: var(--l-oro-1); font-weight: 600; text-underline-offset: 3px; }
+
+/* Pantallas medianas y celular: el poste chico junto al nombre, y la caja luego luego */
+@media (max-width: 1080px) {
+  #vistaLogin.login-lujo { grid-template: auto auto auto / minmax(0, 330px) 150px; align-content: start; justify-content: center; }
+  #vistaLogin.login-lujo .ll-poste { grid-column: 2; grid-row: 2; min-height: 208px; } #vistaLogin.login-lujo .ll-poste :is(img, canvas) { width: 150px; height: 100%; aspect-ratio: auto; } #vistaLogin.login-lujo .ll-poste::before { inset: 0 calc(var(--lado) * -1) 0 -40%; }
+  #vistaLogin.login-lujo .ll-vidrio { grid-column: 1; grid-row: 2; padding: 12px 0 20px; } #vistaLogin.login-lujo .ll-logo { width: 52px; height: 52px; margin-bottom: 16px; }
+  #vistaLogin.login-lujo h1 { font-size: clamp(1.75rem, 7.6vw, 2.75rem); } #vistaLogin.login-lujo .ll-pie-letrero { margin-top: 10px; font-size: 1rem; line-height: 1.4; }
+  #vistaLogin.login-lujo .ll-caja { grid-column: 1 / -1; padding: 26px 20px 20px; }
+  #vistaLogin.login-lujo .ll-lineas { background: repeating-linear-gradient(90deg, rgba(241, 236, 227, .08) 0 1px, transparent 1px 50%); }
+}
+@media (max-width: 1080px) and (min-width: 621px) and (max-height: 600px) {
+  #vistaLogin.login-lujo { grid-template: auto 1fr / minmax(0, 1fr) minmax(320px, 400px); gap: 0 28px; align-items: start; } #vistaLogin.login-lujo .ll-poste { display: none; }
+  #vistaLogin.login-lujo .ll-caja { grid-column: 2; grid-row: 1 / span 2; margin-top: 16px; } #vistaLogin.login-lujo .ll-marca { grid-column: 1; } #vistaLogin.login-lujo h1 { font-size: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { #vistaLogin.login-lujo * { transition: none; } }

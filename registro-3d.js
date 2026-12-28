@@ -89,7 +89,7 @@ window.Piezas3D = async function (lienzo, opciones = {}) {
   function medir() {
     const r = lienzo.getBoundingClientRect(); if (!r.width || (r.width === ancho && r.height === alto)) return;
     ancho = r.width; alto = r.height; ren.setSize(ancho, alto, false); camara.aspect = ancho / alto;
-    camara.position.z = camara.aspect < .8 ? 17 / Math.max(.42, camara.aspect) * .62 : 17; camara.updateProjectionMatrix();
+    camara.position.z = Math.max(17, 17 * .62 / Math.max(.42, camara.aspect)); camara.updateProjectionMatrix();
   }
   function cuadro(ahora) {
     pedido = 0; medir(); const dt = Math.min(.05, (ahora - antes) / 1000 || 0); antes = ahora;

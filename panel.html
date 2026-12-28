@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Libre+Caslon+Text&family=Pirata+One&family=UnifrakturCook:wght@700&family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     /* ===== Panel con el estilo de la marca: negro, latón y rojo vino ===== */
     :root:root:root {
@@ -824,17 +824,21 @@
   <link rel="stylesheet" href="movimiento.css">
   <link rel="stylesheet" href="panel-premium.css">
   <link rel="stylesheet" href="menu.css">
+  <link rel="stylesheet" href="entrar.css">
   <script src="movimiento.js" defer></script>
 </head>
 <body>
   <!-- ===== Login ===== -->
-  <main id="vistaLogin" class="login-lujo hidden">
+  <main id="vistaLogin" class="login-lujo sin-negocio hidden">
     <div class="ll-foto" id="loginFoto" aria-hidden="true"></div>
+    <div class="ll-lineas" aria-hidden="true"></div>
+    <div class="ll-marca" role="img" aria-label="Software para Barberos"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></div>
     <section class="ll-vidrio">
       <img class="logo-negocio ll-logo" src="logo-generico.svg" alt="">
-      <h1 class="letrero" id="loginNegocio">Panel</h1>
-      <p class="ll-pie-letrero">Panel del personal</p>
+      <h1 id="loginNegocio">Entra a tu barbería</h1>
+      <p class="ll-pie-letrero" id="loginPie">Aquí ves las citas, la fila y la caja del día.</p>
     </section>
+    <div class="ll-poste" id="loginPoste" aria-hidden="true"><img src="pieza-3.webp" alt="" width="760" height="820"><canvas></canvas></div>
     <section class="ll-caja">
       <h2 id="loginTitulo">Entrar</h2>
       <p class="ll-caja-sub" id="loginSub">Con el correo y la contraseña que te dio el administrador.</p>
@@ -1783,7 +1787,26 @@
   }
 
   // ---------- Sesión ----------
-  $("loginNegocio").textContent = cfg.nombre;
+  // El nombre de la barbería si ya se sabe cuál es (por su enlace); si no, un saludo general
+  const pintarLogin = () => {
+    const suya = !!cfg.nombre && cfg.nombre !== "Barbería";
+    $("vistaLogin").classList.toggle("sin-negocio", !suya);
+    $("loginNegocio").textContent = suya ? cfg.nombre : "Entra a tu barbería";
+    $("loginPie").textContent = suya ? "Panel del personal" : "Aquí ves las citas, la fila y la caja del día.";
+  };
+  pintarLogin();
+  // El poste en 3D (registro-3d.js) se baja solo si de verdad se ve esta pantalla; mientras, o si no se puede, queda la imagen
+  let poste3d = null;
+  const posteLogin = () => {
+    const ver = !$("vistaLogin").classList.contains("hidden");
+    if (poste3d) return void poste3d.then((x) => x?.ver(ver));
+    if (!ver || matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData) return;
+    const caja = $("loginPoste"), sc = document.createElement("script"); sc.src = "registro-3d.js";
+    poste3d = new Promise((si) => { sc.onload = () => window.Piezas3D(caja.querySelector("canvas")).then(si, () => si(null)); sc.onerror = () => si(null); })
+      .then((x) => { if (x) { x.saltar(2); x.ver(!$("vistaLogin").classList.contains("hidden")); requestAnimationFrame(() => caja.classList.add("con-3d")); } return x; });
+    document.head.append(sc);
+  };
+  new MutationObserver(posteLogin).observe($("vistaLogin"), { attributes: true, attributeFilter: ["class"] });
   // Inicio de sesión: de fondo, la foto más reciente de la galería de la barbería (si tiene)
   (async () => {
     try {
@@ -1793,7 +1816,7 @@
       const im = new Image(); im.onload = () => { $("loginFoto").style.backgroundImage = `url("${url}")`; $("vistaLogin").classList.add("con-foto"); }; im.src = url;
     } catch {}
   })();
-  document.addEventListener("negocio", () => { if (!user) $("loginNegocio").textContent = cfg.nombre; });   // el de su enlace (negocio.js)
+  document.addEventListener("negocio", () => { if (!user) pintarLogin(); });   // el de su enlace (negocio.js)
   const ponerTexto = (cls, txt) => document.querySelectorAll("." + cls).forEach((el) => el.textContent = txt);
   ponerTexto("txt-negocio", cfg.nombre);
 
