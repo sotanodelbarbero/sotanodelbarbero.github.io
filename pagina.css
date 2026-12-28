@@ -1,0 +1,76 @@
+/* =========================================================
+   Lo que cambia con el diseño de cada barbería (pagina.js).
+   Va después de limpio.css. Los colores llegan como variables;
+   aquí solo va lo que depende de la letra, las esquinas y la portada.
+   ========================================================= */
+
+/* ---------- Letra de los títulos: cada una pide su propio espacio ---------- */
+html[data-letra="clasica"] :is(h1, h2, h3, .gigante, .marca, .num) { letter-spacing: -.015em !important; }
+html[data-letra="cartel"] :is(h1, h2, h3, .gigante, .marca, .num) { letter-spacing: .015em !important; font-weight: 400 !important; text-transform: uppercase !important; }
+html[data-letra="placa"] :is(h1, h2, h3, .gigante, .marca, .num) { letter-spacing: -.02em !important; }
+html[data-letra="gotica"] :is(h1, h2, h3, .gigante, .marca, .num) { letter-spacing: 0 !important; font-weight: 400 !important; }
+html[data-letra="letrero"] :is(h1, h2, h3, .gigante, .marca, .num) { letter-spacing: 0 !important; font-weight: 400 !important; }
+/* La barra de arriba usa la letra de la barbería */
+html:is([data-letra="clasica"], [data-letra="cartel"], [data-letra="placa"], [data-letra="gotica"], [data-letra="letrero"]) .barra .marca { font-family: var(--sans-display); font-size: 1.25rem; }
+/* Altas y angostas: se ven más chicas al mismo tamaño */
+html:is([data-letra="cartel"], [data-letra="gotica"]) :is(.servicio, .paso, .serv, .eq-ficha) h3 { font-size: 1.5rem; }
+html:is([data-letra="cartel"], [data-letra="gotica"]) .paso-t h2 { font-size: 1.875rem; }
+html[data-letra="gotica"] .gigante, html[data-letra="letrero"] .gigante, html[data-letra="clasica"] .gigante { line-height: 1.12; }
+html[data-letra="cartel"] .gigante { font-size: clamp(64px, calc(27vw * 6 / max(6, var(--letras, 6))), 340px); }
+
+/* ---------- Esquinas de botones y fichas ---------- */
+html[data-esquinas="suaves"] { --r-boton: 10px; }
+html[data-esquinas="rectas"] { --r-boton: 2px; }
+html:is([data-esquinas="suaves"], [data-esquinas="rectas"]) body :is(.btn, .big, button.big, button.primary, #enviar, .btn-oro, .btn-siguiente, .t-btn, .tr-mas, .cant,
+  .btn-wa, .btn-wa-linea, .volver-inicio, .otra-cita, .chip, .modo, .modo a, .tr-filtro button, .cola-pill, .badge, #avisoCerrado a, .boton) { border-radius: var(--r-boton) !important; }
+html:is([data-esquinas="suaves"], [data-esquinas="rectas"]) body :is(.serv, .hora, .dm, .mes-cal, .stat, .detalle, .prod .img) { border-radius: var(--r-chico) !important; }
+
+/* ---------- Portada ---------- */
+.portada .hero-foto, .portada .hero-logo { display: none; }
+html[data-portada="logo"] .portada .hero-logo { display: block; justify-self: center; width: clamp(130px, 30vw, 220px); aspect-ratio: 1; object-fit: contain; border-radius: var(--r); margin-bottom: 26px; }
+html[data-portada="logo"] .portada .hero .contenedor { grid-template-rows: 1fr auto auto auto auto 1fr; }
+html[data-portada="logo"] .portada .hero-logo { grid-row: 2; }
+html[data-portada="logo"] .portada .hero-lema { grid-row: 4; }
+html[data-portada="logo"] .portada .gigante { grid-row: 3; margin: 0 0 14px; font-size: clamp(40px, calc(12vw * 6 / max(6, var(--letras, 6))), 120px); }
+html[data-portada="logo"] .portada .hero-abajo { grid-row: 5; margin-top: 30px; }
+
+html[data-portada="foto"] .portada .hero { background: #0c0c0c; min-height: min(820px, calc(100svh - 90px)); }
+html[data-portada="foto"] .portada .hero-foto { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html[data-portada="foto"] .portada .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.86), rgba(0,0,0,.5) 48%, rgba(0,0,0,.2)); }
+html[data-portada="foto"] .portada .hero .contenedor { z-index: 2; text-align: left; grid-template-rows: 1fr auto auto auto; }
+html[data-portada="foto"] .portada .gigante { grid-row: 2; margin: 0 0 14px; text-align: left; color: #fff; font-size: clamp(52px, calc(17vw * 6 / max(6, var(--letras, 6))), 170px); }
+html[data-portada="foto"] .portada .hero-lema { grid-row: 3; color: rgba(255,255,255,.88); max-width: 34ch; }
+html[data-portada="foto"] .portada .hero-abajo { grid-row: 4; flex-direction: row; justify-content: space-between; margin-top: 28px; }
+html[data-portada="foto"] .portada .hero-abajo .enlace { color: #fff; }
+html[data-portada="foto"] .portada .estado { color: rgba(255,255,255,.88); }
+@media (max-width: 700px) { html[data-portada="foto"] .portada .hero-abajo { flex-direction: column; align-items: stretch; } html[data-portada="foto"] .portada .ctas { max-width: none; } html[data-portada="foto"] .portada .estado { text-align: left; } }
+
+/* ---------- Secciones ---------- */
+.portada [data-oculta] { display: none !important; }
+.portada .cinta-barberia { background: var(--accent); color: var(--accent-ink); text-align: center; padding: 10px 16px; font-size: .9375rem; font-weight: 500; overflow-wrap: anywhere; }
+
+.portada .eq-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 16px; }
+.portada .eq-ficha { display: block; background: var(--surface); border-radius: var(--r); box-shadow: var(--sombra); overflow: hidden; }
+.portada .eq-ficha .img { aspect-ratio: 1; background: var(--surface-2); display: grid; place-items: center; overflow: hidden; }
+.portada .eq-ficha .img img { width: 100%; height: 100%; object-fit: cover; }
+.portada .eq-ficha .img i { font: 700 4.5rem/1 var(--sans-display); color: var(--muted); }
+.portada .eq-ficha h3 { font: 600 1.1875rem/1.2 var(--sans-display); margin: 14px 16px 4px; overflow-wrap: anywhere; }
+.portada .eq-ficha span { display: block; margin: 0 16px 16px; color: var(--tint); font-size: .9375rem; }
+@media (max-width: 600px) { .portada .eq-lista { grid-template-columns: 1fr 1fr; gap: 10px; } }
+
+.portada .nos { display: grid; gap: clamp(24px, 5vw, 64px); align-items: center; }
+.portada .nos.con-foto { grid-template-columns: 1fr 1fr; }
+.portada .nos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-grande); }
+.portada .nos h2 { font: 700 clamp(30px, 4vw, 48px)/1.08 var(--sans-display); margin: 0 0 16px; overflow-wrap: anywhere; }
+.portada .nos p { margin: 0; max-width: 62ch; font-size: 1.125rem; line-height: 1.6; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .portada .nos.con-foto { grid-template-columns: 1fr; } }
+/* Estas letras solo tienen un grosor: que el navegador no invente negritas (precios, números) */
+html:is([data-letra="cartel"], [data-letra="gotica"], [data-letra="letrero"]) { font-synthesis: none; }
+.pagina-cliente .barra img + .marca { margin-left: 8px; }
+/* La gótica es difícil de leer en números: los precios van en letra normal */
+html[data-letra="gotica"] .pagina-cliente :is(.serv .precio, .stat .v, .turno-num) { font-family: var(--sans); font-weight: 700; }
+html:is([data-esquinas="suaves"], [data-esquinas="rectas"]) body .lle-b > * { border-radius: var(--r-boton); }
+html[data-esquinas] .portada .banner .ctas { justify-content: flex-start; }
+/* La palomita del servicio elegido, según qué tan claro es el color */
+html[data-tinta="clara"] .pagina-cliente .serv[aria-pressed="true"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") !important; }
+html[data-tinta="oscura"] .pagina-cliente .serv[aria-pressed="true"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") !important; }

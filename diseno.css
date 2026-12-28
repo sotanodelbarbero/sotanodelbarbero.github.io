@@ -1,0 +1,61 @@
+/* Mi página › Diseño (panel.html): opciones a un lado y la página de verdad al otro */
+.dz { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 16px; align-items: start; }
+.dz-ops { display: grid; gap: 16px; min-width: 0; }
+.dz-ops .card { margin: 0; }
+.dz-ops h2 + .muted { margin: 4px 0 12px; }
+.dz-estilos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+#vistaApp button.dz-estilo { display: block; padding: 0; min-height: 0; text-align: left; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--text); }
+.dz-estilo .m { display: block; height: 96px; padding: 14px 12px; background: var(--f); color: var(--t); overflow: hidden; }
+.dz-estilo .m b { display: block; font: 700 1.625rem/1.15 var(--l); white-space: nowrap; }
+.dz-estilo .m i { display: block; width: 58px; height: 16px; margin-top: 12px; background: var(--c); border-radius: var(--e); }
+.dz-estilo > span:last-child { display: block; padding: 9px 12px; font-size: .9375rem; font-weight: 600; }
+#vistaApp button.dz-estilo[aria-pressed="true"], #vistaApp button.dz-op[aria-pressed="true"] { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro); }
+.dz-ops .ajuste-t { flex-basis: 110px; }
+.dz-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; flex: 1 1 320px; }
+#vistaApp button.dz-op { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font-weight: 500; font-size: .9375rem; text-align: left; }
+.dz-op i { width: 20px; height: 20px; flex: none; border-radius: 50%; background: var(--f); border: 1px solid color-mix(in srgb, var(--text) 35%, transparent); }
+#vistaApp button.dz-op.letra { font-family: var(--l); font-size: 1.1875rem; }
+.dz-otro { position: relative; display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; font-size: .875rem; cursor: pointer; margin: 0; }
+.dz-otro input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; }
+.dz-otro:focus-within { outline: 2px solid var(--oro); outline-offset: 2px; }
+#vistaApp .color-op.sin { background: linear-gradient(135deg, #fff 50%, #1d1d1f 50%); --c: #8a8a8a; }
+.dz-foto { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+.dz-foto img { width: 128px; height: 84px; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
+.dz-ops textarea { resize: vertical; }
+.dz-cuenta { float: right; font-weight: 400; color: var(--muted); font-size: .8125rem; }
+.dz-secs { list-style: none; margin: 0; padding: 0; }
+.dz-secs li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding: 6px 0; }
+.dz-secs li:first-child { border-top: 0; }
+.dz-secs label { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; margin: 0; min-height: 44px; font-weight: 500; font-size: 1rem; color: var(--text); cursor: pointer; }
+.dz-secs label input { width: 20px; height: 20px; flex: none; }
+.dz-secs label small { display: block; color: var(--muted); font-weight: 400; }
+.dz-secs li.no label > span { opacity: .55; }
+#vistaApp .dz-secs button { flex: none; width: 44px; height: 44px; min-height: 0; padding: 0; display: grid; place-items: center; }
+.dz-secs button svg { width: 18px; height: 18px; }
+
+.dz-ver { position: sticky; top: 16px; }
+.dz-ver-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.dz-ver-cab .seg { flex: 1 1 auto; }
+.dz-marco { position: relative; overflow: hidden; height: min(660px, calc(100dvh - 300px)); border-radius: 18px; border: 1px solid var(--line); background: #808080; }
+.dz-marco iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #fff; }
+.dz-guardar { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.dz-guardar button { flex: 1 1 0; }
+.dz-guardar #dzVerCel, #dzCerrarVer { display: none; }
+#dzEstado { margin: 8px 0 0; text-align: center; min-height: 1.4em; }
+
+@media (max-width: 1080px) {
+  .dz { grid-template-columns: minmax(0, 1fr); }
+  .dz-ver { position: sticky; top: auto; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 12; padding: 10px; border-radius: 16px; background: var(--fondo-dlg, var(--surface)); border: 1px solid var(--line); box-shadow: 0 12px 34px rgba(0,0,0,.35); }
+  .dz-ver:not(.abierta) .dz-ver-cab, .dz-ver:not(.abierta) .dz-marco { position: absolute; visibility: hidden; pointer-events: none; width: 320px; height: 500px; left: 0; top: 0; clip-path: inset(100%); }
+  .dz-guardar { margin: 0; } .dz-guardar #dzVerCel { display: block; } #dzEstado { margin: 6px 0 0; font-size: .8125rem; }
+  .dz-ver.abierta { position: fixed; inset: 0; z-index: 1000; border-radius: 0; border: 0; display: flex; flex-direction: column; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); }
+  .dz-ver.abierta .dz-marco { flex: 1 1 auto; height: auto; } .dz-ver.abierta #dzCerrarVer { display: block; flex: none; }
+  .dz-ver.abierta .dz-guardar { margin-top: 10px; } .dz-ver.abierta #dzVerCel { display: none; }
+}
+@media (min-width: 769px) and (max-width: 1080px) { .dz-ver { bottom: 16px; } }
+/* La vista previa abierta en el celular tapa todo: la barra de arriba y el menú no deben quedar encima */
+body:has(.dz-ver.abierta) :is(.navbar, .sidebar) { visibility: hidden; }
+body:has(.dz-ver.abierta) { overflow: hidden; }
+/* Estas letras solo tienen un grosor: que el navegador no invente negritas */
+.dz-estilo .m b, .dz-op.letra { font-synthesis: none; }
+#vistaApp #sitioDiseno .seg button[aria-pressed="true"], #vistaApp #sitioVista button[aria-pressed="true"] { color: var(--accent-ink); }

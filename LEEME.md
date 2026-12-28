@@ -46,6 +46,7 @@ Para publicar cambios: guarda los archivos y ejecuta en esta carpeta
 | `pagar.html`, `supabase/33_mensualidad.sql` y `supabase/functions/mensualidad/index.ts` | Las barberías pagan su plan con tarjeta sin salir de la página (ver **Pago del plan con tarjeta**). |
 | `supabase/34_eliminar.sql` | Los dueños eliminan barberías y cuentas desde `dueno.html`. Ejecutarlo no borra nada, solo instala los botones. |
 | `supabase/35_pago_primero.sql` | Sin días gratis automáticos: una barbería nueva entra cuando paga, o cuando un dueño le da días en `dueno.html`. Las que ya existen no cambian. |
+| `supabase/36_pagina.sql` | El diseño de la página de cada barbería (Mi página → Diseño) y que cada admin solo suba o borre fotos de la suya. Si vuelves a ejecutar 19, 26 o 34, ejecuta otra vez este. |
 | `supabase/functions/pagos/index.ts` | Función que cobra con Mercado Pago y recibe sus avisos de pago. |
 | `supabase/27_checador.sql` | Checador: entrada y salida de los barberos, retardos, faltas y correcciones (ver **Asistencia** abajo). |
 | `tienda.html` | **Tienda**: el cliente pide productos o aparta lugar en un curso, paga en línea o al recoger, y ve cómo va su pedido. |
@@ -190,6 +191,13 @@ Pestaña del panel, solo para Alejandro (en el celular está en **Más**):
 - **Opiniones:** solo opina quien ya pagó un corte, desde la página de su turno o su cita. Se publican solas, con su primer nombre. Alejandro puede contestarlas u ocultarlas, no cambiarlas.
 
 El **Historial** de citas y cobros está al final de **Reportes**, con buscador por nombre o teléfono. El **mapa** de la portada sale de la dirección de la sucursal (**Ajustes → Sucursales → Editar**).
+
+### Diseño
+En **Mi página → Diseño** cada barbería arma la suya, con vista previa de celular y de compu. Sus clientes no ven nada hasta **Publicar**.
+- **Estilo:** ocho combinaciones listas. Después se cambia por separado color, fondo, letra y esquinas. Si un color no se leería, `pagina.js` lo ajusta solo.
+- **Portada:** nombre grande, foto o logo; frase y un aviso hasta arriba.
+- **Secciones:** esconder, ordenar, y dos nuevas: Equipo y Quiénes somos.
+- Se aplica en la portada, la cita, el turno y la tienda. Opciones en `pagina.js`, estilos en `pagina.css`, pantalla del panel en `diseno.css`. Sin `36_pagina.sql` la pestaña no aparece y todo sigue igual.
 
 ## Avisos al celular (barberos)
 A cada barbero le llega una notificación, aunque tenga el panel cerrado o el celular bloqueado, cuando:

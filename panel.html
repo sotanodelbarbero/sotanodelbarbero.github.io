@@ -829,6 +829,8 @@
   <link rel="stylesheet" href="panel-premium.css">
   <link rel="stylesheet" href="menu.css">
   <link rel="stylesheet" href="entrar.css">
+  <link rel="stylesheet" href="diseno.css">
+  <script src="pagina.js"></script>
   <script src="movimiento.js" defer></script>
 </head>
 <body>
@@ -1383,6 +1385,57 @@
       </div>
       <p id="sitioFalta" class="card hidden"></p>
       <div id="sitioCuerpo" class="hidden">
+        <div class="seg hidden" id="sitioVista" role="group" aria-label="Qué ver" style="margin:0 0 16px;max-width:420px"><button type="button" data-v="datos" aria-pressed="true">Visitas y cobros</button><button type="button" data-v="diseno" aria-pressed="false">Diseño</button></div>
+        <div id="sitioDiseno" class="dz hidden">
+          <div class="dz-ops">
+            <div class="card">
+              <h2>Estilo</h2><p class="muted small">Elige el que más se parezca a tu barbería. Después puedes cambiar cada detalle.</p>
+              <div class="dz-estilos" id="dzEstilos" role="group" aria-label="Estilo"></div>
+            </div>
+            <div class="card">
+              <h2 style="margin-bottom:6px">Detalles</h2>
+              <div class="ajuste"><div class="ajuste-t">Color<small>Botones y enlaces</small></div><div class="colores" id="dzColores" role="group" aria-label="Color" style="align-items:center"></div></div>
+              <div class="ajuste"><div class="ajuste-t">Fondo</div><div class="dz-lista" id="dzFondos" role="group" aria-label="Fondo"></div></div>
+              <div class="ajuste"><div class="ajuste-t">Letra<small>De tu nombre y los títulos</small></div><div class="dz-lista" id="dzLetras" role="group" aria-label="Letra"></div></div>
+              <div class="ajuste"><div class="ajuste-t">Esquinas</div><div class="seg" id="dzEsquinas" role="group" aria-label="Esquinas"></div></div>
+            </div>
+            <div class="card">
+              <h2>Portada</h2><p class="muted small">Lo primero que ven al abrir tu página.</p>
+              <div class="seg" id="dzPortadas" role="group" aria-label="Portada"></div>
+              <div class="dz-foto hidden" id="dzCajaPortada"><img id="dzVerPortada" class="hidden" alt="Foto de portada"><div><button type="button" data-foto="fotoPortada">Subir foto</button> <button type="button" class="ghost danger hidden" data-quitar="fotoPortada">Quitar</button><p class="muted small" style="margin:6px 0 0">Mejor una foto tuya, de tu local o de tus cortes. Se le pone sombra para que se lea el nombre.</p></div></div>
+              <label for="dz-lema">Frase de la portada <span class="dz-cuenta"></span></label><input id="dz-lema" data-t="lema" autocomplete="off" placeholder="Corte de caballero que no te hace esperar.">
+              <label for="dz-aviso">Aviso hasta arriba <span class="dz-cuenta"></span></label><input id="dz-aviso" data-t="aviso" autocomplete="off" placeholder="Ej. El 24 de diciembre cerramos a las 3">
+              <p class="muted small" style="margin:4px 0 0">Déjalo vacío para quitarlo.</p>
+            </div>
+            <div class="card">
+              <h2>Quiénes somos</h2><p class="muted small">Cuenta la historia de tu barbería. Sale cuando escribes el texto.</p>
+              <label for="dz-nosTitulo">Título <span class="dz-cuenta"></span></label><input id="dz-nosTitulo" data-t="nosTitulo" autocomplete="off" placeholder="Quiénes somos">
+              <label for="dz-nosotros">Texto <span class="dz-cuenta"></span></label><textarea id="dz-nosotros" data-t="nosotros" rows="5" placeholder="Ej. Abrimos en 2015 en el centro…"></textarea>
+              <div class="dz-foto"><img id="dzVerNosotros" class="hidden" alt="Foto de quiénes somos"><div><button type="button" data-foto="fotoNosotros">Subir foto</button> <button type="button" class="ghost danger hidden" data-quitar="fotoNosotros">Quitar</button></div></div>
+            </div>
+            <div class="card">
+              <h2 style="margin-bottom:4px">Otros textos y redes</h2>
+              <label for="dz-invTitulo">Título de la invitación a agendar <span class="dz-cuenta"></span></label><input id="dz-invTitulo" data-t="invTitulo" autocomplete="off" placeholder="Tu silla te espera">
+              <label for="dz-invTexto">Texto de la invitación <span class="dz-cuenta"></span></label><textarea id="dz-invTexto" data-t="invTexto" rows="2" placeholder="Fórmate ahora desde el celular o aparta tu día y hora."></textarea>
+              <label for="dz-pie">Texto al final de la página <span class="dz-cuenta"></span></label><input id="dz-pie" data-t="pie" autocomplete="off" placeholder="Barbería de caballeros. Corte, barba y afeitado a navaja.">
+              <div class="fila"><div><label for="dzFacebook">Facebook</label><input id="dzFacebook" maxlength="180" autocapitalize="none" autocomplete="off" placeholder="tubarberia"></div>
+              <div><label for="dzTiktok">TikTok</label><input id="dzTiktok" maxlength="110" autocapitalize="none" autocomplete="off" placeholder="@tubarberia"></div></div>
+              <p class="muted small" style="margin:6px 0 0">Nombre, logo, Instagram y WhatsApp se cambian en <a href="#ajustes">Ajustes</a>.</p>
+            </div>
+            <div class="card">
+              <h2>Secciones</h2><p class="muted small">Quita la palomita para esconder una. Con las flechas cambias el orden.</p>
+              <ul class="dz-secs" id="dzSecs"></ul>
+            </div>
+            <input type="file" id="dzArchivo" accept="image/*" class="hidden">
+          </div>
+          <div class="dz-ver" id="dzVer">
+            <div class="dz-ver-cab"><div class="seg" id="dzTam" role="group" aria-label="Tamaño de la vista previa"><button type="button" data-v="390" aria-pressed="true">Celular</button><button type="button" data-v="1280" aria-pressed="false">Compu</button></div><button type="button" id="dzCerrarVer">Cerrar</button></div>
+            <div class="dz-marco" id="dzMarco"><iframe id="dzFrame" title="Vista previa de tu página"></iframe></div>
+            <div class="dz-guardar"><button type="button" id="dzVerCel">Ver</button><button type="button" id="dzDescartar" disabled>Descartar</button><button type="button" class="primary" id="dzPublicar" disabled>Publicar</button></div>
+            <p class="muted small" id="dzEstado" role="status"></p>
+          </div>
+        </div>
+        <div id="sitioDatos">
         <div class="kpis">
           <div class="kpi"><div class="l">Visitantes hoy</div><div class="v" id="vHoy">0</div></div>
           <div class="kpi"><div class="l">Últimos 7 días</div><div class="v" id="vSemana">0</div></div>
@@ -1433,6 +1486,7 @@
           <div id="galLista" class="fotos-grid"></div>
         </div>
         <div class="card" style="margin-top:16px"><h2>Opiniones</h2><p class="muted small" id="opResumen" style="margin:4px 0 8px"></p><div id="opLista"></div></div>
+        </div>
       </div>
     </section>
 
@@ -1533,6 +1587,7 @@
             <div><label for="ngInstagram">Instagram</label><input id="ngInstagram" maxlength="200" autocapitalize="none" placeholder="@tubarberia"></div>
             <div><label for="ngWhatsapp">WhatsApp</label><input id="ngWhatsapp" inputmode="tel" maxlength="20" placeholder="10 dígitos"></div>
           </div>
+          <button type="button" id="ngDiseno" style="margin-top:14px">Cambiar el diseño de tu página</button>
           <p class="muted small" style="margin:12px 0 4px">El enlace de tu página:</p>
           <div class="fila" style="align-items:center"><code id="ngEnlace" style="flex:1 1 auto;overflow-wrap:anywhere"></code><button type="button" id="ngCopiar" style="flex:0 0 auto">Copiar</button></div>
           <div class="fila" style="justify-content:flex-end;margin-top:12px"><button class="primary" id="ngGuardar" style="flex:0 0 auto">Guardar</button></div>
@@ -1859,6 +1914,7 @@
     $("ngNombre").value = negocio.nombre; $("ngCorto").value = negocio.corto || "";
     $("ngInstagram").value = negocio.instagram || ""; $("ngWhatsapp").value = negocio.whatsapp || "";
     $("ngLogoVer").src = negocio.logo || "logo-generico.svg"; $("ngLogoQuitar").classList.toggle("hidden", !negocio.logo);
+    $("ngDiseno").classList.toggle("hidden", !("pagina" in negocio));
     $("ngEnlace").textContent = enlaceNegocio(); logoNuevo = undefined;
   }
   // El logo: cuadrado, hasta 512 px, PNG (respeta el fondo transparente)
@@ -2815,7 +2871,7 @@
 
   // ---------- «Más» (celular): el resto de las secciones, agrupadas y explicadas ----------
   const DESC_TAB = {
-    clientes: "Quién viene y quién ya no regresa", reportes: "Ventas y ganancia de la semana o el mes", productos: "Pomadas, ceras e inventario", fotos: "Tus mejores cortes para la página", sitio: "Visitas, pagos, tienda y opiniones",
+    clientes: "Quién viene y quién ya no regresa", reportes: "Ventas y ganancia de la semana o el mes", productos: "Pomadas, ceras e inventario", fotos: "Tus mejores cortes para la página", sitio: "Diseño, visitas, pagos, tienda y opiniones",
     precios: "Lo que cobras y cuánto tarda", horario: "Días y horas que abres", equipo: "Barberos, cuentas y comisiones", ajustes: "Colores del panel y código QR",
   };
   $("tabMas").onclick = () => {
@@ -3887,6 +3943,7 @@
     $("sitioFalta").textContent = c.error ? (/schema cache|does not exist/i.test(c.error.message) ? FALTA_26 : "No se pudo cargar. Revisa tu conexión.") : "";
     $("sitioCuerpo").classList.toggle("hidden", !!c.error);
     if (c.error) return;
+    verSitio($("sitioVista").querySelector('[aria-pressed="true"]').dataset.v);
     sitio.cobros = c.data; sitio.pagos = g.data || []; sitio.opiniones = o.data || []; sitio.galeria = f.data || [];
     pintarVisitas(v.data); pintarPagos(); pintarGaleria(); pintarOpiniones();
     if (!$("formCobros").contains(document.activeElement)) pintarCobros();   // no borrar lo que está escribiendo
@@ -4026,6 +4083,142 @@
     if (error || !data?.length) return mal("No se pudo guardar: " + (error?.message || "sin permiso"));
     sitio.cobros = data[0]; pintarCobros(); toast("Guardado. Ya se ve en tu página");
   });
+
+  // ---------- Diseño de la página (36_pagina.sql y pagina.js) ----------
+  // Se trabaja sobre un borrador: los clientes no ven nada hasta «Publicar».
+  const dz = { b: null, subidas: [], cargado: false, foto: null };
+  const DZ_COLORES = { "": "Sin color", "#cb9a5a": "Latón", "#d9b876": "Champaña", "#d8342a": "Rojo", "#7a1f24": "Vino", "#e2711d": "Naranja", "#1f4fd1": "Azul", "#1d7a8c": "Petróleo", "#1f7a4d": "Verde", "#6b3fa0": "Morado", "#c2386b": "Rosa", "#f2efe8": "Hueso" };
+  const DZ_NOTA = { equipo: "Cada barbero con su botón para agendar", trabajos: "Sale cuando suben fotos en Fotos", tienda: "Sale con la tienda abierta", galeria: "Sale cuando subes fotos", opiniones: "Sale con la primera opinión", nosotros: "Sale cuando escribes el texto", visitanos: "Ubicación y horario" };
+  const dzPublicado = () => Pagina.limpiar(negocio?.pagina);
+  const dzSinPublicar = () => !!dz.b && JSON.stringify(Pagina.limpiar(dz.b)) !== JSON.stringify(dzPublicado());
+  function verSitio(v) {
+    if (!negocio || !("pagina" in negocio)) v = "datos";   // sin 36_pagina.sql no hay dónde guardarlo
+    $("sitioVista").classList.toggle("hidden", !negocio || !("pagina" in negocio));
+    $("sitioVista").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    $("sitioDatos").classList.toggle("hidden", v !== "datos"); $("sitioDiseno").classList.toggle("hidden", v !== "diseno");
+    if (v === "diseno") abrirDiseno();
+  }
+  $("sitioVista").onclick = (e) => { const b = e.target.closest("button"); if (b) verSitio(b.dataset.v); };
+  function abrirDiseno() {
+    if (!dz.b) dz.b = dzPublicado();
+    if (!dz.cargado) {
+      dz.cargado = true;
+      const l = document.createElement("link"); l.rel = "stylesheet";
+      l.href = "https://fonts.googleapis.com/css2?" + Object.values(Pagina.LETRAS).filter((x) => x[2]).map((x) => "family=" + x[2]).join("&") + "&display=swap"; document.head.append(l);
+      document.querySelectorAll("#sitioDiseno [data-t]").forEach((el) => { el.maxLength = Pagina.TEXTOS[el.dataset.t]; });
+      $("dzFrame").onload = dzProbar; $("dzFrame").src = enlaceCliente("index.html");
+      new ResizeObserver(dzEscala).observe($("dzMarco"));
+    }
+    dzLlenar(); dzPintar(); dzEscala();
+  }
+  function dzEscala() {
+    const w = Number($("dzTam").querySelector('[aria-pressed="true"]').dataset.v), m = $("dzMarco"), k = m.clientWidth / w; if (!k) return;
+    Object.assign($("dzFrame").style, { width: w + "px", height: m.clientHeight / k + "px", transform: `scale(${k})` });
+  }
+  $("dzTam").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("dzTam").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); dzEscala(); };
+  function dzProbar() { try { $("dzFrame").contentWindow.Pagina?.previsualizar(dz.b); } catch {} }
+  // Lleva la vista previa a lo que se está cambiando
+  function dzMostrar(que) {
+    try { const d = $("dzFrame").contentDocument, el = que === "arriba" ? d.body : d.querySelector(que);
+      if (que === "arriba") d.defaultView.scrollTo({ top: 0 }); else if (el && el.offsetParent !== null) el.scrollIntoView({ block: "center" }); } catch {}
+  }
+  function dzLlenar() {
+    document.querySelectorAll("#sitioDiseno [data-t]").forEach((el) => { el.value = dz.b[el.dataset.t]; });
+    $("dzFacebook").value = dz.b.facebook; $("dzTiktok").value = dz.b.tiktok;
+  }
+  function dzPintar() {
+    const P = Pagina, b = dz.b, on = (si) => `aria-pressed="${!!si}"`, igual = (o) => Object.entries(o).every(([k, v]) => b[k] === v);
+    $("dzEstilos").innerHTML = Object.entries(P.ESTILOS).map(([k, [n, o]]) => { const f = P.FONDOS[o.fondo === "auto" ? "claro" : o.fondo];
+      return `<button type="button" class="dz-estilo" data-estilo-p="${k}" ${on(b.estilo === k && igual(o))} style='--f:${f[1]};--t:${f[4]};--c:${o.color || f[4]};--l:${P.LETRAS[o.letra][1]};--e:${o.esquinas === "redondas" ? "99px" : o.esquinas === "suaves" ? "5px" : "0"}'><span class="m" aria-hidden="true"><b>${esc(cfg.corto || "Barbería")}</b><i></i></span><span>${n}</span></button>`; }).join("");
+    $("dzColores").innerHTML = Object.entries(DZ_COLORES).map(([c, n]) => `<button type="button" class="color-op${c ? "" : " sin"}" data-c="${c}" ${on(b.color === c)} ${c ? `style="--c:${c}"` : ""} aria-label="${n}" title="${n}"></button>`).join("")
+      + `<label class="dz-otro"${b.color && !(b.color in DZ_COLORES) ? ` style="border-color:var(--oro);box-shadow:inset 0 -4px 0 ${b.color}"` : ""}>Otro color<input type="color" id="dzColorOtro" value="${b.color || "#cb9a5a"}" aria-label="Otro color"></label>`;
+    $("dzFondos").innerHTML = Object.entries(P.FONDOS).map(([k, f]) => `<button type="button" class="dz-op" data-op="fondo" data-v="${k}" ${on(b.fondo === k)} style="--f:${f[1] || "linear-gradient(135deg,#f5f5f7 50%,#000 50%)"}"><i aria-hidden="true"></i>${f[0]}</button>`).join("");
+    $("dzLetras").innerHTML = Object.entries(P.LETRAS).map(([k, l]) => `<button type="button" class="dz-op letra" data-op="letra" data-v="${k}" ${on(b.letra === k)} style='--l:${l[1]}'>${l[0]}</button>`).join("");
+    const seg = (id, op, o) => { $(id).querySelector("[data-v]") || ($(id).innerHTML = Object.entries(o).map(([k, n]) => `<button type="button" data-op="${op}" data-v="${k}">${Array.isArray(n) ? n[0] : n}</button>`).join(""));
+      $(id).querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", String(b[op] === x.dataset.v))); };
+    seg("dzEsquinas", "esquinas", P.ESQUINAS); seg("dzPortadas", "portada", P.PORTADAS);
+    $("dzCajaPortada").classList.toggle("hidden", b.portada !== "foto");
+    for (const [k, id] of [["fotoPortada", "dzVerPortada"], ["fotoNosotros", "dzVerNosotros"]]) {
+      $(id).classList.toggle("hidden", !b[k]); if (b[k]) $(id).src = urlSitio(b[k]);
+      document.querySelector(`#sitioDiseno [data-quitar="${k}"]`).classList.toggle("hidden", !b[k]);
+      document.querySelector(`#sitioDiseno [data-foto="${k}"]`).textContent = b[k] ? "Cambiar foto" : "Subir foto";
+    }
+    const fl = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    $("dzSecs").innerHTML = b.orden.map((k, i) => { const n = P.SECCIONES[k], no = b.ocultas.includes(k);
+      return `<li class="${no ? "no" : ""}"><label><input type="checkbox" data-sec="${k}" ${no ? "" : "checked"}><span>${n}${DZ_NOTA[k] ? `<small>${DZ_NOTA[k]}</small>` : ""}</span></label>
+        <button type="button" class="ghost" data-mover="${k}" data-d="-1" aria-label="Subir ${n}" ${i ? "" : "disabled"}>${fl("M6 15l6-6 6 6")}</button><button type="button" class="ghost" data-mover="${k}" data-d="1" aria-label="Bajar ${n}" ${i < b.orden.length - 1 ? "" : "disabled"}>${fl("M6 9l6 6 6-6")}</button></li>`; }).join("");
+    dzEstado();
+  }
+  function dzEstado() {
+    const si = dzSinPublicar();
+    $("dzPublicar").disabled = $("dzDescartar").disabled = !si;
+    $("dzEstado").textContent = si ? "Tienes cambios sin publicar." : "Así la ven tus clientes.";
+    document.querySelectorAll("#sitioDiseno [data-t]").forEach((el) => { const c = document.querySelector(`#sitioDiseno label[for="${el.id}"] .dz-cuenta`); c.textContent = el.value.length > el.maxLength * .7 ? `${el.value.length} de ${el.maxLength}` : ""; });
+  }
+  function dzCambiar(o, ver) { Object.assign(dz.b, o); dzPintar(); dzProbar(); if (ver) dzMostrar(ver); }
+  $("sitioDiseno").addEventListener("click", (e) => {
+    const t = e.target.closest("button"); if (!t || t.disabled) return; const d = t.dataset;
+    const volver = (sel) => document.querySelector("#sitioDiseno " + sel)?.focus({ preventScroll: true });   // las listas se vuelven a dibujar: no perder el lugar
+    if (d.estiloP) { dzCambiar({ estilo: d.estiloP, ...Pagina.ESTILOS[d.estiloP][1] }, "arriba"); volver(`[data-estilo-p="${d.estiloP}"]`); }
+    else if ("c" in d) { dzCambiar({ color: d.c }); volver(`[data-c="${d.c}"]`); }
+    else if (d.op) { dzCambiar({ [d.op]: d.v }, d.op === "esquinas" ? null : "arriba"); volver(`[data-op="${d.op}"][data-v="${d.v}"]`); }
+    else if (d.foto) { dz.foto = d.foto; $("dzArchivo").click(); }
+    else if (d.quitar) dzCambiar({ [d.quitar]: "" });
+    else if (d.mover) {
+      const o = [...dz.b.orden], i = o.indexOf(d.mover), j = i + Number(d.d); [o[i], o[j]] = [o[j], o[i]];
+      dzCambiar({ orden: o }, `[data-sec="${d.mover}"]`); volver(`[data-mover="${d.mover}"][data-d="${d.d}"]:not(:disabled), #sitioDiseno [data-mover="${d.mover}"]:not(:disabled)`);
+    }
+  });
+  $("dzSecs").addEventListener("change", (e) => {
+    const k = e.target.dataset.sec; if (!k) return;
+    dzCambiar({ ocultas: e.target.checked ? dz.b.ocultas.filter((x) => x !== k) : [...dz.b.ocultas, k] }, `[data-sec="${k}"]`);
+    $("dzSecs").querySelector(`[data-sec="${k}"]`).focus({ preventScroll: true });
+  });
+  $("dzColores").addEventListener("input", (e) => { if (e.target.id === "dzColorOtro") { dz.b.color = e.target.value.toLowerCase(); dzProbar(); dzEstado(); } });
+  $("dzColores").addEventListener("change", (e) => { if (e.target.id === "dzColorOtro") dzPintar(); });
+  document.querySelectorAll("#sitioDiseno [data-t]").forEach((el) => el.addEventListener("input", () => {
+    dz.b[el.dataset.t] = el.value; dzProbar(); dzEstado();
+    dzMostrar({ lema: "arriba", aviso: "arriba", invTitulo: '[data-sec="invitacion"]', invTexto: '[data-sec="invitacion"]', nosTitulo: "#nosotros", nosotros: "#nosotros", pie: "#pieTexto" }[el.dataset.t]);
+  }));
+  // Se puede escribir solo el usuario o pegar el enlace completo. Devuelve null si no se entiende.
+  const dzRed = (v, red) => {
+    v = v.trim(); if (!v) return "";
+    if (!/[/]/.test(v) && !/\.com$/i.test(v)) v = red === "tiktok" ? "https://www.tiktok.com/@" + v.replace(/^@/, "") : "https://www.facebook.com/" + v.replace(/^@/, "");
+    v = v.replace(/^http:/i, "https:"); if (!/^https:/i.test(v)) v = "https://" + v;
+    return Pagina.limpiar({ [red]: v })[red] || null;
+  };
+  for (const [id, red] of [["dzFacebook", "facebook"], ["dzTiktok", "tiktok"]]) $(id).addEventListener("change", () => {
+    const v = dzRed($(id).value, red);
+    if (v === null) { $(id).value = dz.b[red]; return toast(red === "tiktok" ? "Escribe tu usuario de TikTok, por ejemplo @tubarberia" : "Escribe tu usuario de Facebook o pega el enlace de tu página", { tipo: "error" }); }
+    $(id).value = v; dzCambiar({ [red]: v });
+  });
+  $("dzArchivo").onchange = async (e) => {
+    const f = e.target.files[0], k = dz.foto; e.target.value = ""; if (!f || !k) return;
+    const b = document.querySelector(`#sitioDiseno [data-foto="${k}"]`); b.disabled = true; b.textContent = "Subiendo…";
+    try { const ruta = await subirASitio(f, "pagina", k === "fotoPortada" ? 2000 : 1400); dz.subidas.push(ruta); dzCambiar({ [k]: ruta }, k === "fotoPortada" ? "arriba" : "#nosotros"); }
+    catch (x) { toast("No se pudo subir la foto: " + (x?.message || "no se pudo leer la imagen"), { tipo: "error" }); }
+    finally { b.disabled = false; dzPintar(); }
+  };
+  // Las fotos que ya no se usan se borran, para no llenar el espacio
+  const dzLimpiarFotos = (quedan, extra = []) => { const van = [...new Set([...dz.subidas, ...extra])].filter((r) => r && !quedan.includes(r)); dz.subidas = []; if (van.length) db.storage.from("sitio").remove(van); };
+  $("dzPublicar").onclick = async () => {
+    const p = Pagina.limpiar(dz.b), antes = dzPublicado(); $("dzPublicar").disabled = true; $("dzPublicar").textContent = "Publicando…";
+    const { data, error } = await db.from("negocios").update({ pagina: p }).eq("id", negocio.id).select();
+    $("dzPublicar").textContent = "Publicar";
+    if (error || !data?.length) { dzEstado(); return toast("No se pudo publicar: " + (error?.message || "sin permiso"), { tipo: "error" }); }
+    negocio.pagina = p; dz.b = Pagina.limpiar(p); dzLimpiarFotos([p.fotoPortada, p.fotoNosotros], [antes.fotoPortada, antes.fotoNosotros]);
+    try { localStorage.setItem("negocio:" + negocio.slug, JSON.stringify(negocio)); } catch {}
+    dzLlenar(); dzPintar(); $("dzVer").classList.remove("abierta"); toast("Publicado. Tus clientes ya la ven así");
+  };
+  $("dzDescartar").onclick = () => {
+    if (!confirm("¿Descartar tus cambios?\n\nTu página se queda como está publicada.")) return;
+    dz.b = dzPublicado(); dzLimpiarFotos([dz.b.fotoPortada, dz.b.fotoNosotros]); dzLlenar(); dzPintar(); dzProbar();
+  };
+  $("dzVerCel").onclick = () => { $("dzVer").classList.add("abierta"); dzEscala(); $("dzCerrarVer").focus(); };
+  $("dzCerrarVer").onclick = () => { $("dzVer").classList.remove("abierta"); $("dzVerCel").focus(); };
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && $("dzVer").classList.contains("abierta")) $("dzCerrarVer").click(); });
+  addEventListener("beforeunload", (e) => { if (dzSinPublicar()) e.preventDefault(); });
+  $("ngDiseno").onclick = () => { irTab("sitio"); verSitio("diseno"); };
 
   // ---------- Galería (hasta 10) ----------
   function pintarGaleria() {

@@ -58,6 +58,8 @@ window.NEG = (() => {
     cfg.logo = n.logo || LOGO;
     if (n.instagram) cfg.instagram = n.instagram;
     if (n.whatsapp) cfg.whatsapp = n.whatsapp;
+    // El diseño de su página (pagina.js). Sin la columna (falta 36_pagina.sql) se queda como siempre
+    if (window.Pagina?.esCliente && "pagina" in n) window.Pagina.aplicar(n.pagina);
     const pintar = () => {
       if (antes && antes !== cfg.nombre && !document.title.includes(cfg.nombre) && document.title.includes(antes)) document.title = document.title.split(antes).join(cfg.nombre);
       document.querySelectorAll(".nombre-negocio").forEach((el) => { el.textContent = cfg.nombre; });
@@ -98,7 +100,9 @@ window.NEG = (() => {
     try {
       const headers = { apikey: cfg.supabaseKey, Authorization: "Bearer " + cfg.supabaseKey };
       if (slug) headers["x-negocio"] = slug;
-      const r = await fetch(`${cfg.supabaseUrl}/rest/v1/negocios?select=id,nombre,slug,corto,logo,instagram,whatsapp&limit=1`, { headers });
+      const pedir = (extra) => fetch(`${cfg.supabaseUrl}/rest/v1/negocios?select=id,nombre,slug,corto,logo,instagram,whatsapp${extra}&limit=1`, { headers });
+      let r = await pedir(",pagina");
+      if (r.status === 400) r = await pedir("");   // todavía sin 36_pagina.sql
       if (!r.ok) return datos;   // base de datos sin 29_negocios.sql: se queda lo de config.js
       const [n] = await r.json();
       if (!n) { existe = false; avisoNoDisponible(); return datos; }

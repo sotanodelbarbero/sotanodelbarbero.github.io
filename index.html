@@ -284,10 +284,14 @@
     @media (max-width: 700px) { .barra-cta { display: flex; } body { padding-bottom: 0; } }
   </style>
   <link rel="stylesheet" href="limpio.css">
+  <link rel="stylesheet" href="pagina.css">
+  <script src="pagina.js"></script>
 </head>
 <body class="portada">
   <!-- Solo aparece si el cliente ya tomó turno hoy en este celular -->
   <div id="aviso" class="cinta-aviso hidden" role="status">Tienes un turno activo para hoy. <a href="turno.html">Ver mi turno</a></div>
+
+  <div id="cintaBarberia" class="cinta-barberia hidden"></div>
 
   <div class="tira">
     <div class="contenedor">
@@ -315,8 +319,10 @@
 
   <main>
     <section class="hero" id="hero">
+      <img class="hero-foto" id="heroFoto" alt="">
       <div class="contenedor">
-        <div class="hero-lema mayus">Corte de caballero <br>que no te hace <br>esperar.</div>
+        <img class="hero-logo logo-negocio" src="logo-generico.svg" alt="">
+        <div class="hero-lema mayus" id="heroLema">Corte de caballero <br>que no te hace <br>esperar.</div>
         <h1 class="gigante" id="gigante" aria-label="Barbería"></h1>
         <div class="hero-abajo">
           <div class="ctas" id="ctasHero">
@@ -336,19 +342,19 @@
       </div>
     </section>
 
-    <section id="servicios" class="franja">
+    <section id="servicios" class="franja" data-sec="servicios">
       <div class="contenedor">
         <div class="franja-cabeza mayus"><span>Servicios</span><span>Efectivo · tarjeta · transferencia</span></div>
         <div id="mosaicos" class="servicios"><div class="vacio">Cargando servicios…</div></div>
       </div>
     </section>
 
-    <section class="banner cierre">
+    <section class="banner cierre" data-sec="invitacion">
       <div class="banner-arte" id="bannerArte" aria-hidden="true"></div>
       <div class="contenedor">
         <div class="mayus revelar">Tu tiempo vale</div>
-        <h2 class="revelar" style="--d:.06s">Tu silla<br>te espera</h2>
-        <p class="revelar" style="--d:.12s">Fórmate ahora desde el celular o aparta tu día y hora. Tarda menos de un minuto.</p>
+        <h2 class="revelar" id="invTitulo" style="--d:.06s">Tu silla<br>te espera</h2>
+        <p class="revelar" id="invTexto" style="--d:.12s">Fórmate ahora desde el celular o aparta tu día y hora. Tarda menos de un minuto.</p>
         <div class="ctas revelar" style="--d:.18s">
           <a class="btn" href="cita.html">Agendar cita</a>
           <a class="enlace" href="turno.html">Tomar turno <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
@@ -356,7 +362,7 @@
       </div>
     </section>
 
-    <section class="ventajas" aria-label="Ventajas">
+    <section class="ventajas" aria-label="Ventajas" data-sec="ventajas">
       <ul>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><div><b>Sin filas</b><span>Toma turno desde tu celular</span></div></li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg><div><b>Citas en línea</b><span>Aparta tu día y tu hora</span></div></li>
@@ -365,7 +371,21 @@
       </ul>
     </section>
 
-    <section id="trabajos" class="seccion hidden">
+    <!-- Equipo y Quiénes somos: se prenden en el panel → Mi página → Diseño -->
+    <section id="equipo" class="seccion hidden" data-sec="equipo" data-oculta>
+      <div class="contenedor">
+        <div class="cabeza"><div><h2>Equipo</h2><p>Elige con quién quieres tu cita.</p></div></div>
+        <div class="eq-lista" id="eqLista"></div>
+      </div>
+    </section>
+    <section id="nosotros" class="seccion hidden" data-sec="nosotros">
+      <div class="contenedor"><div class="nos" id="nosCaja">
+        <img id="nosFoto" class="hidden" alt="" loading="lazy">
+        <div><h2 id="nosTitulo">Quiénes somos</h2><p id="nosTexto"></p></div>
+      </div></div>
+    </section>
+
+    <section id="trabajos" class="seccion hidden" data-sec="trabajos">
       <div class="contenedor">
         <div class="cabeza revelar">
           <div><h2>Nuestros cortes</h2><p>Trabajos reales de nuestros barberos. ¿Te gustó uno? Agenda con quien lo hizo.</p></div>
@@ -383,7 +403,7 @@
     </dialog>
 
     <!-- Tienda: aparece al activarla en el panel → Mi página -->
-    <section id="tienda" class="seccion hidden">
+    <section id="tienda" class="seccion hidden" data-sec="tienda">
       <div class="contenedor">
         <div class="cabeza">
           <div><h2>Tienda</h2><p>Haz tu pedido desde aquí y recógelo en la barbería.</p></div>
@@ -393,7 +413,7 @@
       </div>
     </section>
 
-    <section id="galeria" class="seccion hidden">
+    <section id="galeria" class="seccion hidden" data-sec="galeria">
       <div class="contenedor">
         <div class="cabeza"><h2>Galería</h2></div>
         <div class="gal" id="galGrid"></div>
@@ -405,7 +425,7 @@
       <button type="button" class="tr-cerrar" id="galCerrar" aria-label="Cerrar">✕</button>
     </dialog>
 
-    <section id="opiniones" class="seccion hidden">
+    <section id="opiniones" class="seccion hidden" data-sec="opiniones">
       <div class="contenedor">
         <div class="cabeza">
           <div><h2>Opiniones</h2><p>De clientes que ya vinieron.</p></div>
@@ -415,7 +435,7 @@
       </div>
     </section>
 
-    <section id="como-funciona" class="seccion">
+    <section id="como-funciona" class="seccion" data-sec="como">
       <div class="contenedor">
         <div class="cabeza revelar">
           <div><h2>Cómo funciona</h2><p>Sin cuenta y sin descargar nada. Si prefieres no esperar, agenda tu cita con día y hora.</p></div>
@@ -444,7 +464,7 @@
       </div>
     </section>
 
-    <section id="visitanos" class="seccion hidden">
+    <section id="visitanos" class="seccion hidden" data-sec="visitanos">
       <div class="contenedor">
         <div class="cabeza revelar"><h2>Visítanos</h2></div>
         <div class="visita revelar">
@@ -476,7 +496,7 @@
   <footer class="footer">
     <div class="contenedor">
       <div class="footer-arriba">
-        <div><a class="marca" href="#" aria-label="Volver arriba"><span class="corto-negocio">Barbería</span></a><p style="margin:14px 0 0;max-width:260px">Barbería de caballeros. Corte, barba y afeitado a navaja.</p></div>
+        <div><a class="marca" href="#" aria-label="Volver arriba"><span class="corto-negocio">Barbería</span></a><p id="pieTexto" style="margin:14px 0 0;max-width:260px">Barbería de caballeros. Corte, barba y afeitado a navaja.</p></div>
         <div>
           <h4>Barbería</h4>
           <ul>
@@ -499,6 +519,8 @@
           <ul>
             <li><a href="panel.html">Entrar al panel</a></li>
             <li id="footIg" class="hidden"><a target="_blank" rel="noopener">Instagram</a></li>
+            <li id="footFb" class="hidden"><a target="_blank" rel="noopener">Facebook</a></li>
+            <li id="footTt" class="hidden"><a target="_blank" rel="noopener">TikTok</a></li>
             <li id="footResena" class="hidden"><a target="_blank" rel="noopener">⭐ Déjanos tu reseña</a></li>
             <li id="footWhats" class="hidden"><a target="_blank" rel="noopener">WhatsApp</a></li>
           </ul>
@@ -546,6 +568,40 @@
     document.addEventListener("negocio", pintarNombre);
     $("anio").textContent = new Date().getFullYear();
 
+    // ---------- El diseño que eligió la barbería (pagina.js): portada, textos, orden y secciones ----------
+    const urlSitio = (ruta) => `${cfg.supabaseUrl}/storage/v1/object/public/sitio/${ruta.split("/").map(encodeURIComponent).join("/")}`;
+    const DE_FABRICA = Object.fromEntries(["heroLema", "invTitulo", "invTexto", "nosTitulo", "pieTexto"].map((id) => [id, $(id).innerHTML]));
+    function pintarDiseno() {
+      const p = Pagina.actual, ver = (el, si) => el.classList.toggle("hidden", !si);
+      const texto = (id, v) => { if (v) $(id).textContent = v; else if ($(id).innerHTML !== DE_FABRICA[id]) $(id).innerHTML = DE_FABRICA[id]; };
+      texto("heroLema", p.lema); texto("invTitulo", p.invTitulo); texto("invTexto", p.invTexto); texto("nosTitulo", p.nosTitulo); texto("pieTexto", p.pie);
+      $("cintaBarberia").textContent = p.aviso; ver($("cintaBarberia"), p.aviso);
+      const foto = (el, ruta) => { const u = ruta ? urlSitio(ruta) : ""; if ((el.getAttribute("src") || "") !== u) u ? (el.src = u) : el.removeAttribute("src"); };
+      foto($("heroFoto"), p.fotoPortada); foto($("nosFoto"), p.fotoNosotros);
+      document.documentElement.dataset.portada = p.portada === "foto" && !p.fotoPortada ? "nombre" : p.portada;   // sin foto todavía: el nombre grande
+      $("nosTexto").textContent = p.nosotros; ver($("nosFoto"), p.fotoNosotros); $("nosCaja").classList.toggle("con-foto", !!p.fotoNosotros); ver($("nosotros"), p.nosotros);
+      for (const [id, u] of [["footFb", p.facebook], ["footTt", p.tiktok]]) { if (u) $(id).firstElementChild.href = u; ver($(id), u); }
+      const main = document.querySelector("main"), secs = Object.fromEntries([...main.querySelectorAll("[data-sec]")].map((s) => [s.dataset.sec, s]));
+      if ([...main.querySelectorAll("[data-sec]")].some((s, i) => s.dataset.sec !== p.orden[i])) p.orden.forEach((k) => main.append(secs[k]));
+      for (const [k, s] of Object.entries(secs)) {
+        const no = p.ocultas.includes(k); s.toggleAttribute("data-oculta", no);
+        const donde = { servicios: "#servicios", como: "#como-funciona", visitanos: "#visitanos", tienda: "tienda.html" }[k];
+        if (donde) document.querySelectorAll(`.nav-links a[href="${donde}"], .footer li:has(> a[href="${donde}"])`).forEach((a) => a.toggleAttribute("data-oculta", no));
+      }
+      if (!p.ocultas.includes("equipo")) cargarEquipo();
+    }
+    // La foto de cada barbero es la de su corte más reciente; si no tiene, su inicial
+    let equipoListo = false;
+    async function cargarEquipo() {
+      if (equipoListo || !db) return; equipoListo = true;
+      const [b, f] = await Promise.all([db.rpc("barberos_publicos"), db.rpc("fotos_publicas")]);
+      if (b.error || !b.data?.length) { equipoListo = !b.error; return; }
+      const fotos = Array.isArray(f.data) ? f.data : [];
+      $("eqLista").innerHTML = b.data.map((x) => { const s = fotos.find((y) => y.barbero_id === x.id);
+        return `<a class="eq-ficha" href="cita.html?nueva&b=${x.id}"><div class="img">${s ? `<img src="${esc(urlFoto(s.ruta))}" alt="Corte de ${esc(x.nombre)}" loading="lazy">` : `<i aria-hidden="true">${esc(x.nombre[0] || "")}</i>`}</div><h3>${esc(x.nombre)}</h3><span>Agendar cita</span></a>`; }).join("");
+      mostrar($("equipo"));
+    }
+
     // ---------- Header: el borde aparece al hacer scroll ----------
     const nav = $("nav");
     const borde = () => nav.classList.toggle("con-borde", scrollY > 4);
@@ -573,9 +629,9 @@
     (() => { const img = new Image(); img.alt = ""; img.onload = () => { $("bannerArte").classList.add("con-foto"); $("bannerArte").appendChild(img); }; img.src = "fotos/banner.jpg"; })();
 
     // ---------- Redes y Visítanos (solo lo que esté en config.js) ----------
-    if (cfg.instagram) { $("footIg").firstElementChild.href = cfg.instagram; mostrar($("footIg")); }
     const horario = Array.isArray(cfg.horario) ? cfg.horario : [];
     function pintarContacto() {
+      if (cfg.instagram) { $("footIg").firstElementChild.href = cfg.instagram; mostrar($("footIg")); }
       if (cfg.resenas) { $("footResena").firstElementChild.href = cfg.resenas; mostrar($("footResena")); }
       // Datos del negocio para Google: dirección y mapa (de config.js)
       try {
@@ -701,7 +757,6 @@
     $("trVer").addEventListener("click", (e) => { if (e.target === $("trVer")) $("trVer").close(); });
 
     // ---------- Tienda, galería y opiniones (26_en_linea.sql; si no está, no se ve nada) ----------
-    const urlSitio = (ruta) => `${cfg.supabaseUrl}/storage/v1/object/public/sitio/${ruta.split("/").map(encodeURIComponent).join("/")}`;
     async function cargarEnLinea() {
       const [t, g, o] = await Promise.all(["tienda_publica", "galeria_publica", "opiniones_publicas"].map((f) => EnLinea.rpc(f).then((r) => r.data)));
       if (t?.activa && t.productos.length) {
@@ -798,6 +853,7 @@
       document.querySelectorAll(".ir-visita").forEach(mostrar);
     }
 
+    document.addEventListener("pagina", pintarDiseno); pintarDiseno();
     cargarServicios();
     cargarEnLinea();
     cargarTrabajos();
