@@ -86,7 +86,7 @@
 
     <main class="d-pag" id="tCobros" hidden>
       <h1>Cobros</h1>
-      <p class="sub">Cómo te pagan las barberías cuando se les acaba la prueba o el plan.</p>
+      <p class="sub">Cómo te pagan las barberías al crear su cuenta y cuando se les acaba el plan.</p>
       <div class="d-cobros">
         <section class="d-cobro">
           <h2>Precio y transferencia</h2>
@@ -137,12 +137,14 @@
   const angosto = matchMedia("(max-width: 1100px)");
   const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`;
 
+  // Creó su cuenta y nunca ha pagado ni le has dado días (35_pago_primero.sql)
+  const nueva = (n) => !n.pagos && !!n.pagado_hasta && new Date(n.pagado_hasta) - new Date(n.creado_en) <= 6e4;
   function estado(n) {
     if (!n.activo) return { k: "pausada", t: "Sin acceso" };
     if (!n.pagado_hasta) return { k: "libre", t: "Sin límite" };
-    if (!n.vigente) return { k: "vencida", t: "Vencida" };
+    if (!n.vigente) return { k: "vencida", t: nueva(n) ? "Falta pagar" : "Vencida" };
     const d = dias(n.pagado_hasta);
-    if (n.pagos === 0) return { k: d <= 3 ? "pronto" : "prueba", t: `Prueba, ${plural(d, "día", "días")}`, f: "prueba" };
+    if (!Number(n.cobrado)) return { k: d <= 3 ? "pronto" : "prueba", t: `Gratis, ${plural(d, "día", "días")}`, f: "prueba" };
     return { k: d <= 5 ? "pronto" : "pagada", t: `Pagada, ${plural(d, "día", "días")}`, f: "pagada" };
   }
   const grupo = (n) => { const e = estado(n); return e.f || (e.k === "libre" ? "libre" : "sin"); };
@@ -198,7 +200,7 @@
     const hoy = new Date(), total = negocios.length, cuenta = (f) => negocios.filter((n) => grupo(n) === f).length;
     const meses = [...Array(12)].map((_, i) => { const d = new Date(hoy.getFullYear(), hoy.getMonth() - 11 + i, 1); return { d, v: movs.filter((m) => mesDe(new Date(m.creado_en)) === mesDe(d)).reduce((s, m) => s + Number(m.monto), 0) }; });
     const iconos = { dinero: '<path d="M12 3v18M16.500 7.500C15.500 6 14 5.500 12 5.500c-2.500 0-4.300 1.200-4.300 3.200 0 4.600 9 2.200 9 6.800 0 2-1.900 3.200-4.700 3.200-2.300 0-4-.8-5-2.500"/>', todas: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/>', pagada: '<circle cx="12" cy="12" r="8.500"/><path d="M8 12.300l2.800 2.700L16 9.500"/>', prueba: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5.300l3.300 2"/>' };
-    $("iNum").innerHTML = [["dinero", dinero(meses[11].v), "Cobrado este mes"], ["todas", total, "Barberías"], ["pagada", cuenta("pagada"), "Pagando"], ["prueba", cuenta("prueba"), "En prueba"]]
+    $("iNum").innerHTML = [["dinero", dinero(meses[11].v), "Cobrado este mes"], ["todas", total, "Barberías"], ["pagada", cuenta("pagada"), "Pagando"], ["prueba", cuenta("prueba"), "Con días gratis"]]
       .map(([k, v, t]) => `<button type="button" data-ir="${k}"><span>${t}<svg viewBox="0 0 24 24" aria-hidden="true">${iconos[k]}</svg></span><b>${v}</b></button>`).join("");
 
     const ej = escala(Math.max(...meses.map((m) => m.v)) || 400), hay = meses.some((m) => m.v), ult = meses.findLastIndex((m) => m.v);
@@ -207,7 +209,7 @@
       ${mal ? `<p class="g-nota">No se pudieron leer todos los pagos. Recarga la página.</p>` : Number(bajas?.cobrado) ? `<p class="g-nota">No incluye ${dinero(bajas.cobrado)} de barberías eliminadas.</p>` : ""}`;
 
     // La dona: cuántas pagan y cómo están las demás
-    const partes = [["pagada", "Pagando", "#4f9a63"], ["prueba", "En prueba", "#5b8fd6"], ["libre", "Sin límite", "#c98a3c"], ["sin", "Sin acceso", "#c2485f"]].map(([k, t, c]) => ({ k, t, c, n: cuenta(k) }));
+    const partes = [["pagada", "Pagando", "#4f9a63"], ["prueba", "Días gratis", "#5b8fd6"], ["libre", "Sin límite", "#c98a3c"], ["sin", "Sin acceso", "#c2485f"]].map(([k, t, c]) => ({ k, t, c, n: cuenta(k) }));
     let van = 0; const conAlgo = partes.filter((x) => x.n).length;
     const arcos = partes.filter((x) => x.n).map((x) => { const l = x.n / total * 100, hueco = conAlgo > 1 ? 1 : 0, a = `<circle r="15.915" cx="21" cy="21" stroke="${x.c}" stroke-dasharray="${l - hueco} ${100 - l + hueco}" stroke-dashoffset="${25 - van}"><title>${x.t}: ${x.n}</title></circle>`; van += l; return a; }).join("");
     $("iDona").innerHTML = `<div class="dona"><svg viewBox="0 0 42 42" role="img" aria-label="${partes.map((x) => `${x.t}: ${x.n}`).join(", ")}"><circle r="15.915" cx="21" cy="21" stroke="rgba(241,236,227,.1)"/>${arcos}</svg><p><b>${total ? Math.round(partes[0].n / total * 100) : 0}%</b>pagando</p></div>
@@ -252,7 +254,7 @@
   function pintar() {
     const cuenta = (f) => negocios.filter((n) => grupo(n) === f).length;
     const cobrado = negocios.reduce((s, n) => s + Number(n.cobrado || 0), Number(bajas?.cobrado || 0));
-    $("resumen").innerHTML = [["todas", negocios.length, "Todas"], ["prueba", cuenta("prueba"), "En prueba"], ["pagada", cuenta("pagada"), "Pagando"], ["libre", cuenta("libre"), "Sin límite"], ["sin", cuenta("sin"), "Sin acceso"]]
+    $("resumen").innerHTML = [["todas", negocios.length, "Todas"], ["prueba", cuenta("prueba"), "Días gratis"], ["pagada", cuenta("pagada"), "Pagando"], ["libre", cuenta("libre"), "Sin límite"], ["sin", cuenta("sin"), "Sin acceso"]]
       .map(([k, v, t]) => `<button type="button" class="dato" data-f="${k}" aria-pressed="${filtro === k}"><b>${v}</b><span>${t}</span></button>`).join("")
       + `<div class="dato total"><b>${dinero(cobrado)}</b><span>Cobrado en total</span></div>`;
     const q = $("buscar").value.trim().toLowerCase();
@@ -285,8 +287,8 @@
     const n = negocios.find((x) => x.id === elegida), caja = $("detalle");
     if (!n) { hoja(false); caja.innerHTML = `<p class="vacio">Elige una barbería de la lista.</p>`; return; }
     const e = estado(n), d = n.pagado_hasta ? dias(n.pagado_hasta) : 0;
-    const grande = !n.activo ? "Sin acceso" : !n.pagado_hasta ? "Sin límite" : !n.vigente ? "Vencida" : plural(d, "día", "días");
-    const chico = !n.activo ? "Tú le quitaste el acceso. No se borró nada." : !n.pagado_hasta ? "No tiene fecha de vencimiento." : !n.vigente ? `Se le acabó el ${fecha(n.pagado_hasta)}.` : `${n.pagos ? "Pagada" : "En prueba"} hasta el ${fecha(n.pagado_hasta)}.`;
+    const grande = !n.activo ? "Sin acceso" : !n.pagado_hasta ? "Sin límite" : !n.vigente ? (nueva(n) ? "Falta pagar" : "Vencida") : plural(d, "día", "días");
+    const chico = !n.activo ? "Tú le quitaste el acceso. No se borró nada." : !n.pagado_hasta ? "No tiene fecha de vencimiento." : !n.vigente ? nueva(n) ? "Creó su cuenta, pero todavía no paga. Si quieres que entre sin pagar, dale días gratis o déjala sin fecha de vencimiento." : `Se le acabó el ${fecha(n.pagado_hasta)}.` : `${Number(n.cobrado) ? "Pagada" : "Con días gratis"} hasta el ${fecha(n.pagado_hasta)}.`;
     caja.innerHTML = `<button type="button" class="volver">Volver a la lista</button>
       <h2>${esc(n.nombre)}</h2>
       <p class="info"><a href="${esc(liga(n))}" target="_blank" rel="noopener">${esc(liga(n).replace(/^https?:\/\//, ""))}</a><button type="button" class="copiar" data-a="copiar">Copiar</button></p>
@@ -307,7 +309,7 @@
         <button class="primary big"></button>
       </form>
       <div class="llaves">
-        <label class="llave"><span>Tiene acceso<small>Si lo apagas, su página y su panel dejan de abrir. No se borra nada.</small></span><input type="checkbox" role="switch" data-a="acceso" ${n.activo ? "checked" : ""}></label>
+        <label class="llave"><span>Cuenta activa<small>Si la apagas, no entra aunque haya pagado. No se borra nada.</small></span><input type="checkbox" role="switch" data-a="acceso" ${n.activo ? "checked" : ""}></label>
         <label class="llave"><span>Sin fecha de vencimiento<small>Nunca se le corta por falta de pago.</small></span><input type="checkbox" role="switch" data-a="limite" ${n.pagado_hasta ? "" : "checked"}></label>
       </div>
       <dl class="datos">${[["Se registró", fecha(n.creado_en)], ["Citas en 30 días", n.citas_30], ["Ha pagado", dinero(n.cobrado)]].map(([t, v]) => `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
@@ -365,7 +367,7 @@
         if (await preguntar({ titulo: "¿Eliminar esta cuenta?", texto: [`${c.correo} ya no podrá entrar. Sus cortes y ventas se quedan en «${n.nombre}».`, "No se puede deshacer."], boton: "Eliminar cuenta", peligro: true }))
           await llamar("dueno_cuenta_eliminar", { p_user: c.id }, "Cuenta eliminada");
       } else if (await preguntar({ titulo: `¿Eliminar «${n.nombre}»?`, boton: "Eliminar para siempre", peligro: true, escribir: n.nombre,
-        texto: [`Se borran ${plural(x.cuentas.length, "cuenta", "cuentas")}, ${plural(x.citas, "cita", "citas")}, ${plural(x.visitas, "corte o visita", "cortes y visitas")}, su página, sus fotos y su historial.`, "No se puede deshacer. Si solo quieres que no entre, mejor apaga «Tiene acceso»."] })) eliminar(n);
+        texto: [`Se borran ${plural(x.cuentas.length, "cuenta", "cuentas")}, ${plural(x.citas, "cita", "citas")}, ${plural(x.visitas, "corte o visita", "cortes y visitas")}, su página, sus fotos y su historial.`, "No se puede deshacer. Si solo quieres que no entre, mejor apaga «Cuenta activa»."] })) eliminar(n);
     };
   }
 

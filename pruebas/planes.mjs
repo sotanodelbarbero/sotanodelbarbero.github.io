@@ -35,6 +35,7 @@ const base = fs.readFileSync(new URL("./pruebas.mjs", import.meta.url), "utf8");
 await db.exec(base.match(/Lo que Supabase trae de fábrica ----------\r?\nawait db\.exec\(`([\s\S]*?)`\);/)[1]);
 const sql = (f) => db.exec(fs.readFileSync(path.join(dir, f), "utf8"));
 for (const f of ["schema.sql", ...fs.readdirSync(dir).filter((f) => /^\d\d_.*\.sql$/.test(f)).sort()]) await sql(f);
+await db.exec(`alter table negocios alter column pagado_hasta set default now() + interval '15 days'`);   // aquí las nuevas empiezan con acceso; el pago primero se prueba en planes.mjs
 await db.exec(`
   create or replace function public.ahora_local() returns timestamp language sql stable as $$ select current_setting('test.ahora')::timestamp $$;
   create or replace function public.hoy_local() returns date language sql stable as $$ select public.ahora_local()::date $$;
@@ -147,6 +148,29 @@ await como("beto");
 plan = await uno(`select mi_plan()`);
 prueba("La barbería ve cómo pagar en su panel", plan.precio == 349 && plan.link_pago === "https://mpago.la/abc" && plan.datos_pago.includes("BBVA"), plan);
 prueba("…pero no puede cambiarlo", !!(await error(`select dueno_guardar_ajustes(1, null, null, null)`)));
+
+console.log("\nPRIMERO SE PAGA (35_pago_primero.sql)");
+await dueno();
+await sql("35_pago_primero.sql"); await sql("31_planes.sql"); await sql("33_mensualidad.sql"); await sql("35_pago_primero.sql");
+USUARIOS.eva = "00000000-0000-0000-0000-0000000000e0"; USUARIOS.leo = "00000000-0000-0000-0000-0000000000e1";
+await db.exec(`insert into auth.users (id, email) values ('${USUARIOS.eva}', 'eva@x.com'), ('${USUARIOS.leo}', 'leo@x.com')`);
+await como(null); prueba("El precio se ve antes de crear la cuenta", (await uno(`select precio_plan()`)) == 349);
+const viejas = async () => JSON.stringify(await q(`select id, pagado_hasta, activo from negocios where id <= ${NORTE} order by id`)); await dueno(); const v0 = await viejas();
+await como("eva"); const EVA = await uno(`select crear_negocio('Eva Barber')`); plan = await uno(`select mi_plan()`);
+prueba("Quien crea su cuenta no tiene acceso y sabe que falta pagar", plan.vigente === false && plan.nuevo === true && plan.activo === true, plan);
+prueba("…no puede usar el panel", (await error(`update servicios set precio = 1`))?.includes("no tiene acceso"));
+await db.exec(`update negocios set pagado_hasta = now() + interval '1 year' where id = ${EVA.id}`).catch(() => {});
+prueba("…ni darse días solo", (await uno(`select mi_plan()`)).vigente === false);
+await como(null, { "x-negocio": EVA.slug }); prueba("…y sus clientes no ven su página", (await uno(`select count(*)::int from servicios`)) === 0);
+await dueno(); prueba("Las que ya existían siguen igual", (await viejas()) === v0);
+await como("otro"); await uno(`select dueno_pago(${EVA.id}, 30, 349, null)`); await como("eva"); plan = await uno(`select mi_plan()`);
+prueba("Al pagar, entra", plan.vigente === true && plan.nuevo === false && plan.dias === 30 && !(await error(`update servicios set precio = 180`)), plan);
+await como("leo"); const LEO = await uno(`select crear_negocio('Leo Cortes')`);
+await como("otro"); await uno(`select dueno_sin_limite(${LEO.id}, true)`); await como("leo"); plan = await uno(`select mi_plan()`);
+prueba("El dueño la puede dejar entrar sin pagar", plan.vigente === true && plan.nuevo === false, plan);
+await como("otro"); await uno(`select dueno_sin_limite(${LEO.id}, false)`); await uno(`select dueno_pago(${LEO.id}, 7, 0, 'Días gratis')`); await como("leo"); plan = await uno(`select mi_plan()`);
+prueba("…o darle días gratis", plan.vigente === true && plan.dias === 7, plan);
+await dueno(); await db.exec(`delete from plataforma_pagos where negocio_id in (${EVA.id}, ${LEO.id})`);
 
 console.log("\nREVISIÓN GENERAL");
 await dueno();

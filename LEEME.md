@@ -45,6 +45,7 @@ Para publicar cambios: guarda los archivos y ejecuta en esta carpeta
 | `supabase/26_en_linea.sql` | Pagos y anticipos en línea, tienda y cursos, opiniones, galería y contador de visitas (ver **Pagos en línea** y **Mi página** abajo). |
 | `pagar.html`, `supabase/33_mensualidad.sql` y `supabase/functions/mensualidad/index.ts` | Las barberías pagan su plan con tarjeta sin salir de la página (ver **Pago del plan con tarjeta**). |
 | `supabase/34_eliminar.sql` | Los dueños eliminan barberías y cuentas desde `dueno.html`. Ejecutarlo no borra nada, solo instala los botones. |
+| `supabase/35_pago_primero.sql` | Sin días gratis automáticos: una barbería nueva entra cuando paga, o cuando un dueño le da días en `dueno.html`. Las que ya existen no cambian. |
 | `supabase/functions/pagos/index.ts` | Función que cobra con Mercado Pago y recibe sus avisos de pago. |
 | `supabase/27_checador.sql` | Checador: entrada y salida de los barberos, retardos, faltas y correcciones (ver **Asistencia** abajo). |
 | `tienda.html` | **Tienda**: el cliente pide productos o aparta lugar en un curso, paga en línea o al recoger, y ve cómo va su pedido. |

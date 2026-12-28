@@ -19,6 +19,7 @@ const base = fs.readFileSync(new URL("./pruebas.mjs", import.meta.url), "utf8");
 await db.exec(base.match(/Lo que Supabase trae de fábrica ----------\r?\nawait db\.exec\(`([\s\S]*?)`\);/)[1]);
 const sql = (f) => db.exec(fs.readFileSync(path.join(dir, f), "utf8"));
 for (const f of ["schema.sql", ...fs.readdirSync(dir).filter((f) => /^\d\d_.*\.sql$/.test(f)).sort()]) await sql(f);
+await db.exec(`alter table negocios alter column pagado_hasta set default now() + interval '15 days'`);   // aquí las nuevas empiezan con acceso; el pago primero se prueba en planes.mjs
 
 await db.exec(`alter table auth.users add column last_sign_in_at timestamptz`);
 await db.exec(`insert into auth.users (id, email) values ${Object.entries(U).map(([n, id]) => `('${id}', '${n}@x.com')`).join(",")}; select hacer_dueno('jefe@x.com')`);

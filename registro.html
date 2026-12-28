@@ -30,7 +30,7 @@
         <h2>Las citas, la fila y la caja de tu barbería en un solo lugar</h2>
         <p>Tus clientes apartan desde su celular. Tú ves quién sigue, cobras y sabes cuánto ganaste.</p>
         <div class="n-botones"><a class="n-oro" href="#abrir">Crear mi barbería</a><a class="n-linea" href="#probar">Probar cómo se aparta</a></div>
-        <p class="n-chico">15 días gratis, sin tarjeta.</p>
+        <p class="n-chico"><span class="plan-precio">Un solo plan</span>, con todo incluido.</p>
       </article>
       <article class="etapa" data-n="1">
         <h2>Apartan solos, aunque tengas cerrado</h2>
@@ -93,15 +93,16 @@
     <h2>Empieza hoy</h2>
     <ol>
       <li><b>Crea tu cuenta</b> con el nombre de tu barbería.</li>
+      <li><b>Paga tu plan.</b> En cuanto pasa el pago, tu barbería se abre.</li>
       <li><b>Pon tus precios y tu horario</b> en el panel.</li>
       <li><b>Comparte tu enlace</b> por WhatsApp o Instagram, y empieza a recibir citas.</li>
     </ol>
-    <p><b>Son 15 días gratis y no pedimos tarjeta.</b> Si no te gusta, no pagas nada. No hay que instalar nada.</p>
+    <p>Pagas los meses que quieras y no se vuelve a cobrar solo. No hay que instalar nada.</p>
   </div>
   <main class="rl-caja">
     <header class="rl-cab">
       <h1 id="titulo">Abre tu barbería</h1>
-      <p id="subtitulo">15 días gratis, sin tarjeta.</p>
+      <p id="subtitulo">Crea tu cuenta y en el siguiente paso pagas tu plan<span class="plan-coma"></span>.</p>
     </header>
 
     <!-- 1 · Crear la cuenta y la barbería -->
@@ -260,6 +261,9 @@
       err.textContent = claro(error); return;
     }
     guardar(null);
+    // Primero se paga (35_pago_primero.sql): sin acceso todavía, lo que sigue es su plan
+    const { data: plan } = await db.rpc("mi_plan");
+    if (plan && !plan.vigente) { location.href = plan.tarjeta ? "pagar.html" : "panel.html"; return; }
     $("listoNombre").textContent = data.nombre; letrero(data.nombre);
     $("listoEnlace").textContent = enlaceDe(data.slug);
     $("titulo").textContent = "¡Bienvenido!";
@@ -320,6 +324,12 @@
     catch { $("btnCopiar").textContent = "Cópialo a mano"; }
   };
   $("btnPanel").onclick = () => { location.href = "panel.html"; };
+
+  db.rpc("precio_plan").then(({ data }) => {
+    if (!data) return;
+    const p = "$" + Number(data).toLocaleString("es-MX") + " al mes";
+    document.querySelectorAll(".plan-precio").forEach((x) => (x.textContent = p)); document.querySelectorAll(".plan-coma").forEach((x) => (x.textContent = ", " + p));
+  });
 
   // ---------- Al abrir la página ----------
   (async () => {
