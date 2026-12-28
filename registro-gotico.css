@@ -27,9 +27,9 @@ body.gotico { --lado: clamp(24px, 6vw, 104px); }
 body.gotico:not([data-paso="pasoCuenta"]) .solo-inicio { display: none; }
 
 /* ---------- Cuerpo ---------- */
-.portada { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; grid-template-areas: "titulo ." "cuadro gratis" "cuadro que" "cuadro caja"; gap: 16px clamp(64px, 11vw, 190px); max-width: 1560px; margin: 0 auto; padding: clamp(20px, 3.4vh, 40px) var(--lado) clamp(48px, 7vh, 72px); }
+.portada { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; grid-template-areas: "titulo ." "cuadro gratis" "cuadro que" "cuadro caja"; gap: 16px clamp(64px, 11vw, 190px); max-width: 1560px; margin: 0 auto; padding: clamp(20px, 3.4vh, 40px) var(--lado) clamp(24px, 4vh, 40px); }
 .g-titulo { grid-area: titulo; margin: 0; font: 400 clamp(1.5rem, 2.1vw, 2.125rem)/1.08 var(--titulo); letter-spacing: -0.01em; color: #000; text-wrap: balance; }
-.g-cuadro { grid-area: cuadro; position: relative; overflow: hidden; box-sizing: border-box; min-height: 420px; border: 1px solid #000; background: #fff; }
+.g-cuadro { grid-area: cuadro; container-type: inline-size; position: relative; overflow: hidden; box-sizing: border-box; min-height: 420px; border: 1px solid #000; background: #fff; }
 .g-gratis, .g-que { box-sizing: border-box; border: 1px solid #000; }
 .g-gratis { grid-area: gratis; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; margin: 0; padding: 14px 24px 12px; } .g-gratis b { font: 400 1.5rem/1.1 var(--titulo); } .g-gratis span { font-size: 1rem; color: #333; }
 .g-que { grid-area: que; margin: 0; padding: 16px 24px; font-size: 1.0625rem; font-weight: 400; line-height: 1.5; color: #000; background: #fff; }
@@ -38,7 +38,7 @@ body.gotico:not([data-paso="pasoCuenta"]) .g-gratis { display: none; }
 /* El grabado: rayos y tijeras. Cada hoja de las tijeras gira sobre su tornillo */
 .d-b { fill: #fff; stroke: #111; stroke-width: 2.6; stroke-linejoin: round; } .d-n { fill: #111; } .d-l { fill: none; stroke: #111; stroke-width: 2; stroke-linecap: round; } .d-w { fill: none; stroke: #fff; stroke-width: 2; } .d-w2 { fill: #fff; }
 .d-t { font-family: var(--titulo); text-anchor: middle; fill: #111; }
-.emblema { position: absolute; left: 50%; bottom: -11%; height: 107%; max-width: none; width: auto; transform: translateX(-48%); overflow: visible; pointer-events: none; }
+.emblema { position: absolute; left: 50%; bottom: -11%; height: min(107%, 100cqw); max-width: none; width: auto; transform: translateX(-58%); overflow: visible; pointer-events: none; }
 .rayos { clip-path: inset(0 0 50.5% 0); fill: #cfcfcf; animation: brota 1s cubic-bezier(.2, .8, .2, 1) backwards; } @keyframes brota { from { opacity: 0; transform: scale(.5); } }
 .t-b { fill: #fff; stroke: #111; stroke-width: 4; stroke-linejoin: round; } .t-n { fill: #111; } .t-l { fill: none; stroke: #111; stroke-width: 3; }
 .t-1 { transform: rotate(calc(-21deg + 15deg * var(--baja, 0))); } .t-2 { transform: rotate(calc(3deg - 6deg * var(--baja, 0))); }
@@ -140,3 +140,21 @@ body.gotico:not([data-paso="pasoCuenta"]) .rl-mas { display: none; }
 @media (max-width: 680px) { .muestra { grid-template-columns: minmax(0, 1fr); gap: 40px; margin-bottom: 0; } .f-cel { max-width: 300px; } .f-panel { padding: 20px 18px 16px; font-size: 1rem; } .g-hoja { padding: 28px 14px; } .lamina { padding: 64px 20px 56px; } .dibujos li, .dibujos li:nth-child(n) { grid-column: 1 / -1; display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 18px; align-items: center; text-align: left; } .dibujos h3 { margin-top: 0; } .arranque { grid-template-columns: 1fr; gap: 28px; } .arranque li { display: grid; grid-template-columns: 60px minmax(0, 1fr); align-items: center; } .arranque li::before { grid-row: span 3; margin: 0; } }
 @media (prefers-reduced-motion: reduce) { .t-1, .t-2, .corta .t-1, .corta .t-2, .m-i, .m-d, .rayos { animation: none; } }
 body.gotico:not([data-paso="pasoCuenta"]) .rl-caja { padding-bottom: 34px; } body.gotico:not([data-paso="pasoCuenta"]) .portada { min-height: 78vh; }
+
+/* ---------- Variedad: poste a color, barra de herramientas y perfil ---------- */
+.d-w { stroke-linecap: round; }
+.poste { position: absolute; right: 7%; top: 50%; height: 78%; width: auto; transform: translateY(-50%); overflow: visible; }
+.franjas { animation: gira 5s linear infinite; } @keyframes gira { to { transform: translateY(-88px); } }
+.g-barra { display: flex; align-items: center; justify-content: space-between; gap: 24px; box-sizing: border-box; max-width: 1560px; margin: 0 auto; padding: clamp(32px, 5vh, 56px) var(--lado) clamp(40px, 6vh, 64px); }
+.g-barra svg { flex: 0 1 auto; min-width: 0; width: auto; height: clamp(130px, 14.5vw, 216px); overflow: visible; } .g-barra .o-hojilla { height: clamp(54px, 6vw, 88px); }
+.g-fin { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); padding: 0; }
+.g-pasos { box-sizing: border-box; padding: clamp(56px, 9vh, 96px) clamp(32px, 5vw, 88px) clamp(56px, 9vh, 96px) var(--lado); }
+.g-fin .arranque { grid-template-columns: 1fr; gap: 0; margin-top: 28px; } .g-fin .arranque li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: baseline; padding: 16px 0; } .g-fin .arranque li::before { grid-row: span 3; margin: 0; font-size: 2.75rem; }
+.g-fin .rl-trato { margin-top: 32px; }
+.g-perfil { position: relative; min-height: 420px; overflow: hidden; background: #929292; } .g-perfil svg { position: absolute; left: 50%; bottom: -2px; height: 92%; width: auto; transform: translateX(-54%); }
+@media (max-width: 860px) {
+  .poste { right: 6%; height: 74%; }
+  .g-barra { flex-wrap: wrap; justify-content: center; gap: 24px 22px; padding-inline: 16px; } .g-barra svg { height: 106px; } .g-barra .o-hojilla { height: 48px; }
+  .g-fin { grid-template-columns: minmax(0, 1fr); } .g-pasos { padding: 56px 24px; } .g-perfil { min-height: 0; height: 420px; }
+}
+@media (prefers-reduced-motion: reduce) { .franjas { animation: none; } }
