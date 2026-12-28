@@ -43,6 +43,21 @@ await prueba("JavaScript y scripts de todas las páginas tienen sintaxis válida
   }
 });
 
+await prueba("El servidor de Cloudflare lleva cada dirección a su página", async () => {
+  const servidor = (await import(new URL("servidor.js", raiz))).default;
+  const env = { ASSETS: { fetch: async (r) => { const f = new URL(r.url).pathname.slice(1); return new Response(f, { status: fs.existsSync(new URL(f, raiz)) ? 200 : 404 }); } } };
+  const ir = async (u) => { const r = await servidor.fetch(new Request(u), env); return [r.status, r.headers.get("location") || await r.text()]; };
+  const D = "https://softwareparabarberos.uk";
+  assert.deepEqual(await ir("http://softwareparabarberos.uk/panel.html?a=1"), [301, D + "/panel.html?a=1"]);
+  assert.deepEqual(await ir("http://www.softwareparabarberos.uk/sotano/cita.html"), [301, D + "/sotano/cita.html"]);
+  assert.deepEqual(await ir(D + "/panel.html"), [200, "panel.html"]);
+  assert.deepEqual(await ir(D + "/nada.html"), [404, "404.html"]);
+  assert.deepEqual(await ir(D + "/"), [302, D + "/registro.html"]);
+  assert.deepEqual(await ir(D + "/sotano"), [301, D + "/sotano/"]);
+  assert.deepEqual(await ir(D + "/sotano/"), [200, "index.html"]);
+  assert.deepEqual(await ir(D + "/sotano/cita.html"), [200, "cita.html"]);
+});
+
 const horas = tramo(cita, "    let pedido = 0;", '    $("horas").addEventListener');
 function entornoHoras() {
   const espera = pendiente();

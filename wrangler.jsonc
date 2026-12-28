@@ -3,7 +3,9 @@
   "name": "softwareparabarberos",
   "main": "servidor.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": ".", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" },
+  "assets": { "directory": ".", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none",
+    // Las páginas pasan por servidor.js para mandar http:// y www. a la dirección buena
+    "run_worker_first": ["/*.html"] },
   "routes": [
     { "pattern": "softwareparabarberos.uk", "custom_domain": true },
     { "pattern": "www.softwareparabarberos.uk", "custom_domain": true }
