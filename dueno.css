@@ -65,3 +65,4 @@ body.duenos { margin: 0; padding: 0; max-width: none; min-height: 100vh; backgro
 .d-mp { margin-top: 28px; padding-top: 26px; border-top: 1px solid var(--line); } .d-mp h3 { font: 600 1.1875rem/1.3 var(--sans); } .d-mp .error { padding: 0; } .d-mp .acciones { align-items: center; }
 .d-liga { padding: 8px 6px; color: var(--oro-1); font-size: .9375rem; font-weight: 600; text-underline-offset: 3px; }
 .d-pasos { margin: 0; padding-left: 20px; font-size: .9375rem; line-height: 1.5; color: #cfc7ba; } .d-pasos li + li { margin-top: 18px; } .d-pasos a { color: var(--oro-1); } .d-pasos label { margin-top: 12px; }
+.d-tapada:not(:placeholder-shown) { -webkit-text-security: disc; }   /* no es type=password: Chrome metía ahí la contraseña del panel */

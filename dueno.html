@@ -283,7 +283,7 @@
           <li>Crea tu cuenta en <a href="https://dashboard.stripe.com/register" target="_blank" rel="noopener">Stripe</a> o entra a la que ya tienes. Ahí pones el banco donde vas a recibir el dinero.</li>
           <li>Abre <a href="https://dashboard.stripe.com/test/apikeys" target="_blank" rel="noopener">Claves de API</a> y copia estas dos. Usa primero las de prueba.
             <label>Clave publicable<input name="publica" placeholder="pk_test_…" autocomplete="off" spellcheck="false" required></label>
-            <label>Clave secreta<input name="secreta" type="password" placeholder="sk_test_…" autocomplete="off" spellcheck="false" required></label></li>
+            <label>Clave secreta<input name="secreta" class="d-tapada" placeholder="sk_test_…" autocomplete="off" data-lpignore="true" data-1p-ignore spellcheck="false" required></label></li>
         </ol>
         <p class="sub">No le mandes la clave secreta a nadie. Se guarda y ya no se vuelve a mostrar.</p>
         <p class="error" role="alert"></p>
