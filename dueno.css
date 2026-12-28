@@ -15,15 +15,14 @@ body.duenos { margin: 0; padding: 0; max-width: none; min-height: 100vh; backgro
 .duenos :is(h1, h2, h3) { margin: 0; text-align: left; text-transform: none; color: var(--text); } .duenos :is(.d-pag, .d-no) :is(h1, h2) { font-family: var(--titulo); font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
 
 /* Cabecera */
-.d-cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px max(clamp(18px, 5vw, 72px), calc(50% - 668px)); border-bottom: 1px solid var(--line); }
 .d-marca { font: 700 1.625rem/.86 "UnifrakturCook", serif; text-align: center; } .d-marca span { display: block; } .d-marca span:first-child { font-size: .8em; } .d-marca i { display: block; font: 400 .68em/1 "Pirata One", serif; transform: skewX(-9deg); color: var(--oro-1); }
-.d-pag { box-sizing: border-box; max-width: 1480px; margin: 0 auto; padding: clamp(28px, 5vh, 52px) clamp(18px, 5vw, 72px) 72px; }
-.d-pag h1 { font-size: clamp(2.25rem, 4vw, 3.5rem); } .d-pag .sub { margin: 10px 0 0; font-size: 1rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.d-pag { box-sizing: border-box; max-width: 1480px; margin: 0 auto; width: 100%; padding: clamp(24px, 4vh, 40px) clamp(18px, 3vw, 44px) 56px; }
+.d-pag h1 { font-size: clamp(2rem, 3vw, 2.5rem); } .d-pag .sub { margin: 10px 0 0; font-size: 1rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
 .d-no { min-height: 80vh; display: grid; place-content: center; justify-items: start; gap: 18px; padding: 24px; } .d-no h1 { font-size: 2.5rem; } .d-no p { margin: 0; color: var(--muted); }
 
 /* Botones y campos */
-.duenos :is(.d-pag, .d-no, .d-cab) button { min-height: 42px; padding: 0 16px; border: 1px solid rgba(241, 236, 227, .28); border-radius: 4px; background: transparent; box-shadow: none; color: var(--text); font: 600 .9375rem/1.2 var(--sans); letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .15s, border-color .15s; }
-.duenos :is(.d-pag, .d-no, .d-cab) button:hover { border-color: var(--text); filter: none; }
+.duenos :is(.d-pag, .d-no) button { min-height: 42px; padding: 0 16px; border: 1px solid rgba(241, 236, 227, .28); border-radius: 4px; background: transparent; box-shadow: none; color: var(--text); font: 600 .9375rem/1.2 var(--sans); letter-spacing: 0; text-transform: none; cursor: pointer; transition: background .15s, border-color .15s; }
+.duenos :is(.d-pag, .d-no) button:hover { border-color: var(--text); filter: none; }
 .duenos .d-pag button.primary { border-color: var(--oro); background: var(--oro); color: #17100a; } .duenos .d-pag button.primary:hover { border-color: #dcae70; background: #dcae70; }
 .duenos .d-pag button.danger { border-color: rgba(255, 157, 138, .45); color: #ffb3a4; } .duenos .d-pag button.danger:hover { border-color: #ffb3a4; background: #2b1613; }
 .duenos .d-pag button.ghost { border-color: transparent; color: var(--muted); } .duenos .d-pag button.ghost:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
@@ -33,10 +32,37 @@ body.duenos { margin: 0; padding: 0; max-width: none; min-height: 100vh; backgro
 .d-pag :is(input, select, textarea):focus { outline: none; border-color: var(--oro); box-shadow: 0 0 0 3px rgba(203, 154, 90, .25); }
 .d-pag label { display: grid; gap: 7px; margin: 0; font-size: .9375rem; font-weight: 600; color: var(--text); }
 
-/* Secciones */
-.d-nav { display: flex; gap: 28px; margin: 0 auto 0 clamp(16px, 4vw, 56px); }
-.duenos .d-cab .d-nav button { min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); font-size: 1rem; }
-.duenos .d-cab .d-nav button:hover, .duenos .d-cab .d-nav button[aria-current] { color: var(--text); } .duenos .d-cab .d-nav button[aria-current] { border-color: var(--oro); }
+/* Menú de la izquierda (en celular: marca arriba y secciones abajo) */
+#vPanel { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.d-lado { position: sticky; top: 0; box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; padding: 26px 16px 20px; border-right: 1px solid var(--line); background: linear-gradient(#231b12, #16110c); overflow-y: auto; }
+.d-lado .d-marca { font-size: 1.5rem; } .d-lado svg { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.d-perfil { display: grid; justify-items: center; margin: 30px 0 28px; text-align: center; } .d-perfil b { margin-top: 14px; font: 400 1.375rem/1.2 var(--titulo); } .d-perfil small { max-width: 100%; margin-top: 4px; font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }
+.d-foto { display: grid; place-items: center; width: 84px; height: 84px; border: 2px solid var(--oro); border-radius: 50%; background: #0f0c09; box-shadow: 0 0 0 7px rgba(203, 154, 90, .12); color: var(--oro-1); } .d-lado .d-foto svg { width: 42px; height: 42px; stroke-width: 1.4; }
+.d-nav { display: grid; gap: 4px; margin-bottom: auto; }
+.duenos .d-lado button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 16px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: #cfc7ba; font: 600 1rem/1.2 var(--sans); text-align: left; cursor: pointer; transition: background .15s, color .15s; }
+.duenos .d-lado button:hover { background: rgba(241, 236, 227, .06); color: var(--text); } .duenos .d-lado button[aria-current] { background: var(--oro); color: #17100a; }
+
+/* Inicio: el tablero */
+.t-num { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin: 26px 0 18px; }
+.duenos .d-pag .t-num button { display: block; min-height: 118px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 14px 28px -18px #000; text-align: left; } .duenos .d-pag .t-num button:hover { border-color: var(--oro); }
+.t-num span { display: flex; justify-content: space-between; gap: 8px; font-weight: 400; font-size: 1rem; color: #cfc7ba; } .t-num b { display: block; margin-top: 16px; font: 400 2.375rem/1 var(--titulo); letter-spacing: -0.02em; }
+:is(.t-num, .cal-cab) svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--oro); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.duenos .d-pag .t-num button:first-child { border-color: var(--oro); background: linear-gradient(140deg, #dcae70, #b9853f); color: #17100a; } .t-num button:first-child span { color: #17100a; } .t-num button:first-child svg { stroke: #17100a; }
+.t-red { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr) minmax(230px, 270px); gap: 18px; } .t-barras { grid-column: 1 / 3; } .t-dona { grid-column: 3; grid-row: 1 / 3; }
+.t-caja { display: flex; flex-direction: column; min-width: 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 14px 28px -18px #000; } .duenos .d-pag .t-caja h2 { font: 600 1.0625rem/1.3 var(--sans); letter-spacing: 0; } .duenos .t-caja h3 { margin-top: 18px; font: 600 .9375rem/1.3 var(--sans); }
+.t-caja > div { flex: 1; display: flex; flex-direction: column; min-width: 0; } .g { flex: 1 0 auto; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; margin-top: 30px; min-height: 200px; padding-bottom: 28px; } .g-eje { display: flex; flex-direction: column; justify-content: space-between; margin: -8px 0; font-size: .8125rem; line-height: 16px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.g-zona { position: relative; display: flex; align-items: flex-end; background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px 25%); border-bottom: 1px solid rgba(241, 236, 227, .3); }
+.g-col { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; } .g-col i { position: relative; width: min(28px, 62%); border-radius: 4px 4px 0 0; background: var(--oro); transition: background .15s; } .g-zona small { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); font-size: .8125rem; line-height: 16px; white-space: nowrap; color: var(--muted); }
+.g-col:is(:hover, :focus) { outline: 0; background: rgba(241, 236, 227, .05); } .g-col:is(:hover, :focus) i { background: var(--oro-1); }
+.g em { position: absolute; z-index: 2; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%); padding: 4px 9px; border-radius: 4px; background: var(--text); color: #17100a; font: 600 .8125rem/1.3 var(--sans); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; }
+:is(.g-col, .g-pt):is(:hover, :focus) em, .g-zona:not(:hover, :focus-within) .fija em { opacity: 1; } .g-col:last-child em { left: auto; right: 0; transform: none; }
+.g-linea svg { position: absolute; inset: 0; width: 100%; height: 100%; } .g-pt { position: absolute; top: 0; bottom: 0; width: 8.6%; margin-left: -4.3%; } .g-pt i { position: absolute; left: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--oro-1); box-shadow: 0 0 0 2px var(--surface); opacity: 0; } .g-pt:is(:hover, :focus) { outline: 0; } .g-pt:is(:hover, :focus) i, .g-pt:last-child i { opacity: 1; } .g-pt:last-child small { left: auto; right: 50%; transform: none; }
+.g-nada { position: absolute; left: calc(50% + 24px); top: calc(50% - 14px); transform: translate(-50%, -50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 70px); margin: 0; padding: 6px 14px; background: var(--surface); text-align: center; color: var(--muted); } .g-vacia .g-col { pointer-events: none; } .g-nota { margin: 12px 0 0; font-size: .875rem; color: var(--muted); }
+.dona { position: relative; width: min(190px, 100%); margin: 22px auto; } .dona svg { display: block; } .dona circle { fill: none; stroke-width: 6.5; } .dona p { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; text-align: center; font-size: .875rem; color: var(--muted); } .dona b { font: 400 2.125rem/1 var(--titulo); color: var(--text); }
+.t-caja ul { margin: 0; padding: 0; list-style: none; } .t-caja li + li { border-top: 1px solid var(--line); } .duenos .d-pag .t-caja li button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 0; border: 0; border-radius: 0; font-weight: 400; text-align: left; overflow-wrap: anywhere; } .duenos .d-pag .t-caja li button:hover { color: var(--oro-1); } .t-caja li i { width: 11px; height: 11px; flex: none; border-radius: 3px; } .t-caja li :is(b, span) { margin-left: auto; flex: none; } .t-caja li span { font-size: .875rem; color: var(--muted); } .t-dona .primary { margin-top: 18px; }
+.cal-cab { display: flex; align-items: center; gap: 6px; } .cal-cab h2 { margin-right: auto !important; } .duenos .d-pag .cal-cab button { display: grid; place-items: center; width: 38px; min-height: 38px; padding: 0; border-color: transparent; } .duenos .d-pag .cal-cab button:hover { border-color: var(--line); }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 10px; text-align: center; font-size: .875rem; font-variant-numeric: tabular-nums; } .cal > * { display: grid; place-items: center; min-height: 32px; } .cal b { font-weight: 400; color: var(--muted); } .cal span { color: #cfc7ba; } .cal .hoy { border-radius: 4px; box-shadow: inset 0 0 0 1px var(--oro); }
+.duenos .d-pag .cal button { min-height: 32px; padding: 0; border: 0; border-radius: 4px; background: var(--oro); color: #17100a; font-size: .875rem; } .duenos .d-pag .cal button[aria-pressed="true"] { background: var(--text); }
 
 /* Los números de arriba: cada uno enseña esas barberías */
 .resumen { display: grid; grid-template-columns: repeat(5, 1fr) 1.3fr; margin: 32px 0 36px; border-block: 1px solid var(--line); }
@@ -45,7 +71,7 @@ body.duenos { margin: 0; padding: 0; max-width: none; min-height: 100vh; backgro
 .dato b { display: block; font-family: var(--titulo); font-weight: 400; font-size: 2.125rem; line-height: 1.1; } .dato.total b { color: var(--oro-1); } .dato span { display: block; margin-top: 4px; font-size: .9375rem; font-weight: 400; color: var(--muted); } .dato[aria-pressed="true"] span { color: var(--text); }
 
 /* La lista, y a un lado la barbería elegida */
-.d-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 500px); gap: clamp(24px, 3vw, 48px); align-items: start; }
+.d-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 480px); gap: clamp(20px, 2.5vw, 36px); align-items: start; }
 .d-pag .buscar { margin-bottom: 14px; }
 #lista { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
 .duenos .d-pag button.neg { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; min-height: 76px; padding: 14px 20px; border: 0; border-radius: 0; box-shadow: none; text-align: left; font-weight: 400; } .duenos .d-pag .neg + .neg { border-top: 1px solid var(--line); }
@@ -60,7 +86,7 @@ body.duenos { margin: 0; padding: 0; max-width: none; min-height: 100vh; backgro
 .duenos .d-pag button.copiar { min-height: 32px; padding: 0 10px; font-size: .875rem; }
 .det-dias { margin-top: 22px; } .det-dias strong { display: block; font: 400 3rem/1 var(--titulo); letter-spacing: -0.02em; } .det-dias .barra { height: 6px; margin-top: 16px; } .det-dias p { margin: 12px 0 0; color: var(--text); font-size: .9375rem; } .det-dias.e-pausada strong, .det-dias.e-libre strong { color: var(--text); }
 .det .det-tiempo { gap: 14px; margin-top: 24px; padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: #100e0c; } .duenos .det .det-tiempo h3 { margin: 0; }
-.modos { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--line); border-radius: 6px; } .fichas { display: flex; flex-wrap: wrap; gap: 8px; } .fichas label { flex: 1 0 auto; } .d-pag .fichas span { padding: 0 9px; white-space: nowrap; }
+.modos { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--line); border-radius: 6px; } .fichas { display: flex; flex-wrap: wrap; gap: 6px; } .fichas label { flex: 1 0 auto; } .d-pag .fichas span { padding: 0 4px; white-space: nowrap; }
 :is(.modos, .fichas) label { position: relative; display: block; } :is(.modos, .fichas) input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 :is(.modos, .fichas) span { display: grid; place-items: center; min-height: 42px; padding: 0 14px; border-radius: 4px; font-size: .9375rem; color: var(--muted); transition: background .15s, color .15s; } .fichas span { border: 1px solid rgba(241, 236, 227, .28); color: var(--text); }
 :is(.modos, .fichas) input:hover + span { color: var(--text); } .modos input:checked + span { background: #2c251d; color: var(--text); } .fichas input:checked + span { border-color: var(--oro); background: rgba(203, 154, 90, .2); color: var(--oro-1); } :is(.modos, .fichas) input:focus-visible + span { outline: 2px solid var(--oro-1); outline-offset: 2px; }
@@ -88,7 +114,12 @@ body.duenos { margin: 0; padding: 0; max-width: none; min-height: 100vh; backgro
 .d-cobro { padding: 28px 26px; border: 1px solid rgba(203, 154, 90, .42); border-radius: 10px; background: linear-gradient(#1c1814, #141210); } .d-cobro h2 { font-size: 1.75rem; } .d-cobro .forma { margin-top: 22px; } .d-cobro .primary { min-height: 50px !important; }
 .d-aviso { position: fixed; z-index: 30; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 13px 22px; border-radius: 5px; background: var(--oro); color: #17100a; font-weight: 600; box-shadow: 0 20px 40px -12px #000; } .d-aviso.mal { background: #b23c27; color: #fff; }
 
-@media (max-width: 980px) {
+@media (max-width: 1340px) and (min-width: 1101px) { .t-red { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .t-barras { grid-column: 1; } .t-dona { grid-column: 2; grid-row: auto; } }
+@media (max-width: 1100px) {
+  #vPanel { display: block; padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .d-lado { position: static; height: auto; flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 18px; border: 0; border-bottom: 1px solid var(--line); } .d-perfil { display: none; } .duenos .d-lado .salir { width: auto; min-height: 44px; padding: 0 8px; }
+  .d-nav { position: fixed; z-index: 15; inset: auto 0 0; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #1a140d; } .duenos .d-lado .d-nav button { flex-direction: column; justify-content: center; gap: 4px; min-height: 54px; padding: 0; font-size: .8125rem; } .duenos .d-lado .d-nav button[aria-current] { background: transparent; color: var(--oro-1); }
+  .t-num { grid-template-columns: 1fr 1fr; gap: 12px; margin: 20px 0 12px; } .t-red { grid-template-columns: minmax(0, 1fr); gap: 12px; } :is(.t-barras, .t-dona) { grid-column: 1; grid-row: auto; } .t-caja { padding: 18px 16px; } .duenos .d-pag .t-num button { min-height: 104px; padding: 16px; } .t-num b { font-size: 2rem; } .d-aviso { bottom: 90px; }
   .d-dos, .d-cobros { grid-template-columns: minmax(0, 1fr); } .d-fija { overflow: hidden; }
   .resumen { grid-template-columns: repeat(3, 1fr); margin: 24px 0; } .duenos .d-pag :is(.dato, button.dato) { padding: 14px 12px; } .duenos .d-pag .dato:nth-child(3n+1) { border-left: 0; } .dato:nth-child(n+4) { border-top: 1px solid var(--line); } .dato b { font-size: 1.625rem; } .dato span { font-size: .875rem; }
   .det { display: none; position: fixed; z-index: 20; inset: 0; max-height: none; padding: 12px 18px calc(40px + env(safe-area-inset-bottom)); border: 0; border-radius: 0; } .det.abierta { display: block; animation: d-entra .24s cubic-bezier(.2, .9, .3, 1); }
@@ -96,7 +127,7 @@ body.duenos { margin: 0; padding: 0; max-width: none; min-height: 100vh; backgro
 }
 @keyframes d-entra { from { transform: translateX(28px); opacity: 0; } }
 @media (max-width: 560px) {
-  .d-cab { flex-wrap: wrap; gap: 4px 16px; padding-bottom: 0; } .d-nav { order: 3; width: 100%; margin: 0; } .d-cobro { padding: 24px 18px; }
+  .g-col:nth-child(even) small { display: none; } .d-cobro { padding: 24px 18px; }
   .duenos .d-pag button.neg { padding: 14px 16px; gap: 12px; } .neg-e { width: 118px; } .neg-e .estado { font-size: .875rem; gap: 6px; } .det .det-tiempo { padding: 16px; } .fichas label { flex: 1 0 28%; }
 }
 @media (prefers-reduced-motion: reduce) { .det.abierta, dialog.d-dlg[open] { animation: none; } }
