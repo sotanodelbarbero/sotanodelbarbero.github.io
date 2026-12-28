@@ -37,9 +37,33 @@
 </head>
 <body class="registro reg-lujo">
   <header class="rl-marca"><b id="marcaApp">BarberApp</b></header>
-  <section class="rl-vidrio">
-    <p class="letrero" id="letreroVivo">Tu barbería</p>
-    <p class="rl-nota">Así aparecerá el nombre de tu barbería en tu panel y en la página donde tus clientes apartan.</p>
+  <section class="rl-hero">
+    <h2 class="rl-lema">Las citas, la fila y la caja de tu barbería en un solo lugar</h2>
+    <p class="rl-sub">Tus clientes apartan desde su celular. Tú ves quién sigue, cobras y sabes cuánto ganaste.</p>
+
+    <!-- La fachada: el letrero lleva el nombre que van escribiendo; en la ventana, un ejemplo de cómo se ve -->
+    <div class="fachada">
+      <div class="f-letrero"><p class="letrero" id="letreroVivo">Tu barbería</p></div>
+      <div class="f-ventana" aria-hidden="true">
+        <div class="f-poste"><i></i></div>
+        <div class="f-cel">
+          <b class="nombre-vivo">Tu barbería</b>
+          <span>Corte y barba con Juan</span>
+          <span class="f-dia">Viernes 15</span>
+          <div class="f-horas"><i>10:00</i><i>10:30</i><i class="si">11:00</i><i>11:30</i><i class="no">12:00</i><i>12:30</i></div>
+          <em>Apartar a las 11:00</em>
+        </div>
+        <div class="f-panel">
+          <b>Hoy</b>
+          <p><span>10:00</span><span>Luis</span><small class="ya">Cobrado</small></p>
+          <p><span>10:30</span><span>Marco</span><small class="silla">En la silla</small></p>
+          <p><span>11:00</span><span>Diego</span><small>Ya llegó</small></p>
+          <p><span>11:30</span><span>Toño</span><small>Confirmó</small></p>
+          <div class="f-caja"><span>En caja</span><strong>$1,240</strong></div>
+        </div>
+      </div>
+      <p class="f-pie"><span>Lo que ve tu cliente</span><span>Lo que ves tú</span></p>
+    </div>
   </section>
   <main class="rl-caja">
     <header class="rl-cab">
@@ -119,6 +143,28 @@
     <div id="cargando" class="muted" style="text-align:center">Cargando…</div>
   </main>
 
+  <section class="rl-mas">
+    <h2>Todo esto va incluido</h2>
+    <dl class="tablero">
+      <div><dt>Citas por internet</dt><dd>Tus clientes escogen día, hora y barbero, aunque tengas cerrado.</dd></div>
+      <div><dt>Fila sin amontonarse</dt><dd>Escanean un QR en la entrada, toman turno y ven cuánto les falta.</dd></div>
+      <div><dt>Caja y comisiones</dt><dd>Al cerrar el día sabes cuánto entró y cuánto le toca a cada barbero.</dd></div>
+      <div><dt>Recordatorios por WhatsApp</dt><dd>El mensaje ya viene escrito. Tú nada más lo mandas.</dd></div>
+      <div><dt>Tu propia página</dt><dd>Con tus precios, tu horario, fotos de tus cortes y el mapa para llegar.</dd></div>
+      <div><dt>Tarjeta de sellos</dt><dd>Se llena sola en cada visita. Tú decides el premio.</dd></div>
+      <div><dt>Productos</dt><dd>Vende ceras y pomadas, y mira cuántas te quedan.</dd></div>
+    </dl>
+
+    <h2>Cómo empiezas</h2>
+    <ol class="arranque">
+      <li><b>Crea tu cuenta</b> con el nombre de tu barbería.</li>
+      <li><b>Pon tus precios y tu horario</b> en el panel.</li>
+      <li><b>Comparte tu enlace</b> por WhatsApp o Instagram, y listo: ya te pueden apartar.</li>
+    </ol>
+    <p class="rl-trato"><b>Son 15 días gratis y no pedimos tarjeta.</b> Si no te gusta, no pagas nada. No hay que instalar nada: se abre en el celular o en la compu.</p>
+    <a class="rl-subir" href="#formCuenta">Crear mi barbería</a>
+  </section>
+
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="conexion.js"></script>
@@ -135,10 +181,16 @@
   document.title = `Abre tu barbería · ${APP}`;
   $("marcaApp").textContent = APP;
   // El letrero de la izquierda se escribe con el nombre que van tecleando
-  const letrero = (v) => { $("letreroVivo").textContent = String(v || "").trim() || "Tu barbería"; };
+  const letrero = (v) => {
+    const t = String(v || "").trim() || "Tu barbería", el = $("letreroVivo");
+    el.textContent = t; document.querySelectorAll(".nombre-vivo").forEach((x) => (x.textContent = t));
+    el.style.setProperty("--l", Math.max(5.5, t.length > 16 ? Math.min(9, 260 / t.length) : Math.min(13, 150 / t.length)).toFixed(2) + "cqw");   // que un nombre largo también quepa
+  };
+  document.querySelector(".rl-subir").onclick = (e) => { e.preventDefault(); document.querySelector(".rl-caja").scrollIntoView({ block: "start" }); $("nNombre").focus({ preventScroll: true }); };
   for (const id of ["nNombre", "bNombre"]) $(id).addEventListener("input", (e) => letrero(e.target.value));
 
   function mostrar(paso) {
+    document.body.dataset.paso = paso;   // la explicación solo sale mientras se registra
     for (const id of ["pasoCuenta", "pasoCorreo", "pasoNombre", "pasoListo", "cargando"]) $(id).classList.toggle("hidden", id !== paso);
     const f = { pasoCuenta: "nNombre", pasoNombre: "bNombre" }[paso];
     if (f && !$(f).value && matchMedia("(pointer:fine)").matches) $(f).focus();
