@@ -144,12 +144,14 @@ Cada sucursal tiene **sus** precios, barberos, fila, citas, horario, productos, 
 
 ## Pago del plan con tarjeta
 
-La barbería entra a su panel, toca **Pagar con tarjeta**, escoge 1, 3, 6 o 12 meses y escribe su tarjeta en `pagar.html`. Si se aprueba, su acceso se extiende solo. Es un solo pago: no se vuelve a cobrar solo. El dinero llega a la cuenta de Mercado Pago de la plataforma, no a la de la barbería.
+La barbería entra a su panel, toca **Pagar con tarjeta**, escoge 1, 3, 6 o 12 meses y paga en `pagar.html` con tarjeta, Apple Pay, Google Pay o Link (cada quien ve los que sirven en su celular o navegador). Si se aprueba, su acceso se extiende solo. Es un solo pago: no se vuelve a cobrar solo. El dinero llega a la cuenta de Stripe de la plataforma, no a la de la barbería.
 
 1. Ejecuta `supabase/33_mensualidad.sql` en el SQL Editor.
-2. En **Edge Functions → Deploy a new function → Via Editor**, nombre `mensualidad` (exactamente así), pega `supabase/functions/mensualidad/index.ts` y **Deploy**. En **Details** apaga **Verify JWT with legacy secret**: Mercado Pago avisa sin sesión y la función revisa por su cuenta la sesión o la firma.
-3. En `dueno.html`, en **Cómo nos pagan**, toca **Conectar Mercado Pago** y sigue los pasos. Empieza con las credenciales de prueba: solo los dueños ven el botón, no se cobra dinero y no se suman días.
-4. Cuando la prueba salga bien, toca **Cambiar cuenta** y pega las credenciales de producción.
+2. En **Edge Functions → Deploy a new function → Via Editor**, nombre `mensualidad` (exactamente así), pega `supabase/functions/mensualidad/index.ts` y **Deploy**. En **Details** apaga **Verify JWT with legacy secret**: Stripe avisa sin sesión y la función revisa por su cuenta la sesión o la firma.
+3. En `dueno.html`, en **Cómo nos pagan**, toca **Conectar Stripe** y pega las dos claves de prueba. Los avisos de pago y el dominio se dan de alta solos. Con las de prueba solo los dueños ven el botón, no se cobra dinero y no se suman días.
+4. Cuando la prueba salga bien, activa tu cuenta en Stripe, toca **Cambiar cuenta** y pega las dos claves reales.
+
+PayPal no sale: por Stripe solo es para negocios en Europa.
 
 Las claves se guardan en la base de datos y no se pueden leer desde la página. Nunca las pongas en un archivo.
 

@@ -1,15 +1,16 @@
 // =========================================================
 //  Función "mensualidad": las barberías pagan su plan con tarjeta en pagar.html.
 //
-//  La tarjeta se escribe en los campos de Mercado Pago (Card Payment Brick):
-//  aquí solo llega un código de un solo uso, nunca el número. El precio sale de
-//  la base de datos y el acceso se extiende solo si Mercado Pago confirma el pago.
+//  La tarjeta se escribe en los campos de Stripe (o se paga con Apple Pay, Google
+//  Pay o Link): aquí solo llega un código de un solo uso, nunca el número. El precio
+//  sale de la base de datos y el acceso se extiende solo si Stripe confirma el pago.
 //
 //  Cómo instalarla (después de ejecutar 33_mensualidad.sql):
 //  1. Deploy a new function → Via Editor, nombre: mensualidad, pega este archivo.
-//  2. En Details, apaga «Verify JWT with legacy secret» (Mercado Pago no manda
-//     esa llave; la función revisa la sesión y la firma por su cuenta).
-//  3. Las llaves se conectan en dueno.html › Cómo nos pagan.
+//  2. En Details, apaga «Verify JWT with legacy secret» (Stripe no manda esa
+//     llave; la función revisa la sesión y la firma por su cuenta).
+//  3. Las llaves se conectan en dueno.html › Cómo nos pagan. Al conectarlas, la
+//     función da de alta en Stripe los avisos de pago y el dominio.
 // =========================================================
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -20,45 +21,65 @@ const CORS = {
 };
 const responder = (cuerpo: unknown, estado = 200) =>
   new Response(JSON.stringify(cuerpo), { status: estado, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store, max-age=0" } });
-const PREFIJO = "mensualidad-";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VERSION = "2026-12-16.endive";   // la misma familia que el stripe.js de pagar.js
+const AVISOS = ["payment_intent.succeeded", "payment_intent.payment_failed", "payment_intent.canceled", "charge.refunded", "charge.dispute.closed"];
 
-class ErrorMP extends Error { constructor(public estado: number, mensaje: string) { super(mensaje); } }
-async function mp(llave: string, ruta: string, op: RequestInit = {}) {
-  const r = await fetch("https://api.mercadopago.com" + ruta, {
-    ...op, signal: AbortSignal.timeout(25000),
-    headers: { Authorization: `Bearer ${llave}`, "Content-Type": "application/json", ...(op.headers || {}) },
+// deno-lint-ignore no-explicit-any
+class ErrorStripe extends Error { constructor(public estado: number, public error: any) { super(`Stripe ${estado}: ${error?.code || error?.type || "sin detalle"} ${error?.param || ""}`); } }
+// Stripe recibe formularios: { a: { b: 1 }, c: [2] } → a[b]=1&c[0]=2
+function formulario(datos: Record<string, unknown>, dentro = "", f = new URLSearchParams()) {
+  for (const [k, v] of Object.entries(datos)) {
+    const nombre = dentro ? `${dentro}[${k}]` : k;
+    if (v && typeof v === "object") formulario(v as Record<string, unknown>, nombre, f);
+    else if (v !== undefined && v !== null) f.append(nombre, String(v));
+  }
+  return f;
+}
+async function stripe(llave: string, metodo: string, ruta: string, datos?: Record<string, unknown>, unaVez?: string) {
+  const r = await fetch("https://api.stripe.com/v1/" + ruta, {
+    method: metodo, signal: AbortSignal.timeout(25000), body: datos ? formulario(datos).toString() : undefined,
+    headers: { Authorization: `Bearer ${llave}`, "Stripe-Version": VERSION, "Content-Type": "application/x-www-form-urlencoded", ...(unaVez ? { "Idempotency-Key": unaVez } : {}) },
   });
-  const datos = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ErrorMP(r.status, `Mercado Pago ${r.status}: ${datos?.message || "sin detalle"}`);
-  return datos;
+  const x = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ErrorStripe(r.status, x?.error);
+  return x;
 }
 
-// x-signature: «ts=…,v1=…», HMAC-SHA256 de id:<data.id>;request-id:<x-request-id>;ts:<ts>;
-async function firmaValida(req: Request, id: string, firma: string) {
-  const partes = Object.fromEntries((req.headers.get("x-signature") || "").split(",").map((p) => p.split("=").map((s) => s.trim())));
-  const pedido = req.headers.get("x-request-id") || "";
-  if (!partes.ts || !/^[0-9a-f]{64}$/i.test(partes.v1 || "") || !pedido) return false;
+// Stripe-Signature: «t=…,v1=…», HMAC-SHA256 de <t>.<cuerpo tal cual>. Puede traer varias v1.
+async function firmaValida(cabecera: string, texto: string, firma: string) {
+  const partes = cabecera.split(",").map((p) => p.trim().split("="));
+  const t = partes.find(([k]) => k === "t")?.[1] || "";
+  if (!/^\d+$/.test(t) || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
   const te = new TextEncoder();
   const k = await crypto.subtle.importKey("raw", te.encode(firma), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
-  const v1 = Uint8Array.from(partes.v1.match(/../g)!, (x: string) => parseInt(x, 16));
-  return await crypto.subtle.verify("HMAC", k, v1, te.encode(`id:${id.toLowerCase()};request-id:${pedido};ts:${partes.ts};`));
+  for (const [n, v] of partes) {
+    if (n !== "v1" || !/^[0-9a-f]{64}$/i.test(v || "")) continue;
+    if (await crypto.subtle.verify("HMAC", k, Uint8Array.from(v.match(/../g)!, (x: string) => parseInt(x, 16)), te.encode(`${t}.${texto}`))) return true;
+  }
+  return false;
 }
 
 // Por qué no pasó, dicho para la persona que está pagando
 const MOTIVOS: Record<string, string> = {
-  cc_rejected_insufficient_amount: "La tarjeta no tiene saldo suficiente. Prueba con otra.",
-  cc_rejected_bad_filled_security_code: "El código de seguridad no es correcto.",
-  cc_rejected_bad_filled_date: "La fecha de vencimiento no es correcta.",
-  cc_rejected_bad_filled_card_number: "El número de la tarjeta no es correcto.",
-  cc_rejected_bad_filled_other: "Revisa los datos de la tarjeta.",
-  cc_rejected_call_for_authorize: "Tu banco pide que autorices este pago. Llámales y vuelve a intentar.",
-  cc_rejected_card_disabled: "La tarjeta no está activa. Llama a tu banco para activarla.",
-  cc_rejected_duplicated_payment: "Ya hiciste un pago igual hace poco. Revisa tu panel antes de pagar otra vez.",
-  cc_rejected_max_attempts: "Llegaste al límite de intentos con esta tarjeta. Prueba con otra.",
-  cc_rejected_high_risk: "Mercado Pago no aprobó este pago por seguridad. Prueba con otra tarjeta.",
+  insufficient_funds: "La tarjeta no tiene saldo suficiente. Prueba con otra.",
+  incorrect_cvc: "El código de seguridad no es correcto.", invalid_cvc: "El código de seguridad no es correcto.",
+  expired_card: "La tarjeta está vencida. Prueba con otra.",
+  incorrect_number: "El número de la tarjeta no es correcto.", invalid_number: "El número de la tarjeta no es correcto.",
+  call_issuer: "Tu banco pide que autorices este pago. Llámales y vuelve a intentar.",
+  card_not_supported: "Esa tarjeta no acepta este tipo de pago. Prueba con otra.",
+  card_velocity_exceeded: "Llegaste al límite de esa tarjeta. Prueba con otra.", withdrawal_count_limit_exceeded: "Llegaste al límite de esa tarjeta. Prueba con otra.",
+  processing_error: "Hubo un error al procesar la tarjeta. Intenta otra vez.", try_again_later: "Tu banco no contestó. Intenta otra vez en unos minutos.",
+  payment_intent_authentication_failure: "No se pudo confirmar con tu banco. Intenta otra vez o usa otra tarjeta.",
+  authentication_required: "Tu banco pide confirmar este pago. Intenta otra vez.",
+  sin_pago: "El pago no se completó. No se te cobró; puedes intentar otra vez.",
 };
 const motivo = (d?: string) => MOTIVOS[d || ""] || "Tu banco no aprobó el pago. Prueba con otra tarjeta.";
+// Cómo va un pago, en las palabras de la base de datos
+// deno-lint-ignore no-explicit-any
+const estadoDe = (p: any) => p.status === "succeeded" ? (p.latest_charge?.refunded ? "refunded" : "approved") : p.status === "canceled" ? "cancelled" : p.status === "requires_payment_method" ? "rejected" : "pending";
+// deno-lint-ignore no-explicit-any
+const detalleDe = (p: any) => p.last_payment_error?.decline_code || p.last_payment_error?.code || (p.status === "canceled" ? "sin_pago" : null);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -75,21 +96,25 @@ Deno.serve(async (req) => {
     };
     // deno-lint-ignore no-explicit-any
     const anotar = (p: any): Promise<string | null> => {
-      const id = String(p.external_reference || "").slice(PREFIJO.length);
-      if (!String(p.external_reference || "").startsWith(PREFIJO) || !UUID.test(id) || p.currency_id !== "MXN") return Promise.resolve(null);
-      return rpc("_plat_cobro_anotar", { p_id: id, p_mp: String(p.id), p_estado: p.status, p_detalle: p.status_detail || null, p_monto: p.transaction_amount });
+      const id = String(p.metadata?.cobro || "");
+      if (!UUID.test(id) || p.currency !== "mxn") return Promise.resolve(null);
+      return rpc("_plat_cobro_anotar", { p_id: id, p_ref: String(p.id), p_estado: estadoDe(p), p_detalle: detalleDe(p), p_monto: Number(p.amount_received || 0) / 100 });
     };
-    const url = new URL(req.url);
-    const cuerpo = await req.json().catch(() => ({}));
+    const consultar = (llave: string, id: string) => stripe(llave, "GET", `payment_intents/${id}?expand[]=latest_charge`);
+    const texto = await req.text();
+    let cuerpo; try { cuerpo = JSON.parse(texto) || {}; } catch { cuerpo = {}; }
 
-    // ---------- Aviso de Mercado Pago ----------
-    if (!cuerpo.accion) {
-      const id = String(url.searchParams.get("data.id") || cuerpo.data?.id || "");
-      const llaves = await rpc("_plat_mp");
-      if (!llaves?.firma || !id || !(await firmaValida(req, id, llaves.firma))) return responder({ error: "Firma inválida" }, 401);
-      if ((url.searchParams.get("type") || cuerpo.type) !== "payment" || !/^\d+$/.test(id)) return responder({ ok: true });
-      // Se consulta el pago de verdad. Si algo falla se responde 500 y Mercado Pago lo vuelve a mandar.
-      await anotar(await mp(llaves.token, `/v1/payments/${id}`));
+    // ---------- Aviso de Stripe ----------
+    const firmado = req.headers.get("Stripe-Signature");
+    if (firmado) {
+      const llaves = await rpc("_plat_stripe");
+      if (!llaves?.firma || !(await firmaValida(firmado, texto, llaves.firma))) return responder({ error: "Firma inválida" }, 401);
+      const o = cuerpo.data?.object || {}, id = o.object === "payment_intent" ? o.id : o.payment_intent;
+      if (!AVISOS.includes(cuerpo.type) || !/^pi_\w+$/.test(id || "")) return responder({ ok: true });
+      // Se consulta el pago de verdad. Si algo falla se responde 500 y Stripe lo vuelve a mandar.
+      const p = await consultar(llaves.secreta, id);
+      if (cuerpo.type !== "charge.dispute.closed") await anotar(p);
+      else if (o.status === "lost" && UUID.test(p.metadata?.cobro || "")) await rpc("_plat_cobro_anotar", { p_id: p.metadata.cobro, p_ref: p.id, p_estado: "charged_back", p_detalle: "disputa", p_monto: null });
       return responder({ ok: true });
     }
 
@@ -102,38 +127,51 @@ Deno.serve(async (req) => {
     // ---------- Los dueños conectan su cuenta ----------
     if (cuerpo.accion === "conectar") {
       if (!(await rpc("_plat_es_dueno", { p_user: yo.id }))) return responder({ error: "Solo los dueños del sistema." }, 403);
-      const [publica, token, firma] = ["publica", "token", "firma"].map((k) => String(cuerpo[k] || "").trim());
-      const forma = /^(APP_USR|TEST)-[A-Za-z0-9_-]{20,250}$/;
-      if (!forma.test(publica)) return responder({ error: "Esa Public Key no es válida. Cópiala completa." }, 400);
-      if (!forma.test(token)) return responder({ error: "Ese Access Token no es válido. Cópialo completo." }, 400);
-      if (publica === token) return responder({ error: "Pegaste la misma clave dos veces." }, 400);
-      if (publica.startsWith("TEST") !== token.startsWith("TEST")) return responder({ error: "Una clave es de prueba y la otra no. Copia las dos de la misma pantalla." }, 400);
-      if (!/^[A-Za-z0-9]{32,128}$/.test(firma)) return responder({ error: "Esa clave secreta no es válida. Cópiala completa de «Webhooks»." }, 400);
+      const publica = String(cuerpo.publica || "").trim(), secreta = String(cuerpo.secreta || "").trim();
+      if (!/^pk_(test|live)_[A-Za-z0-9]{10,250}$/.test(publica)) return responder({ error: "Esa clave publicable no es válida. Empieza con pk_; cópiala completa." }, 400);
+      if (!/^sk_(test|live)_[A-Za-z0-9]{10,250}$/.test(secreta)) return responder({ error: "Esa clave secreta no es válida. Empieza con sk_; cópiala completa." }, 400);
+      const prueba = secreta.startsWith("sk_test_");
+      if (publica.startsWith("pk_test_") !== prueba) return responder({ error: "Una clave es de prueba y la otra no. Copia las dos de la misma pantalla." }, 400);
       let cuenta;
-      try { cuenta = await mp(token, "/users/me"); } catch (e) {
-        if (e instanceof ErrorMP && [400, 401, 403].includes(e.estado)) return responder({ error: "Mercado Pago no reconoce ese Access Token. Cópialo otra vez." }, 400);
+      try { cuenta = await stripe(secreta, "GET", "account"); } catch (e) {
+        if (e instanceof ErrorStripe && [400, 401, 403].includes(e.estado)) return responder({ error: "Stripe no reconoce esa clave secreta. Cópiala otra vez." }, 400);
         throw e;
       }
-      if (cuenta.site_id && cuenta.site_id !== "MLM") return responder({ error: "Esa cuenta de Mercado Pago no es de México." }, 400);
-      const prueba = token.startsWith("TEST") || (cuenta.tags || []).includes("test_user") || /^TEST(USER)?/i.test(cuenta.nickname || "");
-      await rpc("_plat_mp_guardar", { p_publica: publica, p_token: token, p_firma: firma, p_prueba: prueba });
-      return responder({ listo: true, prueba, termina: token.slice(-4) });
+      if (!prueba && cuenta.charges_enabled === false) return responder({ error: "Stripe todavía no activa tu cuenta para cobrar. Termina de llenar tus datos en Stripe y vuelve." }, 400);
+      // Los avisos de pago llegan aquí. Los anteriores con esta misma dirección son de una conexión vieja y se quitan.
+      const aqui = `${Deno.env.get("SUPABASE_URL")}/functions/v1/mensualidad`;
+      const viejos = ((await stripe(secreta, "GET", "webhook_endpoints?limit=100")).data || []).filter((x: { url: string }) => x.url === aqui);
+      const aviso = await stripe(secreta, "POST", "webhook_endpoints", { url: aqui, enabled_events: AVISOS, api_version: VERSION, description: "Mensualidad de Software para Barberos" });
+      await rpc("_plat_stripe_guardar", { p_publica: publica, p_secreta: secreta, p_firma: aviso.secret, p_prueba: prueba });
+      for (const v of viejos) await stripe(secreta, "DELETE", `webhook_endpoints/${v.id}`).catch(() => {});
+      // Apple Pay, Google Pay y Link piden registrar el dominio. Sin esto la tarjeta funciona igual.
+      let sitio = ""; try { const u = new URL(req.headers.get("Origin") || ""); if (u.protocol === "https:") sitio = u.hostname; } catch { /* sin página */ }
+      if (sitio) await stripe(secreta, "POST", "payment_method_domains", { domain_name: sitio }).catch((e) => console.log("mensualidad:", String(e?.message || e)));
+      return responder({ listo: true, prueba, termina: secreta.slice(-4) });
     }
 
     // ---------- La barbería paga ----------
-    const llaves = await rpc("_plat_mp");
-    if (!llaves?.token || (llaves.prueba && !(await rpc("_plat_es_dueno", { p_user: yo.id })))) return responder({ error: "El pago con tarjeta todavía no está activo." }, 503);
-    // Pregunta a Mercado Pago cómo quedó un intento
+    const llaves = await rpc("_plat_stripe");
+    if (!llaves?.secreta || (llaves.prueba && !(await rpc("_plat_es_dueno", { p_user: yo.id })))) return responder({ error: "El pago con tarjeta todavía no está activo." }, 503);
+    // Pregunta a Stripe cómo quedó un intento. Con «cancelar», uno que el banco dejó a medias se cierra para que ya no pueda cobrarse.
     // deno-lint-ignore no-explicit-any
-    const resolver = async (c: any): Promise<string> => {
+    const resolver = async (c: any, cancelar = false): Promise<string> => {
       if (c.estado !== "pendiente") return c.estado;
-      let p = null;
-      const soltar = () => rpc("_plat_cobro_anotar", { p_id: c.id, p_mp: null, p_estado: "cancelled", p_detalle: "sin_pago", p_monto: null });
+      const soltar = () => { c.detalle = "sin_pago"; return rpc("_plat_cobro_anotar", { p_id: c.id, p_ref: null, p_estado: "cancelled", p_detalle: "sin_pago", p_monto: null }); };
       if (c.prueba !== llaves.prueba) return c.prueba ? (await soltar()) || c.estado : c.estado;   // cambió la cuenta: el de prueba se suelta, el real se queda en revisión
-      if (c.mp_id) p = await mp(llaves.token, `/v1/payments/${c.mp_id}`);
-      else p = (await mp(llaves.token, `/v1/payments/search?sort=date_created&criteria=desc&external_reference=${PREFIJO}${c.id}`)).results?.[0];
-      if (p) { c.detalle = p.status_detail; return (await anotar(p)) || c.estado; }
-      // Nunca llegó a Mercado Pago: se da por cancelado y se puede volver a intentar
+      let p;
+      if (c.ref) p = await consultar(llaves.secreta, c.ref);
+      else {
+        const t = Math.floor(Date.now() / 1000) - c.segundos;
+        const lista = await stripe(llaves.secreta, "GET", `payment_intents?limit=100&created[gte]=${t - 60}&created[lte]=${t + 180}&expand[]=data.latest_charge`);
+        p = (lista.data || []).find((x: { metadata?: { cobro?: string } }) => x.metadata?.cobro === c.id);
+      }
+      if (p?.status === "requires_action" && (cancelar || c.segundos > 900)) {
+        const id = p.id;
+        p = await stripe(llaves.secreta, "POST", `payment_intents/${id}/cancel`).catch(() => consultar(llaves.secreta, id));   // si justo pasó, no se deja cancelar
+      }
+      if (p) { c.detalle = detalleDe(p); return (await anotar(p)) || c.estado; }
+      // Nunca llegó a Stripe: se da por cancelado y se puede volver a intentar
       if (c.segundos > 180) return (await soltar()) || c.estado;
       return c.estado;
     };
@@ -144,47 +182,36 @@ Deno.serve(async (req) => {
       // deno-lint-ignore no-explicit-any
       const c = (await rpc("_plat_cobros_de", { p_user: yo.id })).find((x: any) => x.id === cuerpo.id);
       if (!c) return responder({ estado: "nada" });
-      const estado = await resolver(c);
+      const estado = await resolver(c, cuerpo.cancelar === true);
       return responder({ estado, mensaje: estado === "rechazado" ? motivo(c.detalle) : undefined });
     }
 
     if (cuerpo.accion === "pagar") {
-      const t = cuerpo.tarjeta || {}, correo = String(t.payer?.email || yo.email || "").trim();
-      if (!UUID.test(cuerpo.id || "") || typeof t.token !== "string" || !/^[\w-]{10,100}$/.test(t.token) || !/^[a-z_]{2,30}$/.test(t.payment_method_id || "")) return responder({ error: "Faltan datos de la tarjeta. Actualiza la página." }, 400);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return responder({ error: "Escribe un correo completo." }, 400);
+      if (!UUID.test(cuerpo.id || "") || !/^ctoken_\w{5,100}$/.test(cuerpo.tarjeta || "")) return responder({ error: "Faltan datos de la tarjeta. Actualiza la página." }, 400);
       // Si un intento anterior quedó sin respuesta, primero se averigua: así nadie paga dos veces
       for (const c of await rpc("_plat_cobros_de", { p_user: yo.id })) {
-        if (c.estado === "pendiente" && c.id !== cuerpo.id && (await resolver(c)) === "pagado") return responder({ estado: "pagado", mensaje: "Tu pago anterior sí pasó. No te cobramos otra vez." });
+        if (c.estado === "pendiente" && c.id !== cuerpo.id && (await resolver(c, true)) === "pagado") return responder({ estado: "pagado", mensaje: "Tu pago anterior sí pasó. No te cobramos otra vez." });
       }
       const cobro = await rpc("_plat_cobro_crear", { p_user: yo.id, p_id: cuerpo.id, p_meses: Number(cuerpo.meses), p_monto: Number(cuerpo.monto) });
       if (!cobro.nuevo) return responder({ estado: cobro.estado });
-      const doc = t.payer?.identification;
       let p;
       try {
-        p = await mp(llaves.token, "/v1/payments", {
-          method: "POST", headers: { "X-Idempotency-Key": cuerpo.id },
-          body: JSON.stringify({
-            transaction_amount: Number(cobro.monto), token: t.token, installments: 1, payment_method_id: t.payment_method_id,
-            ...(t.issuer_id ? { issuer_id: t.issuer_id } : {}),
-            description: `Software para Barberos, ${cuerpo.meses === 1 ? "1 mes" : `${Number(cuerpo.meses)} meses`}`,
-            payer: { email: correo, ...(doc?.type && doc?.number ? { identification: { type: String(doc.type), number: String(doc.number) } } : {}) },
-            external_reference: PREFIJO + cuerpo.id, statement_descriptor: "SOFTBARBEROS",
-            notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/mensualidad?source_news=webhooks`,
-            three_d_secure_mode: "optional",   // si el banco lo pide, la persona confirma que es ella
-          }),
-        });
+        p = await stripe(llaves.secreta, "POST", "payment_intents", {
+          amount: Math.round(Number(cobro.monto) * 100), currency: "mxn", confirm: true, confirmation_token: cuerpo.tarjeta, use_stripe_sdk: true,
+          allowed_payment_method_types: ["card", "link"],
+          description: `Software para Barberos, ${Number(cuerpo.meses) === 1 ? "1 mes" : `${Number(cuerpo.meses)} meses`}`,
+          ...(yo.email ? { receipt_email: yo.email } : {}), metadata: { cobro: cuerpo.id }, expand: ["latest_charge"],
+        }, cuerpo.id);
       } catch (e) {
         console.log("mensualidad:", String((e as Error)?.message || e));
-        if (e instanceof ErrorMP && e.estado >= 400 && e.estado < 500 && ![408, 409, 429].includes(e.estado)) {   // no lo aceptó: seguro no cobró
-          await rpc("_plat_cobro_anotar", { p_id: cuerpo.id, p_mp: null, p_estado: "rejected", p_detalle: "datos", p_monto: null });
-          return responder({ estado: "rechazado", mensaje: "Mercado Pago no aceptó los datos. Revísalos e intenta otra vez." });
-        }
-        return responder({ estado: "pendiente", mensaje: "Estamos confirmando tu pago. No pagues otra vez." });   // no se sabe: se averigua con «revisar»
+        const s = e instanceof ErrorStripe ? e : null;
+        if (!s || s.estado >= 500 || [408, 409, 429].includes(s.estado)) return responder({ estado: "pendiente", mensaje: "Estamos confirmando tu pago. No pagues otra vez." });   // no se sabe: se averigua con «revisar»
+        const porque = s.error?.decline_code || s.error?.code || "datos";
+        await rpc("_plat_cobro_anotar", { p_id: cuerpo.id, p_ref: s.error?.payment_intent?.id || null, p_estado: "rejected", p_detalle: porque, p_monto: null });
+        return responder({ estado: "rechazado", mensaje: s.error?.type === "card_error" ? motivo(porque) : "No se pudo hacer el cobro. No se te cobró nada; intenta otra vez." });
       }
-      const estado = await anotar(p);
-      const reto = p.status_detail === "pending_challenge" && p.three_ds_info?.external_resource_url
-        ? { pago: String(p.id), url: p.three_ds_info.external_resource_url, creq: p.three_ds_info.creq } : undefined;
-      return responder({ estado: estado || "pendiente", reto, mensaje: estado === "rechazado" ? motivo(p.status_detail) : undefined });
+      const estado = (await anotar(p)) || "pendiente";
+      return responder({ estado, reto: p.status === "requires_action" ? p.client_secret : undefined, mensaje: estado === "rechazado" ? motivo(detalleDe(p)) : undefined });
     }
     return responder({ error: "Acción desconocida" }, 400);
   } catch (e) {
