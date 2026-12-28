@@ -2112,7 +2112,8 @@
   function botonesPago(plan) {
     const caja = document.createElement("div"); caja.className = "plan-pago";
     if (plan.precio != null) caja.insertAdjacentHTML("beforeend", `<p class="plan-precio">$${Number(plan.precio).toLocaleString("es-MX")} <span class="muted" style="font-size:1rem;font-weight:500">al mes</span></p>`);
-    if (plan.link_pago) caja.insertAdjacentHTML("beforeend", `<a class="boton-enlace primary big" href="${esc(plan.link_pago)}" target="_blank" rel="noopener">Pagar con tarjeta</a>`);
+    if (plan.tarjeta) caja.insertAdjacentHTML("beforeend", `<a class="boton-enlace primary big" href="pagar.html">Pagar con tarjeta</a>`);   // 33_mensualidad.sql
+    else if (plan.link_pago) caja.insertAdjacentHTML("beforeend", `<a class="boton-enlace primary big" href="${esc(plan.link_pago)}" target="_blank" rel="noopener">Pagar con tarjeta</a>`);
     if (plan.datos_pago) caja.insertAdjacentHTML("beforeend", `<p class="datos">${esc(plan.datos_pago)}</p>`);
     if (plan.whatsapp) {
       const msj = `Hola, quiero pagar el plan de mi barbería «${plan.nombre}» (${plan.slug}).`;

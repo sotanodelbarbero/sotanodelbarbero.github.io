@@ -43,6 +43,7 @@ Para publicar cambios: guarda los archivos y ejecuta en esta carpeta
 | `supabase/25_google_calendar.sql` | Google Calendar: lista de citas por pasar al calendario de cada quien. |
 | `supabase/functions/calendario/index.ts` | Función que conecta Google Calendar y pone, mueve y borra las citas (ver **Google Calendar** abajo). |
 | `supabase/26_en_linea.sql` | Pagos y anticipos en línea, tienda y cursos, opiniones, galería y contador de visitas (ver **Pagos en línea** y **Mi página** abajo). |
+| `pagar.html`, `supabase/33_mensualidad.sql` y `supabase/functions/mensualidad/index.ts` | Las barberías pagan su plan con tarjeta sin salir de la página (ver **Pago del plan con tarjeta**). |
 | `supabase/functions/pagos/index.ts` | Función que cobra con Mercado Pago y recibe sus avisos de pago. |
 | `supabase/27_checador.sql` | Checador: entrada y salida de los barberos, retardos, faltas y correcciones (ver **Asistencia** abajo). |
 | `tienda.html` | **Tienda**: el cliente pide productos o aparta lugar en un curso, paga en línea o al recoger, y ve cómo va su pedido. |
@@ -140,6 +141,17 @@ Cada sucursal tiene **sus** precios, barberos, fila, citas, horario, productos, 
 - «Principal» se puede renombrar en **Editar**. Una sucursal no se borra: se oculta, y así no se pierde su historial. La principal no se puede ocultar.
 - En Telegram, `/sucursal` elige con cuál trabaja el bot. Los botones de los avisos siempre actúan en la sucursal de ese cliente. El «buenos días» y el resumen llegan por sucursal.
 - El respaldo de Excel incluye todas.
+
+## Pago del plan con tarjeta
+
+La barbería entra a su panel, toca **Pagar con tarjeta**, escoge 1, 3, 6 o 12 meses y escribe su tarjeta en `pagar.html`. Si se aprueba, su acceso se extiende solo. Es un solo pago: no se vuelve a cobrar solo. El dinero llega a la cuenta de Mercado Pago de la plataforma, no a la de la barbería.
+
+1. Ejecuta `supabase/33_mensualidad.sql` en el SQL Editor.
+2. En **Edge Functions → Deploy a new function → Via Editor**, nombre `mensualidad` (exactamente así), pega `supabase/functions/mensualidad/index.ts` y **Deploy**. En **Details** apaga **Verify JWT with legacy secret**: Mercado Pago avisa sin sesión y la función revisa por su cuenta la sesión o la firma.
+3. En `dueno.html`, en **Cómo nos pagan**, toca **Conectar Mercado Pago** y sigue los pasos. Empieza con las credenciales de prueba: solo los dueños ven el botón, no se cobra dinero y no se suman días.
+4. Cuando la prueba salga bien, toca **Cambiar cuenta** y pega las credenciales de producción.
+
+Las claves se guardan en la base de datos y no se pueden leer desde la página. Nunca las pongas en un archivo.
 
 ## Pagos en línea
 Al agendar se puede pedir un **anticipo** (porcentaje o cantidad fija) o el **pago completo**, con tarjeta (Mercado Pago) o por transferencia. De fábrica viene apagado: nada cambia hasta que Alejandro lo prenda en **Mi página**.

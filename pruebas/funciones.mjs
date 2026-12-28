@@ -224,6 +224,89 @@ prueba("El aviso bueno de Norte sí lo marca pagado", r.ok && (await estadoPago(
 await como("vero"); await q(`select quitar_mercadopago()`); await dueno();
 prueba("Al desconectar se deja de pedir anticipo (nadie podría pagarlo)", (await uno(`select modo from cobros_config where sucursal_id = ${SUR.sucursal_id}`)) === "no");
 
+console.log("\nMENSUALIDAD: LAS BARBERÍAS NOS PAGAN CON TARJETA");
+{
+  const men = cargar("mensualidad"), yo = (n) => sesion(n), id = () => crypto.randomUUID();
+  const LL = { publica: "APP_USR-aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb", token: "APP_USR-9999999999999999-plataforma-zzzz", firma: "c".repeat(64) };
+  const TAR = { token: "tok_1234567890abcdef", payment_method_id: "visa", issuer_id: "25", installments: 12, transaction_amount: 1, payer: { email: "beto@x.com" } };
+  await db.exec(`insert into plataforma_duenos values ('${U.ale}') on conflict do nothing; update plataforma_ajustes set precio = 300`);
+  const hasta = () => uno(`select pagado_hasta::text from negocios where id = ${NORTE.id}`), diasMas = async (antes) => Math.round((Date.parse(await hasta()) - Date.parse(antes)) / 864e5);
+  const pagosDe = () => uno(`select count(*)::int from plataforma_pagos where negocio_id = ${NORTE.id}`);
+  const plan = async (n) => { await como(n); const x = await uno(`select mi_plan()`); await dueno(); return x; };
+  const pagar = (n, x = {}) => men({ accion: "pagar", id: id(), meses: 1, monto: 300, tarjeta: TAR, ...x }, yo(n));
+  let mpDice = { status: "approved", status_detail: "accredited" }, cuenta = { site_id: "MLM", tags: ["normal"] }; const cobrados = [];
+  contesta = (x) => {
+    if (x.url.endsWith("/users/me")) return cuenta;
+    if (x.url.endsWith("/v1/payments") && x.metodo === "POST") { if (mpDice.__estado) return mpDice; const p = { id: 5000 + cobrados.length, currency_id: "MXN", transaction_amount: x.cuerpo.transaction_amount, external_reference: x.cuerpo.external_reference, ...mpDice }; cobrados.push(p); return p; }
+    if (x.url.includes("/v1/payments/search")) return { results: cobrados.filter((p) => x.url.endsWith("=" + p.external_reference)) };
+    const m = x.url.match(/\/v1\/payments\/(\d+)$/); return m ? cobrados.find((p) => String(p.id) === m[1]) || { __estado: 404 } : undefined;
+  };
+  prueba("Sin cuenta conectada no se ofrece la tarjeta", (await plan("beto")).tarjeta === false && (await pagar("beto")).estado === 503);
+  prueba("Solo un dueño conecta la cuenta", (await men({ accion: "conectar", ...LL }, yo("beto"))).estado === 403 && (await men({ accion: "conectar", ...LL })).estado === 401);
+  prueba("Avisa si mezcla una clave de prueba con una real", (await men({ accion: "conectar", ...LL, publica: "TEST-aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb" }, yo("ale"))).error?.includes("prueba"));
+  cuenta = { __estado: 401 }; prueba("Revisa la clave con Mercado Pago antes de guardarla", (await men({ accion: "conectar", ...LL }, yo("ale"))).error?.includes("no reconoce"));
+  cuenta = { site_id: "MLM", tags: ["test_user"] }; r = await men({ accion: "conectar", ...LL }, yo("ale"));
+  prueba("Reconoce una cuenta de prueba", r.listo && r.prueba === true, r);
+  prueba("…y con ella ninguna barbería puede «pagar»", (await plan("beto")).tarjeta === false && (await pagar("beto")).estado === 503 && cobrados.length === 0);
+  const pAle = await uno(`select count(*)::int from plataforma_pagos`);
+  r = await pagar("ale"); prueba("…el dueño sí la prueba, sin sumar días ni dinero", r.estado === "pagado" && (await uno(`select count(*)::int from plataforma_pagos`)) === pAle && (await uno(`select pagado_hasta from negocios where id = 1`)) === null, r);
+  cuenta = { site_id: "MLM", tags: ["normal"] }; r = await men({ accion: "conectar", ...LL }, yo("ale"));
+  prueba("La cuenta real queda conectada", r.listo && !r.prueba && r.termina === "zzzz" && (await plan("beto")).tarjeta === true, r);
+  await como("ale"); const e1 = JSON.stringify(await uno(`select dueno_mp_estado()`)); const e2 = await error(`select _plat_mp()`), e3 = await error(`select * from privado.plataforma_mp`);
+  await como("beto"); const e4 = await error(`select dueno_mp_estado()`), e5 = await error(`select * from plataforma_cobros`), e6 = await error(`select _plat_cobro_anotar('${id()}','1','approved','',300)`); await dueno();
+  prueba("Las llaves no se pueden leer, ni nadie se da por pagado solo", !e1.includes("APP_USR") && e2 && e3 && e4 && e5 && e6);
+  r = await men({ accion: "datos" }, yo("beto")); prueba("La página recibe solo la clave pública", r.publica === LL.publica && !JSON.stringify(r).includes(LL.token) && !r.firma, r);
+  prueba("Un barbero no puede pagar", (await pagar("nico")).error?.includes("administrador"));
+  prueba("El precio lo pone la base de datos", (await pagar("beto", { monto: 1 })).error?.includes("precio cambió") && (await pagar("beto", { meses: 2, monto: 600 })).error?.includes("meses"));
+
+  limpiar(); let antes = await hasta(), n0 = await pagosDe(); const una = id();
+  r = await pagar("beto", { id: una, meses: 3, monto: 900 });
+  const env = salio.find((x) => x.url.endsWith("/v1/payments"))?.cuerpo;
+  prueba("Pago aprobado: suma 90 días y queda anotado", r.estado === "pagado" && (await diasMas(antes)) === 90 && (await pagosDe()) === n0 + 1, r);
+  prueba("…cobra lo correcto, en un solo pago", env?.transaction_amount === 900 && env.installments === 1 && env.token === TAR.token && env.external_reference === "mensualidad-" + una, env);
+  prueba("…en nuestra cuenta", salio.find((x) => x.url.endsWith("/v1/payments")).llave === "Bearer " + LL.token);
+  const nc = cobrados.length; await pagar("beto", { id: una, meses: 3, monto: 900 });
+  const avisar = (p, firma = LL.firma) => men({ type: "payment", data: { id: String(p.id) } }, { ruta: `?data.id=${p.id}&type=payment`, cab: { "x-request-id": "r1", "x-signature": `ts=1,v1=${crypto.createHmac("sha256", firma).update(`id:${p.id};request-id:r1;ts:1;`).digest("hex")}` } });
+  await avisar(cobrados.at(-1)); await avisar(cobrados.at(-1));
+  prueba("Repetir el clic o el aviso no cobra ni suma dos veces", cobrados.length === nc && (await diasMas(antes)) === 90 && (await pagosDe()) === n0 + 1);
+  prueba("Un aviso con firma falsa se rechaza", (await avisar(cobrados.at(-1), "d".repeat(64))).estado === 401);
+
+  antes = await hasta(); mpDice = { status: "rejected", status_detail: "cc_rejected_insufficient_amount" }; r = await pagar("beto");
+  prueba("Rechazado: dice por qué y no suma días", r.estado === "rechazado" && r.mensaje.includes("saldo") && (await hasta()) === antes, r);
+  mpDice = { status: "pending", status_detail: "pending_challenge", three_ds_info: { external_resource_url: "https://banco.mx/x", creq: "abc" } }; const conReto = id(); r = await pagar("beto", { id: conReto });
+  prueba("Si el banco pide confirmar, manda la pantalla del banco", r.estado === "pendiente" && r.reto?.url === "https://banco.mx/x" && r.reto.creq === "abc" && (await hasta()) === antes, r);
+  prueba("…mientras tanto no deja pagar otra vez", (await pagar("beto")).error?.includes("en revisión"));
+  Object.assign(cobrados.at(-1), { status: "approved", status_detail: "accredited" }); r = await men({ accion: "revisar", id: conReto }, yo("beto"));
+  prueba("…y al confirmarse suma los 30 días", r.estado === "pagado" && (await diasMas(antes)) === 30, r);
+  prueba("Otra barbería no ve ese pago", (await men({ accion: "revisar", id: conReto }, yo("vero"))).estado === "nada");
+
+  antes = await hasta(); mpDice = { __estado: 500 }; const perdido = id(); r = await pagar("beto", { id: perdido });
+  prueba("Si Mercado Pago no contesta, avisa que no pague otra vez", r.estado === "pendiente" && r.mensaje.includes("No pagues"), r);
+  cobrados.push({ id: 7777, status: "approved", status_detail: "accredited", currency_id: "MXN", transaction_amount: 300, external_reference: "mensualidad-" + perdido });
+  const k = cobrados.length; mpDice = { status: "approved" }; r = await pagar("beto");
+  prueba("…y si sí había pasado, lo encuentra y no cobra otra vez", r.estado === "pagado" && cobrados.length === k && (await diasMas(antes)) === 30, r);
+  mpDice = { __estado: 500 }; const nunca = id(); await pagar("beto", { id: nunca }); await db.exec(`update plataforma_cobros set creado_en = now() - interval '5 minutes' where id = '${nunca}'`);
+  prueba("…y si nunca llegó, deja intentar de nuevo", (await men({ accion: "revisar", id: nunca }, yo("beto"))).estado === "rechazado");
+
+  antes = await hasta(); cobrados[1].status = "refunded"; await avisar(cobrados[1]); await avisar(cobrados[1]);
+  prueba("Si se devuelve el dinero, se quitan esos días una sola vez", (await diasMas(antes)) === -90 && (await uno(`select monto::int from plataforma_pagos where nota like 'Devuelto%'`)) === 0);
+  await db.exec(`delete from plataforma_cobros where estado = 'rechazado'; update plataforma_cobros set creado_en = now() - interval '2 hours'`);
+  mpDice = { status: "rejected", status_detail: "cc_rejected_other_reason" }; for (let i = 0; i < 8; i++) await pagar("beto");
+  prueba("Después de 8 intentos en una hora hay que esperar", (await pagar("beto")).error?.includes("Demasiados"));
+  await db.exec(`update plataforma_cobros set creado_en = now() - interval '2 hours'; update negocios set activo = false where id = ${NORTE.id}`);
+  prueba("Una barbería pausada no paga sin hablar antes", (await pagar("beto")).error?.includes("pausada"));
+  await db.exec(`update negocios set activo = true, pagado_hasta = now() - interval '3 days' where id = ${NORTE.id}`); mpDice = { status: "approved" };
+  r = await pagar("beto"); prueba("Una vencida paga y vuelve a tener acceso", r.estado === "pagado" && (await uno(`select _neg_vigente(${NORTE.id})`)) === true, r);
+  // Se cambia de cuenta (real y de prueba) con un cobro a medias
+  const suelto = async (deprueba) => { const x = id(); await db.exec(`insert into plataforma_cobros (id, negocio_id, user_id, meses, monto, prueba, creado_en) values ('${x}', 1, '${U.ale}', 1, 300, ${deprueba}, now() - interval '1 hour')`); return x; };
+  const viejo = await suelto(true); prueba("Un cobro de prueba a medias no estorba con la cuenta real", (await men({ accion: "revisar", id: viejo }, yo("ale"))).estado === "rechazado");
+  cuenta = { site_id: "MLM", tags: ["test_user"] }; await men({ accion: "conectar", ...LL }, yo("ale")); const real = await suelto(false);
+  prueba("…y uno real no se cancela al poner la cuenta de prueba", (await men({ accion: "revisar", id: real }, yo("ale"))).estado === "pendiente");
+  await como("ale"); await q(`select dueno_mp_quitar()`); await dueno();
+  prueba("Al desconectar la cuenta desaparece el botón", (await plan("beto")).tarjeta === false);
+  await sql("33_mensualidad.sql"); prueba("Se puede volver a ejecutar 33", (await plan("beto")).tarjeta === false);
+}
+
 console.log("\nGOOGLE CALENDAR");
 await db.exec(`update negocios set nombre = 'Norte' where id = ${NORTE.id}`);
 const calendario = cargar("calendario");

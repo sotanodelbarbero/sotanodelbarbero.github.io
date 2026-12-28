@@ -71,6 +71,7 @@
             <label>WhatsApp para comprobantes<input id="aWa" type="tel" placeholder="52 222 123 4567"></label>
             <button class="primary big">Guardar</button>
           </form>
+          <div id="mpCaja" class="d-mp" hidden></div>
         </section>
       </div>
     </main>
@@ -125,7 +126,7 @@
     if (!soy) { $("noCorreo").textContent = user.email; return ver("vNo"); }
     $("quien").textContent = "Entraste como " + user.email;
     ver("vPanel");
-    await Promise.all([cargar(), cargarAjustes()]);
+    await Promise.all([cargar(), cargarAjustes(), cargarMP()]);
   }
 
   async function cargar() {
@@ -251,6 +252,58 @@
     if (error) return alert("No se pudo guardar: " + error.message);
     ajustes = data; toastSimple("Guardado");
   });
+
+  // Mercado Pago de la plataforma (33_mensualidad.sql): con esto las barberías pagan con tarjeta en pagar.html
+  async function cargarMP() {
+    const { data, error } = await db.rpc("dueno_mp_estado");
+    if (!error) pintarMP(data);   // si falta instalarlo, no se enseña nada
+  }
+  function pintarMP(m) {
+    const caja = $("mpCaja"); caja.hidden = false;
+    caja.innerHTML = `<h3>Pago con tarjeta</h3>
+      <p class="sub">${!m.listo ? "Conecta tu cuenta de Mercado Pago y las barberías pagan en tu página. Su acceso se extiende solo."
+        : m.prueba ? `Cuenta de prueba conectada, termina en ${esc(m.termina)}. Solo tú ves el botón de pagar y no se cobra dinero.`
+        : `Conectado, termina en ${esc(m.termina)}. Las barberías ya pueden pagar con tarjeta.`}</p>
+      <div class="acciones"><button type="button" data-m="conectar" class="${m.listo ? "" : "primary"}">${m.listo ? "Cambiar cuenta" : "Conectar Mercado Pago"}</button>
+      ${m.listo ? `<a class="d-liga" href="pagar.html" target="_blank" rel="noopener">Ver la página de pago</a><button type="button" class="ghost" data-m="quitar">Desconectar</button>` : ""}</div>`;
+    caja.querySelector("[data-m=conectar]").onclick = () => formaMP(m);
+    const q = caja.querySelector("[data-m=quitar]");
+    if (q) q.onclick = async () => {
+      if (!confirm("¿Desconectar Mercado Pago?\n\nLas barberías ya no podrán pagar con tarjeta hasta que lo conectes otra vez.")) return;
+      const { data, error } = await db.rpc("dueno_mp_quitar");
+      if (error) return alert("No se pudo: " + error.message);
+      pintarMP(data); toastSimple("Desconectado");
+    };
+  }
+  function formaMP(m) {
+    const caja = $("mpCaja"), aviso = `${cfg.supabaseUrl}/functions/v1/mensualidad`;
+    caja.innerHTML = `<h3>Conectar Mercado Pago</h3>
+      <form class="forma">
+        <ol class="d-pasos">
+          <li>Entra a <a href="https://www.mercadopago.com.mx/developers/panel/app" target="_blank" rel="noopener">Tus integraciones</a> con la cuenta que va a recibir el dinero y crea una aplicación de <b>Checkout Bricks</b>.</li>
+          <li>En <b>Credenciales</b> copia estas dos. Usa primero las de prueba.
+            <label>Public Key<input name="publica" autocomplete="off" spellcheck="false" required></label>
+            <label>Access Token<input name="token" type="password" autocomplete="off" spellcheck="false" required></label></li>
+          <li>En <b>Webhooks</b> pega esta dirección, marca <b>Pagos</b> y guarda.
+            <span class="d-copia"><input readonly value="${esc(aviso)}" aria-label="Dirección para Webhooks"><button type="button" data-m="copiar">Copiar</button></span></li>
+          <li>Ahí te dan una clave secreta.
+            <label>Clave secreta<input name="firma" type="password" autocomplete="off" spellcheck="false" required></label></li>
+        </ol>
+        <p class="sub">No le mandes estas claves a nadie. Se guardan y ya no se vuelven a mostrar.</p>
+        <p class="error" role="alert"></p>
+        <div class="fila"><button class="primary">Conectar</button><button type="button" class="ghost" data-m="no">Cancelar</button></div>
+      </form>`;
+    const f = caja.querySelector("form"), b = f.querySelector("button.primary"), mal = f.querySelector(".error");
+    f.querySelector("[data-m=no]").onclick = () => pintarMP(m);
+    f.querySelector("[data-m=copiar]").onclick = async () => { try { await navigator.clipboard.writeText(aviso); toastSimple("Copiado"); } catch { f.querySelector("[readonly]").select(); } };
+    f.onsubmit = async (e) => {
+      e.preventDefault(); mal.textContent = ""; b.disabled = true; b.textContent = "Revisando…";
+      const { data, error } = await db.functions.invoke("mensualidad", { body: { accion: "conectar", publica: f.publica.value, token: f.token.value, firma: f.firma.value } });
+      b.disabled = false; b.textContent = "Conectar";
+      if (error) { let x = null; try { x = await error.context.json(); } catch {} mal.textContent = x?.error || "No se pudo conectar. Revisa que la función «mensualidad» esté instalada en Supabase."; return; }
+      pintarMP(data); toastSimple("Mercado Pago conectado");
+    };
+  }
 
   $("fEntrar").addEventListener("submit", async (e) => {
     e.preventDefault();

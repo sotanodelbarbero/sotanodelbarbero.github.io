@@ -62,3 +62,6 @@ body.duenos { margin: 0; padding: 0; max-width: none; min-height: 100vh; backgro
   .resumen { grid-template-columns: 1fr 1fr; margin: 24px 0 30px; } .dato, .dato:first-child { padding: 14px 0; } .dato + .dato { border-left: 0; } .dato:nth-child(even) { padding-left: 18px; border-left: 1px solid var(--line); } .dato:nth-child(n+3) { border-top: 1px solid var(--line); } .dato:last-child { grid-column: 1 / -1; } .dato b { font-size: 1.875rem; }
   .neg { padding: 18px 16px; } .neg-cab { flex-direction: column; gap: 8px; } .datos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .acciones button { flex: 1 1 calc(50% - 4px); padding-inline: 8px !important; } .d-cobro { padding: 24px 18px; }
 }
+.d-mp { margin-top: 28px; padding-top: 26px; border-top: 1px solid var(--line); } .d-mp h3 { font: 600 1.1875rem/1.3 var(--sans); } .d-mp .error { padding: 0; } .d-mp .acciones { align-items: center; }
+.d-liga { padding: 8px 6px; color: var(--oro-1); font-size: .9375rem; font-weight: 600; text-underline-offset: 3px; }
+.d-pasos { margin: 0; padding-left: 20px; font-size: .9375rem; line-height: 1.5; color: #cfc7ba; } .d-pasos li + li { margin-top: 18px; } .d-pasos a { color: var(--oro-1); } .d-pasos label { margin-top: 12px; } .d-copia { display: flex; gap: 8px; margin-top: 10px; } .d-copia input { flex: 1; min-width: 0; }

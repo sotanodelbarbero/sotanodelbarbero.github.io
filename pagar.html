@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pagar mi plan, Software para Barberos</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b0a09">
+  <link rel="icon" href="icono-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Pirata+One&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="pagar.css">
+</head>
+<body>
+  <header class="p-cab">
+    <div class="p-marca" role="img" aria-label="Software para Barberos"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></div>
+    <a href="panel.html">Volver al panel</a>
+  </header>
+
+  <!-- Cargando, sin sesión, sin permiso, ya pagado -->
+  <main id="vAviso" class="p-aviso" aria-live="polite">
+    <h1 id="aTitulo">Un momento</h1>
+    <p id="aTexto">Estamos abriendo tu pago.</p>
+    <a id="aBoton" class="p-oro" href="panel.html" hidden>Ir a mi panel</a>
+  </main>
+
+  <main id="vPagar" class="p-dos" hidden>
+    <section class="p-plan">
+      <h1>Paga tu plan</h1>
+      <p class="p-de" id="deQuien"></p>
+      <fieldset id="meses"><legend>¿Cuántos meses?</legend></fieldset>
+      <dl class="p-cuenta">
+        <div><dt id="cConcepto"></dt><dd id="cPrecio"></dd></div>
+        <div><dt>Tu acceso queda hasta el</dt><dd id="cHasta"></dd></div>
+        <div class="p-total"><dt>Total</dt><dd id="cTotal"></dd></div>
+      </dl>
+      <p class="p-nota">Es un solo pago en pesos mexicanos. No se vuelve a cobrar solo.</p>
+    </section>
+    <section class="p-tarjeta" aria-labelledby="tTitulo">
+      <h2 id="tTitulo">Datos de tu tarjeta</h2>
+      <p class="p-prueba" id="esPrueba" hidden>Modo de prueba: usa una tarjeta de prueba de Mercado Pago. No se cobra dinero ni se suman días.</p>
+      <p class="p-error" id="mal" role="alert"></p>
+      <p class="p-carga" id="carga">Cargando el formulario…</p>
+      <div id="mpTarjeta"></div>
+      <div id="mpBanco" hidden></div>
+      <p class="p-seguro">Mercado Pago recibe los datos de tu tarjeta. Nosotros no los vemos ni los guardamos.</p>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="conexion.js"></script>
+  <script src="pagar.js"></script>
+</body>
+</html>
