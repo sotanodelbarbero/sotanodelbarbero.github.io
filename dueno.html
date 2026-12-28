@@ -3,102 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Barberías · Dueños</title>
+  <title>Dueños de Software para Barberos</title>
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0b0a09">
   <link rel="icon" href="icono-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Pirata+One&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="limpio.css">
-  <style>
-    .wrap { max-width: 760px; }
-    .hidden { display: none !important; }
-    .titulo { font: 700 2.25rem/1.08 var(--sans-display, system-ui); letter-spacing: -.035em; margin: 28px 0 4px; }
-    .sub { color: var(--muted); margin: 0 0 20px; }
-    [hidden], .error:empty { display: none !important; }
-    .clave-form { display: grid; gap: 8px; }
-    .clave-form .primary { margin-top: 10px; }
-    .clave-liga { display: block; margin: 12px auto 0; padding: 8px 12px; border: 0; background: none; box-shadow: none; color: var(--tint); font: inherit; font-size: .9375rem; cursor: pointer; }
-    .error { color: var(--bad); text-align: center; margin-top: 12px; min-height: 1.2em; }
-    .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 18px; }
-    .dato { background: var(--surface); border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); }
-    .dato b { display: block; font-size: 1.75rem; letter-spacing: -.02em; line-height: 1.1; }
-    .dato span { color: var(--muted); font-size: .8125rem; }
-    .filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
-    .filtros button { border-radius: 999px; padding: 7px 14px; font-size: .875rem; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
-    .filtros button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-    .buscar { width: 100%; margin-bottom: 14px; }
-    .neg { background: var(--surface); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); margin-bottom: 12px; }
-    .neg-cab { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
-    .neg h3 { margin: 0; font-size: 1.0625rem; letter-spacing: -.01em; }
-    .neg .info { color: var(--muted); font-size: .8125rem; margin: 4px 0 0; overflow-wrap: anywhere; }
-    .neg .info a { color: var(--tint); text-decoration: none; }
-    .estado { flex: none; border-radius: 999px; padding: 4px 10px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
-    .e-prueba { background: color-mix(in srgb, #0a84ff 15%, transparent); color: #0a6cd6; }
-    .e-pagada { background: color-mix(in srgb, #30d158 18%, transparent); color: #1f9a45; }
-    .e-pronto { background: color-mix(in srgb, #ff9f0a 20%, transparent); color: #b86e00; }
-    .e-vencida { background: color-mix(in srgb, #ff453a 16%, transparent); color: #d0302a; }
-    .e-pausada, .e-libre { background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--muted); }
-    .acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    .acciones button { border-radius: 999px; padding: 8px 14px; font-size: .875rem; }
-    .forma { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-    .forma .fila { display: flex; gap: 8px; flex-wrap: wrap; }
-    .forma .fila > * { flex: 1 1 120px; }
-    .forma label { font-size: .8125rem; color: var(--muted); display: grid; gap: 4px; }
-    .historial { margin: 10px 0 0; padding: 0; list-style: none; font-size: .875rem; }
-    .historial li { padding: 6px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
-    .vacio { text-align: center; color: var(--muted); padding: 30px 0; }
-    textarea { min-height: 90px; resize: vertical; }
-    .seccion { margin: 30px 0 10px; font-size: 1.25rem; letter-spacing: -.02em; }
-    .barra-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  </style>
+  <link rel="stylesheet" href="entrar.css">
+  <link rel="stylesheet" href="dueno.css">
 </head>
-<body class="registro">
-  <main class="wrap">
-    <!-- Entrar -->
-    <section id="vEntrar" class="hidden">
-      <h1 class="titulo" id="eTitulo" style="text-align:center">Dueños</h1>
-      <p class="sub" id="eSub" style="text-align:center">Administra todas las barberías.</p>
+<body class="duenos">
+  <!-- Entrar -->
+  <main id="vistaLogin" class="login-lujo hidden">
+    <div class="ll-lineas" aria-hidden="true"></div>
+    <div class="ll-marca" role="img" aria-label="Software para Barberos"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></div>
+    <section class="ll-vidrio">
+      <h1>Todas las barberías</h1>
+      <p class="ll-pie-letrero">Aquí das días gratis, anotas los pagos y quitas o devuelves el acceso.</p>
+    </section>
+    <div class="ll-poste" id="pieza" aria-hidden="true"><img src="pieza-1.webp" alt="" width="760" height="820"><canvas></canvas></div>
+    <section class="ll-caja">
+      <h2 id="eTitulo">Entrar</h2>
+      <p class="ll-caja-sub" id="eSub">Solo para los dueños del sistema.</p>
       <form id="fEntrar">
-        <div class="grupo">
-          <div class="campo"><label for="eCorreo">Correo</label><input id="eCorreo" type="email" autocomplete="email" required></div>
-          <div class="campo"><label for="ePass">Contraseña</label><input id="ePass" type="password" autocomplete="current-password" required></div>
-        </div>
-        <button class="primary big" style="width:100%;margin-top:16px">Entrar</button>
-        <p class="error" id="eError"></p>
-      </form>
-    </section>
-
-    <!-- Sin permiso -->
-    <section id="vNo" class="hidden" style="text-align:center">
-      <h1 class="titulo">Sin acceso</h1>
-      <p class="sub">La cuenta <b id="noCorreo"></b> no es dueña de la plataforma.</p>
-      <button class="big salir">Cerrar sesión</button>
-    </section>
-
-    <!-- Panel -->
-    <section id="vPanel" class="hidden">
-      <div class="barra-top">
-        <h1 class="titulo">Barberías</h1>
-        <button class="ghost salir" style="margin-top:20px">Salir</button>
-      </div>
-      <p class="sub" id="quien"></p>
-      <div class="resumen" id="resumen"></div>
-      <div class="filtros" id="filtros" role="group" aria-label="Filtrar"></div>
-      <input class="buscar" id="buscar" type="search" placeholder="Buscar por nombre, enlace o correo">
-      <div id="lista"></div>
-
-      <h2 class="seccion">Cómo nos pagan</h2>
-      <p class="sub">Esto lo ven las barberías en su panel cuando se les acaba la prueba o el plan.</p>
-      <form id="fAjustes" class="neg forma" style="border-top:0;margin-top:0">
-        <label>Precio al mes (MXN)<input id="aPrecio" type="number" min="0" step="1" required></label>
-        <label>Link de pago (Mercado Pago, opcional)<input id="aLink" type="url" placeholder="https://mpago.la/…"></label>
-        <label>Datos para transferencia<textarea id="aDatos" maxlength="600" placeholder="Banco, CLABE, a nombre de…"></textarea></label>
-        <label>WhatsApp para comprobantes<input id="aWa" type="tel" placeholder="52 222 123 4567"></label>
-        <button class="primary big">Guardar</button>
+        <label for="eCorreo">Correo</label>
+        <input id="eCorreo" type="email" autocomplete="email" required placeholder="correo@ejemplo.com">
+        <label for="ePass">Contraseña</label>
+        <input id="ePass" type="password" autocomplete="current-password" required>
+        <button class="primary big">Entrar</button>
+        <div class="error" id="eError" role="alert"></div>
       </form>
     </section>
   </main>
+
+  <!-- Sin permiso -->
+  <main id="vNo" class="d-no hidden">
+    <h1>Sin acceso</h1>
+    <p>La cuenta <b id="noCorreo"></b> no es dueña del sistema.</p>
+    <button class="salir">Cerrar sesión</button>
+  </main>
+
+  <!-- Panel -->
+  <div id="vPanel" class="hidden">
+    <header class="d-cab">
+      <div class="d-marca" role="img" aria-label="Software para Barberos"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></div>
+      <button class="salir">Salir</button>
+    </header>
+    <main class="d-pag">
+      <h1>Barberías</h1>
+      <p class="sub" id="quien"></p>
+      <div class="resumen" id="resumen"></div>
+      <div class="d-dos">
+        <section aria-label="Lista de barberías">
+          <input class="buscar" id="buscar" type="search" aria-label="Buscar" placeholder="Buscar por nombre, enlace o correo">
+          <div class="filtros" id="filtros" role="group" aria-label="Filtrar"></div>
+          <div id="lista"></div>
+        </section>
+        <section class="d-cobro">
+          <h2>Cómo nos pagan</h2>
+          <p class="sub">Lo ven las barberías cuando se les acaba la prueba o el plan.</p>
+          <form id="fAjustes" class="forma">
+            <label>Precio al mes (MXN)<input id="aPrecio" type="number" min="0" step="1" required></label>
+            <label>Link de pago de Mercado Pago (opcional)<input id="aLink" type="url" placeholder="https://mpago.la/…"></label>
+            <label>Datos para transferencia<textarea id="aDatos" maxlength="600" placeholder="Banco, CLABE, a nombre de…"></textarea></label>
+            <label>WhatsApp para comprobantes<input id="aWa" type="tel" placeholder="52 222 123 4567"></label>
+            <button class="primary big">Guardar</button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
 
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -112,7 +88,20 @@
   const dinero = (n) => "$" + Number(n || 0).toLocaleString("es-MX", { maximumFractionDigits: 2 });
   const fecha = (t) => new Date(t).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
   const dias = (t) => Math.max(0, Math.ceil((new Date(t) - Date.now()) / 86400000));
-  const ver = (id) => ["vEntrar", "vNo", "vPanel"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
+  const ver = (id) => {
+    ["vistaLogin", "vNo", "vPanel"].forEach((v) => $(v).classList.toggle("hidden", v !== id));
+    tijeras(id === "vistaLogin");
+  };
+  // Las tijeras en 3D (registro-3d.js) se bajan solo si se ve la entrada; si no se puede, queda la imagen
+  let pieza3d = null;
+  function tijeras(si) {
+    if (pieza3d) return void pieza3d.then((x) => x?.ver(si));
+    if (!si || matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData) return;
+    const sc = document.createElement("script"); sc.src = "registro-3d.js";
+    pieza3d = new Promise((ok) => { sc.onload = () => window.Piezas3D($("pieza").querySelector("canvas")).then(ok, () => ok(null)); sc.onerror = () => ok(null); })
+      .then((x) => { if (x) { x.saltar(0); x.ver(!$("vistaLogin").classList.contains("hidden")); requestAnimationFrame(() => $("pieza").classList.add("con-3d")); } return x; });
+    document.head.append(sc);
+  }
 
   let negocios = [], ajustes = null, filtro = "todas";
 
@@ -121,8 +110,8 @@
     if (!n.pagado_hasta) return { k: "libre", t: "Sin límite" };
     if (!n.vigente) return { k: "vencida", t: "Vencida" };
     const d = dias(n.pagado_hasta);
-    if (n.pagos === 0) return { k: d <= 3 ? "pronto" : "prueba", t: `Prueba · ${d} ${d === 1 ? "día" : "días"}`, f: "prueba" };
-    return { k: d <= 5 ? "pronto" : "pagada", t: `Pagada · ${d} ${d === 1 ? "día" : "días"}`, f: "pagada" };
+    if (n.pagos === 0) return { k: d <= 3 ? "pronto" : "prueba", t: `Prueba, ${d} ${d === 1 ? "día" : "días"}`, f: "prueba" };
+    return { k: d <= 5 ? "pronto" : "pagada", t: `Pagada, ${d} ${d === 1 ? "día" : "días"}`, f: "pagada" };
   }
   const grupo = (n) => { const e = estado(n); return e.f || e.k; };
 
@@ -130,8 +119,8 @@
   async function iniciar() {
     const { data } = await db.auth.getSession();
     const user = data.session?.user;
-    if (recuperar.falta(user)) return ver("vEntrar");   // llegó con el enlace de «Olvidé mi contraseña»
-    if (!user) return ver("vEntrar");
+    if (recuperar.falta(user)) return ver("vistaLogin");   // llegó con el enlace de «Olvidé mi contraseña»
+    if (!user) return ver("vistaLogin");
     const { data: soy } = await db.rpc("soy_dueno");
     if (!soy) { $("noCorreo").textContent = user.email; return ver("vNo"); }
     $("quien").textContent = "Entraste como " + user.email;
@@ -168,11 +157,11 @@
         <div class="neg-cab">
           <div>
             <h3>${esc(n.nombre)}</h3>
-            <p class="info"><a href="${esc(base + n.slug)}" target="_blank" rel="noopener">${esc(n.slug)}</a> · ${esc(n.admin || "sin admin")}</p>
-            <p class="info">Desde ${esc(fecha(n.creado_en))}${n.pagado_hasta ? " · acceso hasta " + esc(fecha(n.pagado_hasta)) : ""} · ${n.cuentas} ${n.cuentas === 1 ? "cuenta" : "cuentas"} · ${n.citas_30} citas en 30 días · cobrado ${dinero(n.cobrado)}</p>
+            <p class="info"><a href="${esc(base + n.slug)}" target="_blank" rel="noopener">${esc(n.slug)}</a> <span>${esc(n.admin || "sin administrador")}</span></p>
           </div>
           <span class="estado e-${e.k}">${esc(e.t)}</span>
         </div>
+        <dl class="datos">${[["Desde", fecha(n.creado_en)], ["Acceso hasta", n.pagado_hasta ? fecha(n.pagado_hasta) : "Sin límite"], ["Cuentas", n.cuentas], ["Citas en 30 días", n.citas_30], ["Cobrado", dinero(n.cobrado)]].map(([t, v]) => `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
         <div class="acciones">
           <button type="button" class="primary" data-a="pago">Registrar pago</button>
           <button type="button" data-a="regalo">Dar días gratis</button>
@@ -198,7 +187,7 @@
   function toastSimple(t) {
     const el = document.createElement("div");
     el.textContent = t; el.setAttribute("role", "status");
-    el.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:10px 18px;border-radius:999px;font-weight:600;z-index:9;box-shadow:var(--shadow)";
+    el.className = "d-aviso";
     document.body.append(el); setTimeout(() => el.remove(), 2200);
   }
 
@@ -232,8 +221,8 @@
       const { data, error } = await db.rpc("dueno_pagos", { p_neg: id });
       if (error) return alert(error.message);
       extra.innerHTML = data.length
-        ? `<ul class="historial">${data.map((p) => `<li><span>${esc(fecha(p.creado_en))} · ${p.dias} días${p.nota ? " · " + esc(p.nota) : ""}</span><b>${dinero(p.monto)}</b></li>`).join("")}</ul>`
-        : `<p class="info" style="margin-top:10px">Todavía no hay pagos.</p>`;
+        ? `<ul class="historial">${data.map((p) => `<li><span>${esc(fecha(p.creado_en))}<small>${p.dias} días${p.nota ? ". " + esc(p.nota) : ""}</small></span><b>${dinero(p.monto)}</b></li>`).join("")}</ul>`
+        : `<p class="info" style="margin-top:16px">Todavía no hay pagos.</p>`;
     } else if (a === "pausar") {
       if (!confirm(`¿Quitarle el acceso a «${n.nombre}»?\n\nSus clientes ya no verán su página y su personal no podrá usar el panel. No se borra nada: puedes devolverlo cuando quieras.`)) return;
       await llamar("dueno_acceso", { p_neg: id, p_activo: false }, "Acceso quitado");
