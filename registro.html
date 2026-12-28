@@ -5,67 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Abre tu barbería</title>
   <meta name="description" content="Agenda, fila, caja y clientes de tu barbería en un solo lugar.">
-  <meta name="theme-color" content="#0b0b0b">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="icono-192.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&display=swap" rel="stylesheet">
-  <style>
-    .hero h1 { font-size: 2rem; }
-    .paso { animation: entra .25s ease-out; }
-    @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
-    @media (prefers-reduced-motion: reduce) { .paso { animation: none; } }
-    .grupo > .campo label { width: 104px; }
-    .enlace { margin: 10px 16px 0; font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }
-    .enlace b { color: var(--text); font-weight: 600; }
-    .enlace .ok { color: var(--ok); }
-    .enlace .mal { color: var(--bad); }
-    .acepto { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 18px 4px 0; font-size: .875rem; color: var(--muted); }
-    .acepto input { margin-top: 3px; }
-    .acepto a, .pie a { color: var(--tint); }
-    .error { color: var(--bad); text-align: center; margin-top: 12px; min-height: 1.2em; }
-    .pie { text-align: center; margin-top: 22px; font-size: .9375rem; color: var(--muted); }
-    .grande { font-size: 3rem; text-align: center; margin: 4px 0 8px; }
-    .card p { margin: 0 0 10px; }
-    .copiar { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-    .copiar code { flex: 1; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; overflow-wrap: anywhere; font-size: .875rem; }
-    .lista { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
-    .lista li { margin: 4px 0; }
-  </style>
-  <link rel="stylesheet" href="registro-lujo.css">
+  <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="registro-gotico.css">
 </head>
-<body class="registro reg-lujo">
-  <header class="rl-marca"><b id="marcaApp">BarberApp</b></header>
-  <section class="rl-hero">
-    <h2 class="rl-lema">Las citas, la fila y la caja de tu barbería en un solo lugar</h2>
-    <p class="rl-sub">Tus clientes apartan desde su celular. Tú ves quién sigue, cobras y sabes cuánto ganaste.</p>
-
-    <!-- La fachada: el letrero lleva el nombre que van escribiendo; en la ventana, un ejemplo de cómo se ve -->
-    <div class="fachada">
-      <div class="f-letrero"><p class="letrero" id="letreroVivo">Tu barbería</p></div>
-      <div class="f-ventana" aria-hidden="true">
-        <div class="f-poste"><i></i></div>
-        <div class="f-cel">
-          <b class="nombre-vivo">Tu barbería</b>
-          <span>Corte y barba con Juan</span>
-          <span class="f-dia">Viernes 15</span>
-          <div class="f-horas"><i>10:00</i><i>10:30</i><i class="si">11:00</i><i>11:30</i><i class="no">12:00</i><i>12:30</i></div>
-          <em>Apartar a las 11:00</em>
-        </div>
-        <div class="f-panel">
-          <b>Hoy</b>
-          <p><span>10:00</span><span>Luis</span><small class="ya">Cobrado</small></p>
-          <p><span>10:30</span><span>Marco</span><small class="silla">En la silla</small></p>
-          <p><span>11:00</span><span>Diego</span><small>Ya llegó</small></p>
-          <p><span>11:30</span><span>Toño</span><small>Confirmó</small></p>
-          <div class="f-caja"><span>En caja</span><strong>$1,240</strong></div>
-        </div>
-      </div>
-      <p class="f-pie"><span>Lo que ve tu cliente</span><span>Lo que ves tú</span></p>
-    </div>
+<body class="registro gotico">
+<div class="portada">
+  <header class="g-logo"><b id="marcaApp"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></header>
+  <section class="g-que">
+    <h2>Las citas, la fila y la caja de tu barbería en un solo lugar</h2>
+    <p>Tus clientes apartan desde su celular. Tú ves quién sigue, cobras y sabes cuánto ganaste.</p>
   </section>
+  <svg class="tijeras" viewBox="-205 -372 380 520" aria-hidden="true"><g class="t-1"><path class="t-b" d="M-4 -352Q1 -362 6 -352L33 -92L37 -4L31 62C2 78 -19 112 -34 230L-82 230C-70 140 -45 92 -41 34L-37 -66Z" transform="scale(-1 1)"/><path class="t-n" d="M-15 -232L13 -246L15 -236L-4 -226C-8 -214 -6 -204 -1 -196L18 -204L19 -196L-19 -180C-12 -196 -12 -216 -15 -232ZM-25 -140L24 -164L26 -140L4 -130C0 -118 2 -112 8 -106L29 -116L30 -108L-30 -82C-22 -100 -22 -122 -25 -140Z"/><path class="t-n" d="M-6 -312L2 -336L6 -270L2 -262ZM-26 -66L22 -92L-28 -54ZM-28 -42L28 -74L-30 -28Z"/><path class="t-n" d="M6 104C34 140 44 180 48 230L30 230C28 176 20 134 6 104Z"/><path class="t-l" d="M52 116C62 150 68 190 71 230"/></g><g class="t-2"><path class="t-b" d="M-4 -352Q1 -362 6 -352L33 -92L37 -4L31 62C2 78 -19 112 -34 230L-82 230C-70 140 -45 92 -41 34L-37 -66Z"/><path class="t-n" d="M9.5 -318L1.9 -316.6L9.5 -314.4ZM10.1 -312.6L1.1 -311.2L10.1 -309ZM10.7 -307.2L1.3 -305.8L10.7 -303.6ZM11.2 -301.8L2.2 -300.4L11.2 -298.2ZM11.8 -296.4L3.2 -295L11.8 -292.8ZM12.3 -291L3.1 -289.6L12.3 -287.4ZM12.9 -285.6L1.8 -284.2L12.9 -282ZM13.5 -280.2L-0.1 -278.8L13.5 -276.6ZM14 -274.8L-1.4 -273.4L14 -271.2ZM14.6 -269.4L-1 -268L14.6 -265.8ZM15.1 -264L0.6 -262.6L15.1 -260.4ZM15.7 -258.6L2.2 -257.2L15.7 -255ZM16.3 -253.2L2.4 -251.8L16.3 -249.6ZM16.8 -247.8L0.7 -246.4L16.8 -244.2ZM17.4 -242.4L-2 -241L17.4 -238.8ZM17.9 -237L-3.8 -235.6L17.9 -233.4ZM18.5 -231.6L-3.5 -230.2L18.5 -228ZM19.1 -226.2L-1.3 -224.8L19.1 -222.6ZM19.6 -220.8L1.2 -219.4L19.6 -217.2ZM20.2 -215.4L1.8 -214L20.2 -211.8ZM20.7 -210L-0.2 -208.6L20.7 -206.4ZM21.3 -204.6L-3.7 -203.2L21.3 -201ZM21.9 -199.2L-6.2 -197.8L21.9 -195.6ZM22.4 -193.8L-6 -192.4L22.4 -190.2ZM23 -188.4L-3.3 -187L23 -184.8ZM23.5 -183L0 -181.6L23.5 -179.4ZM24.1 -177.6L1.1 -176.2L24.1 -174ZM24.7 -172.2L-1 -170.8L24.7 -168.6ZM25.2 -166.8L-5.2 -165.4L25.2 -163.2ZM25.8 -161.4L-8.5 -160L25.8 -157.8ZM26.4 -156L-8.6 -154.6L26.4 -152.4ZM26.9 -150.6L-5.5 -149.2L26.9 -147ZM27.5 -145.2L-1.4 -143.8L27.5 -141.6ZM28 -139.8L0.4 -138.4L28 -136.2ZM28.6 -134.4L-1.7 -133L28.6 -130.8ZM29.2 -129L-6.5 -127.6L29.2 -125.4ZM29.7 -123.6L-10.7 -122.2L29.7 -120ZM30.3 -118.2L-11.3 -116.8L30.3 -114.6ZM30.8 -112.8L-7.8 -111.4L30.8 -109.2ZM31.4 -107.4L-2.9 -106L31.4 -103.8Z"/><path class="t-n" d="M33 -112C31 -92 14 -84 -36 -72L-37 -62C10 -72 25 -78 24 -52L22 -8C22 26 4 40 -38 52L-41 66C-20 56 6 50 14 36C10 58 -18 76 -36 108C-14 84 8 70 31 62L37 -4Z"/><path class="t-n" d="M-28 -160L-19 -260L-22 -160L-27 -96Z"/><path class="t-n" d="M-6 104C-34 140 -44 180 -48 230L-36 230C-32 176 -22 134 -6 104Z"/><path class="t-l" d="M-52 116C-62 150 -68 190 -71 230"/><circle class="t-b" r="19" cx="-4" cy="-14"/><path class="t-n" d="M-15 -25L-11 -29L9 -6L5 -1ZM8 -26A17 17 0 0 1 4 1A21 21 0 0 0 8 -26Z"/></g></svg>
   <main class="rl-caja">
+    <svg class="mariposa" viewBox="-222 -172 444 312" aria-hidden="true"><g class="m-i"><g transform="scale(-1 1)"><path d="M5 2C40 8 92 4 128 6C150 18 155 48 142 76C128 108 94 130 64 128C36 122 14 74 5 32Z"/><path d="M5 -20C36 -74 108 -134 192 -150C208 -152 215 -140 208 -122C199 -94 178 -70 171 -44C165 -22 150 -8 128 0C90 10 40 6 5 2Z"/><path class="m-b" d="M15 -22C44 -64 80 -94 106 -103C111 -86 100 -64 82 -47C62 -30 36 -18 15 -14ZM114 -102L142 -118C139 -106 128 -95 115 -89ZM114 -83C130 -92 146 -101 160 -105C156 -92 136 -76 108 -68ZM105 -62C124 -69 146 -76 159 -78C154 -64 134 -52 94 -48ZM90 -43C112 -47 136 -50 150 -50C145 -34 126 -26 76 -31ZM71 -27C92 -21 118 -20 136 -23C126 -10 100 -5 52 -15ZM17 -8C32 -13 44 -13 58 -9C76 -4 92 -3 100 -3C76 3 40 2 17 -1ZM14 11C34 14 54 18 68 25C74 38 66 52 53 60C36 48 20 32 14 22ZM32 10C62 13 98 11 120 12C126 20 102 25 76 23ZM77 29C98 30 122 25 131 25C136 40 116 47 77 42ZM76 48C98 53 122 53 131 51C129 68 106 72 68 58ZM64 62C84 73 108 78 120 78C110 94 86 94 55 67ZM51 69C68 86 86 97 98 100C84 112 68 106 43 66ZM39 63C50 86 62 104 74 112C56 114 38 92 28 54ZM23 48C28 70 38 92 48 104C34 98 20 70 14 36ZM198.4 -144.2a2.3 1.9 0 1 0 4.7 0a2.3 1.9 0 1 0 -4.7 0ZM203.5 -139.1a1.7 1.4 0 1 0 3.3 0a1.7 1.4 0 1 0 -3.3 0ZM202.9 -130.6a2.4 2 0 1 0 4.8 0a2.4 2 0 1 0 -4.8 0ZM200.6 -121a1.8 1.4 0 1 0 3.5 0a1.8 1.4 0 1 0 -3.5 0ZM196.4 -110.9a1.9 1.6 0 1 0 3.9 0a1.9 1.6 0 1 0 -3.9 0ZM191.3 -101.3a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM186.3 -91.8a2.1 1.7 0 1 0 4.2 0a2.1 1.7 0 1 0 -4.2 0ZM180.9 -82.3a2.1 1.7 0 1 0 4.2 0a2.1 1.7 0 1 0 -4.2 0ZM176.1 -72.7a1.6 1.3 0 1 0 3.2 0a1.6 1.3 0 1 0 -3.2 0ZM170.2 -62.4a2.4 2 0 1 0 4.8 0a2.4 2 0 1 0 -4.8 0ZM166.2 -51.9a2 1.6 0 1 0 4 0a2 1.6 0 1 0 -4 0ZM162.7 -41.5a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM158.5 -32.1a2.4 2 0 1 0 4.8 0a2.4 2 0 1 0 -4.8 0ZM153.7 -23.9a1.6 1.3 0 1 0 3.2 0a1.6 1.3 0 1 0 -3.2 0ZM146.5 -16.8a1.6 1.3 0 1 0 3.3 0a1.6 1.3 0 1 0 -3.3 0ZM137.5 -11a2.4 1.9 0 1 0 4.8 0a2.4 1.9 0 1 0 -4.8 0ZM128.2 -6.3a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM194.8 -137.3a3 2.4 0 1 0 5.9 0a3 2.4 0 1 0 -5.9 0ZM194.9 -133.7a3.2 2.7 0 1 0 6.5 0a3.2 2.7 0 1 0 -6.5 0ZM193.3 -124.6a2.4 1.9 0 1 0 4.7 0a2.4 1.9 0 1 0 -4.7 0ZM188.3 -114a3.1 2.6 0 1 0 6.3 0a3.1 2.6 0 1 0 -6.3 0ZM183.7 -103.6a2.6 2.1 0 1 0 5.2 0a2.6 2.1 0 1 0 -5.2 0ZM177.8 -93a2.7 2.2 0 1 0 5.4 0a2.7 2.2 0 1 0 -5.4 0ZM171.5 -81.9a2.8 2.3 0 1 0 5.5 0a2.8 2.3 0 1 0 -5.5 0ZM164.9 -70.5a3.2 2.6 0 1 0 6.4 0a3.2 2.6 0 1 0 -6.4 0ZM159.7 -58.2a2.9 2.4 0 1 0 5.8 0a2.9 2.4 0 1 0 -5.8 0ZM155.8 -45.3a2.6 2.1 0 1 0 5.1 0a2.6 2.1 0 1 0 -5.1 0ZM151.5 -36.1a3 2.5 0 1 0 6 0a3 2.5 0 1 0 -6 0ZM146.8 -28.1a2.2 1.8 0 1 0 4.4 0a2.2 1.8 0 1 0 -4.4 0ZM138.9 -21.3a2.8 2.3 0 1 0 5.6 0a2.8 2.3 0 1 0 -5.6 0ZM130.1 -15.8a2.9 2.4 0 1 0 5.8 0a2.9 2.4 0 1 0 -5.8 0ZM130.8 15.7a2 1.6 0 1 0 3.9 0a2 1.6 0 1 0 -3.9 0ZM136.4 22.5a1.8 1.5 0 1 0 3.6 0a1.8 1.5 0 1 0 -3.6 0ZM140.2 30.4a1.7 1.4 0 1 0 3.3 0a1.7 1.4 0 1 0 -3.3 0ZM141.6 39.3a2.2 1.8 0 1 0 4.3 0a2.2 1.8 0 1 0 -4.3 0ZM142.2 48.3a1.8 1.5 0 1 0 3.7 0a1.8 1.5 0 1 0 -3.7 0ZM140.6 57.5a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM138.4 66.6a2 1.6 0 1 0 4 0a2 1.6 0 1 0 -4 0ZM134.6 75.4a2.2 1.8 0 1 0 4.4 0a2.2 1.8 0 1 0 -4.4 0ZM130.3 83.7a2 1.7 0 1 0 4.1 0a2 1.7 0 1 0 -4.1 0ZM124.9 91.5a2 1.6 0 1 0 4 0a2 1.6 0 1 0 -4 0ZM118.9 98.5a1.8 1.5 0 1 0 3.7 0a1.8 1.5 0 1 0 -3.7 0ZM112 104.9a2 1.6 0 1 0 3.9 0a2 1.6 0 1 0 -3.9 0ZM104 110.6a2.2 1.8 0 1 0 4.5 0a2.2 1.8 0 1 0 -4.5 0ZM95.7 115.3a2.4 1.9 0 1 0 4.7 0a2.4 1.9 0 1 0 -4.7 0ZM87.5 119.1a1.8 1.5 0 1 0 3.7 0a1.8 1.5 0 1 0 -3.7 0ZM78.2 121.7a2.3 1.8 0 1 0 4.5 0a2.3 1.8 0 1 0 -4.5 0ZM69.4 123a1.9 1.6 0 1 0 3.8 0a1.9 1.6 0 1 0 -3.8 0ZM127.8 24a2.9 2.4 0 1 0 5.8 0a2.9 2.4 0 1 0 -5.8 0ZM132.5 31.2a2.1 1.7 0 1 0 4.2 0a2.1 1.7 0 1 0 -4.2 0ZM133.8 39.6a2.9 2.4 0 1 0 5.8 0a2.9 2.4 0 1 0 -5.8 0ZM134.3 48.8a2.7 2.2 0 1 0 5.3 0a2.7 2.2 0 1 0 -5.3 0ZM133.3 58.1a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM129.6 67.5a3 2.5 0 1 0 6 0a3 2.5 0 1 0 -6 0ZM126 76.7a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM120.7 85.2a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM114.4 92.6a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM107 99.5a2.4 2 0 1 0 4.9 0a2.4 2 0 1 0 -4.9 0ZM98.2 105.5a3 2.5 0 1 0 6 0a3 2.5 0 1 0 -6 0ZM90.3 110.3a2.2 1.8 0 1 0 4.3 0a2.2 1.8 0 1 0 -4.3 0ZM81 113.7a2.6 2.1 0 1 0 5.1 0a2.6 2.1 0 1 0 -5.1 0ZM71.7 115.7a2.4 2 0 1 0 4.8 0a2.4 2 0 1 0 -4.8 0ZM62.8 116a2.2 1.8 0 1 0 4.5 0a2.2 1.8 0 1 0 -4.5 0ZM150 -128a5 3.4 -30 1 0 10 -5a5 3.4 -30 1 0 -10 5ZM170 -132a5 3 -25 1 0 10 -4a5 3 -25 1 0 -10 4ZM166 -116a5 3.4 -30 1 0 10 -5a5 3.4 -30 1 0 -10 5ZM182 -122a4 2.8 -30 1 0 8 -4a4 2.8 -30 1 0 -8 4Z"/></g></g><g class="m-d"><path d="M5 2C40 8 92 4 128 6C150 18 155 48 142 76C128 108 94 130 64 128C36 122 14 74 5 32Z"/><path d="M5 -20C36 -74 108 -134 192 -150C208 -152 215 -140 208 -122C199 -94 178 -70 171 -44C165 -22 150 -8 128 0C90 10 40 6 5 2Z"/><path class="m-b" d="M15 -22C44 -64 80 -94 106 -103C111 -86 100 -64 82 -47C62 -30 36 -18 15 -14ZM114 -102L142 -118C139 -106 128 -95 115 -89ZM114 -83C130 -92 146 -101 160 -105C156 -92 136 -76 108 -68ZM105 -62C124 -69 146 -76 159 -78C154 -64 134 -52 94 -48ZM90 -43C112 -47 136 -50 150 -50C145 -34 126 -26 76 -31ZM71 -27C92 -21 118 -20 136 -23C126 -10 100 -5 52 -15ZM17 -8C32 -13 44 -13 58 -9C76 -4 92 -3 100 -3C76 3 40 2 17 -1ZM14 11C34 14 54 18 68 25C74 38 66 52 53 60C36 48 20 32 14 22ZM32 10C62 13 98 11 120 12C126 20 102 25 76 23ZM77 29C98 30 122 25 131 25C136 40 116 47 77 42ZM76 48C98 53 122 53 131 51C129 68 106 72 68 58ZM64 62C84 73 108 78 120 78C110 94 86 94 55 67ZM51 69C68 86 86 97 98 100C84 112 68 106 43 66ZM39 63C50 86 62 104 74 112C56 114 38 92 28 54ZM23 48C28 70 38 92 48 104C34 98 20 70 14 36ZM198.4 -144.2a2.3 1.9 0 1 0 4.7 0a2.3 1.9 0 1 0 -4.7 0ZM203.5 -139.1a1.7 1.4 0 1 0 3.3 0a1.7 1.4 0 1 0 -3.3 0ZM202.9 -130.6a2.4 2 0 1 0 4.8 0a2.4 2 0 1 0 -4.8 0ZM200.6 -121a1.8 1.4 0 1 0 3.5 0a1.8 1.4 0 1 0 -3.5 0ZM196.4 -110.9a1.9 1.6 0 1 0 3.9 0a1.9 1.6 0 1 0 -3.9 0ZM191.3 -101.3a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM186.3 -91.8a2.1 1.7 0 1 0 4.2 0a2.1 1.7 0 1 0 -4.2 0ZM180.9 -82.3a2.1 1.7 0 1 0 4.2 0a2.1 1.7 0 1 0 -4.2 0ZM176.1 -72.7a1.6 1.3 0 1 0 3.2 0a1.6 1.3 0 1 0 -3.2 0ZM170.2 -62.4a2.4 2 0 1 0 4.8 0a2.4 2 0 1 0 -4.8 0ZM166.2 -51.9a2 1.6 0 1 0 4 0a2 1.6 0 1 0 -4 0ZM162.7 -41.5a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM158.5 -32.1a2.4 2 0 1 0 4.8 0a2.4 2 0 1 0 -4.8 0ZM153.7 -23.9a1.6 1.3 0 1 0 3.2 0a1.6 1.3 0 1 0 -3.2 0ZM146.5 -16.8a1.6 1.3 0 1 0 3.3 0a1.6 1.3 0 1 0 -3.3 0ZM137.5 -11a2.4 1.9 0 1 0 4.8 0a2.4 1.9 0 1 0 -4.8 0ZM128.2 -6.3a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM194.8 -137.3a3 2.4 0 1 0 5.9 0a3 2.4 0 1 0 -5.9 0ZM194.9 -133.7a3.2 2.7 0 1 0 6.5 0a3.2 2.7 0 1 0 -6.5 0ZM193.3 -124.6a2.4 1.9 0 1 0 4.7 0a2.4 1.9 0 1 0 -4.7 0ZM188.3 -114a3.1 2.6 0 1 0 6.3 0a3.1 2.6 0 1 0 -6.3 0ZM183.7 -103.6a2.6 2.1 0 1 0 5.2 0a2.6 2.1 0 1 0 -5.2 0ZM177.8 -93a2.7 2.2 0 1 0 5.4 0a2.7 2.2 0 1 0 -5.4 0ZM171.5 -81.9a2.8 2.3 0 1 0 5.5 0a2.8 2.3 0 1 0 -5.5 0ZM164.9 -70.5a3.2 2.6 0 1 0 6.4 0a3.2 2.6 0 1 0 -6.4 0ZM159.7 -58.2a2.9 2.4 0 1 0 5.8 0a2.9 2.4 0 1 0 -5.8 0ZM155.8 -45.3a2.6 2.1 0 1 0 5.1 0a2.6 2.1 0 1 0 -5.1 0ZM151.5 -36.1a3 2.5 0 1 0 6 0a3 2.5 0 1 0 -6 0ZM146.8 -28.1a2.2 1.8 0 1 0 4.4 0a2.2 1.8 0 1 0 -4.4 0ZM138.9 -21.3a2.8 2.3 0 1 0 5.6 0a2.8 2.3 0 1 0 -5.6 0ZM130.1 -15.8a2.9 2.4 0 1 0 5.8 0a2.9 2.4 0 1 0 -5.8 0ZM130.8 15.7a2 1.6 0 1 0 3.9 0a2 1.6 0 1 0 -3.9 0ZM136.4 22.5a1.8 1.5 0 1 0 3.6 0a1.8 1.5 0 1 0 -3.6 0ZM140.2 30.4a1.7 1.4 0 1 0 3.3 0a1.7 1.4 0 1 0 -3.3 0ZM141.6 39.3a2.2 1.8 0 1 0 4.3 0a2.2 1.8 0 1 0 -4.3 0ZM142.2 48.3a1.8 1.5 0 1 0 3.7 0a1.8 1.5 0 1 0 -3.7 0ZM140.6 57.5a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM138.4 66.6a2 1.6 0 1 0 4 0a2 1.6 0 1 0 -4 0ZM134.6 75.4a2.2 1.8 0 1 0 4.4 0a2.2 1.8 0 1 0 -4.4 0ZM130.3 83.7a2 1.7 0 1 0 4.1 0a2 1.7 0 1 0 -4.1 0ZM124.9 91.5a2 1.6 0 1 0 4 0a2 1.6 0 1 0 -4 0ZM118.9 98.5a1.8 1.5 0 1 0 3.7 0a1.8 1.5 0 1 0 -3.7 0ZM112 104.9a2 1.6 0 1 0 3.9 0a2 1.6 0 1 0 -3.9 0ZM104 110.6a2.2 1.8 0 1 0 4.5 0a2.2 1.8 0 1 0 -4.5 0ZM95.7 115.3a2.4 1.9 0 1 0 4.7 0a2.4 1.9 0 1 0 -4.7 0ZM87.5 119.1a1.8 1.5 0 1 0 3.7 0a1.8 1.5 0 1 0 -3.7 0ZM78.2 121.7a2.3 1.8 0 1 0 4.5 0a2.3 1.8 0 1 0 -4.5 0ZM69.4 123a1.9 1.6 0 1 0 3.8 0a1.9 1.6 0 1 0 -3.8 0ZM127.8 24a2.9 2.4 0 1 0 5.8 0a2.9 2.4 0 1 0 -5.8 0ZM132.5 31.2a2.1 1.7 0 1 0 4.2 0a2.1 1.7 0 1 0 -4.2 0ZM133.8 39.6a2.9 2.4 0 1 0 5.8 0a2.9 2.4 0 1 0 -5.8 0ZM134.3 48.8a2.7 2.2 0 1 0 5.3 0a2.7 2.2 0 1 0 -5.3 0ZM133.3 58.1a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM129.6 67.5a3 2.5 0 1 0 6 0a3 2.5 0 1 0 -6 0ZM126 76.7a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM120.7 85.2a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM114.4 92.6a2.3 1.9 0 1 0 4.6 0a2.3 1.9 0 1 0 -4.6 0ZM107 99.5a2.4 2 0 1 0 4.9 0a2.4 2 0 1 0 -4.9 0ZM98.2 105.5a3 2.5 0 1 0 6 0a3 2.5 0 1 0 -6 0ZM90.3 110.3a2.2 1.8 0 1 0 4.3 0a2.2 1.8 0 1 0 -4.3 0ZM81 113.7a2.6 2.1 0 1 0 5.1 0a2.6 2.1 0 1 0 -5.1 0ZM71.7 115.7a2.4 2 0 1 0 4.8 0a2.4 2 0 1 0 -4.8 0ZM62.8 116a2.2 1.8 0 1 0 4.5 0a2.2 1.8 0 1 0 -4.5 0ZM150 -128a5 3.4 -30 1 0 10 -5a5 3.4 -30 1 0 -10 5ZM170 -132a5 3 -25 1 0 10 -4a5 3 -25 1 0 -10 4ZM166 -116a5 3.4 -30 1 0 10 -5a5 3.4 -30 1 0 -10 5ZM182 -122a4 2.8 -30 1 0 8 -4a4 2.8 -30 1 0 -8 4Z"/></g><path d="M0 -30C8 -30 9 -16 7 -4C9 10 7 44 0 66C-7 44 -9 10 -7 -4C-9 -16 -8 -30 0 -30Z"/><circle cy="-33" r="6.5"/><path class="m-a" d="M-2 -38C-6 -66 -18 -86 -34 -98M2 -38C6 -66 18 -86 34 -98"/><circle cx="-35" cy="-99" r="2.6"/><circle cx="35" cy="-99" r="2.6"/></svg>
     <header class="rl-cab">
       <h1 id="titulo">Abre tu barbería</h1>
       <p id="subtitulo">Pruébala 15 días gratis, sin tarjeta.</p>
@@ -142,8 +99,35 @@
 
     <div id="cargando" class="muted" style="text-align:center">Cargando…</div>
   </main>
+</div>
 
-  <section class="rl-mas">
+  <section class="rl-mas"><div class="g-ancho">
+    <!-- Un ejemplo de cómo se ve; lleva el nombre que van escribiendo -->
+    <h2>Así se ve</h2>
+    <div class="muestra">
+      <figure>
+        <div class="f-cel" aria-hidden="true">
+          <b class="nombre-vivo">Tu barbería</b>
+          <span>Corte y barba con Juan</span>
+          <span class="f-dia">Viernes 15</span>
+          <div class="f-horas"><i>10:00</i><i>10:30</i><i class="si">11:00</i><i>11:30</i><i class="no">12:00</i><i>12:30</i></div>
+          <em>Apartar a las 11:00</em>
+        </div>
+        <figcaption>Tu cliente escoge su hora desde el celular.</figcaption>
+      </figure>
+      <figure>
+        <div class="f-panel" aria-hidden="true">
+          <b>Hoy</b>
+          <p><span>10:00</span><span>Luis</span><small>Cobrado</small></p>
+          <p><span>10:30</span><span>Marco</span><small class="silla">En la silla</small></p>
+          <p><span>11:00</span><span>Diego</span><small>Ya llegó</small></p>
+          <p><span>11:30</span><span>Toño</span><small>Confirmó</small></p>
+          <div class="f-caja"><span>En caja</span><strong>$1,240</strong></div>
+        </div>
+        <figcaption>Tú ves quién sigue y cuánto llevas en caja.</figcaption>
+      </figure>
+    </div>
+
     <h2>Todo esto va incluido</h2>
     <dl class="tablero">
       <div><dt>Citas por internet</dt><dd>Tus clientes escogen día, hora y barbero, aunque tengas cerrado.</dd></div>
@@ -163,14 +147,14 @@
     </ol>
     <p class="rl-trato"><b>Son 15 días gratis y no pedimos tarjeta.</b> Si no te gusta, no pagas nada. No hay que instalar nada: se abre en el celular o en la compu.</p>
     <a class="rl-subir" href="#formCuenta">Crear mi barbería</a>
-  </section>
+  </div></section>
 
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="conexion.js"></script>
   <script>
   const cfg = window.BARBERIA;
-  const APP = cfg.app?.nombre || "BarberApp";   // nombre del producto: se cambia en config.js
+  const APP = cfg.app?.nombre || "Software para Barberos";   // nombre del producto: se cambia en config.js
   const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: (u, o) => window.conexion(u, o) } });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -178,14 +162,12 @@
   const guardado = () => { try { return JSON.parse(localStorage.getItem(GUARDADO) || "null") || {}; } catch { return {}; } };
   const guardar = (x) => { try { x ? localStorage.setItem(GUARDADO, JSON.stringify(x)) : localStorage.removeItem(GUARDADO); } catch {} };
   const enlaceDe = (slug) => `${location.host}/${slug}`;
-  document.title = `Abre tu barbería · ${APP}`;
-  $("marcaApp").textContent = APP;
-  // El letrero de la izquierda se escribe con el nombre que van tecleando
-  const letrero = (v) => {
-    const t = String(v || "").trim() || "Tu barbería", el = $("letreroVivo");
-    el.textContent = t; document.querySelectorAll(".nombre-vivo").forEach((x) => (x.textContent = t));
-    el.style.setProperty("--l", Math.max(5.5, t.length > 16 ? Math.min(9, 260 / t.length) : Math.min(13, 150 / t.length)).toFixed(2) + "cqw");   // que un nombre largo también quepa
-  };
+  document.title = `Abre tu barbería en ${APP}`;
+  if (APP !== "Software para Barberos") $("marcaApp").textContent = APP;   // el logo dibujado es de ese nombre
+  // El ejemplo de abajo lleva el nombre que van tecleando
+  const letrero = (v) => { const t = String(v || "").trim() || "Tu barbería"; document.querySelectorAll(".nombre-vivo").forEach((x) => (x.textContent = t)); };
+  // Las tijeras dan un corte al crear la barbería
+  const cortar = () => { const t = document.querySelector(".tijeras"); t.classList.remove("corta"); void t.getBoundingClientRect(); t.classList.add("corta"); };
   document.querySelector(".rl-subir").onclick = (e) => { e.preventDefault(); document.querySelector(".rl-caja").scrollIntoView({ block: "start" }); $("nNombre").focus({ preventScroll: true }); };
   for (const id of ["nNombre", "bNombre"]) $(id).addEventListener("input", (e) => letrero(e.target.value));
 
@@ -214,7 +196,7 @@
     const estado = { slug: "", libre: null };
     const pintar = () => {
       if (!estado.slug) { aviso.innerHTML = ""; return; }
-      const marca = estado.libre === true ? ` <span class="ok">· libre ✓</span>` : estado.libre === false ? ` <span class="mal">· ya lo usa otra barbería</span>` : "";
+      const marca = estado.libre === true ? ` <span class="ok">(está libre)</span>` : estado.libre === false ? ` <span class="mal">Ese ya lo usa otra barbería.</span>` : "";
       aviso.innerHTML = `Tus clientes entrarán en <b>${esc(enlaceDe(estado.slug))}</b>${marca}`;
     };
     const revisar = () => {
@@ -265,7 +247,7 @@
     if (pass.length < 8) { err.textContent = "La contraseña debe tener al menos 8 caracteres."; $("nPass").focus(); return; }
     if (!$("nAcepto").checked) { err.textContent = "Para seguir, acepta el aviso de privacidad."; return; }
     const slug = vivoCuenta.slug();
-    guardar({ nombre, slug, correo });
+    guardar({ nombre, slug, correo }); cortar();
     $("btnCrear").disabled = true;
     const { data, error } = await db.auth.signUp({ email: correo, password: pass,
       options: { emailRedirectTo: location.origin + location.pathname, data: { negocio: nombre, enlace: slug } } });

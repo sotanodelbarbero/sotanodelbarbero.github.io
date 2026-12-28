@@ -5,7 +5,7 @@
 // los pone en su panel (Ajustes › Tu barbería) y negocio.js los carga.
 // Lo de abajo solo se usa mientras carga, o si la barbería no lo ha llenado.
 window.BARBERIA = {
-  app: { nombre: "BarberApp" },   // nombre del producto (registro, avisos). Se cambia solo aquí.
+  app: { nombre: "Software para Barberos" },   // nombre del producto (registro, avisos). Se cambia solo aquí.
   negocio: "",            // si este sitio es de UNA sola barbería: su enlace (ej. "sotano"). Vacío = cada una por su enlace.
   nombre: "Barbería",
   logo: "",               // vacío = logo-generico.svg
