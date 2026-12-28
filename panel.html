@@ -382,7 +382,11 @@
     .checa p { margin: 4px 0 0; }
     .checa .acc { display: flex; flex-direction: column; gap: 4px; flex: none; }
     .checa .acc .primary { min-height: 52px; padding-inline: 28px; font-size: 1.0625rem; }
-    @media (max-width: 560px) { .checa { flex-direction: column; align-items: stretch; gap: 12px; } }
+    #checaBarra .acc button[data-checar]:not(.primary) { min-height: 48px; border: 1px solid color-mix(in srgb, var(--text) 45%, transparent); }
+    .checa.corta { padding-block: 10px; } .checa.corta h2 { font-size: 1rem; } .checa.corta .acc { flex-direction: row; align-items: center; } .checa.corta .acc .primary { min-height: 44px; padding-inline: 18px; font-size: 1rem; }
+    .checa.corta .txt:has(+ .acc [data-mis-checadas]) p { display: none; }
+    @media (max-width: 560px) { .checa.corta:has([data-mis-checadas]) { flex-direction: row; align-items: center; } .checa.corta [data-checar] ~ [data-mis-checadas] { display: none; } }
+    @media (max-width: 560px) { .checa:not(.corta), .checa:has([data-checar-no]) { flex-direction: column; align-items: stretch; gap: 12px; } }
     .asis { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
     .asis:first-child { border-top: 0; }
     .asis .q { flex: 1 1 180px; min-width: 0; }
@@ -2673,7 +2677,7 @@
   function ponerseAlDia() {
     cargarHoy(); cargarCitasHoy();
     if (visible("inicio")) cargarInicio();
-    if (che.mio) cargarMiChecador();
+    if (che.listo) cargarMiChecador();
     if (visible("equipo")) cargarAsistencia();
     if (visible("citas")) cargarCitas();
     if (visible("corte")) cargarCorte();
@@ -3851,7 +3855,7 @@
   //  Checador: entrada y salida del equipo (27_checador.sql)
   // =========================================================
   const FALTA_27 = "Falta ejecutar supabase/27_checador.sql en Supabase.";
-  const che = { instalado: false, mio: null, config: null, reciente: [], filas: [], periodo: "semana", ocupado: false, detalle: null };
+  const che = { instalado: false, mio: null, falla: "", listo: false, config: null, reciente: [], filas: [], periodo: "semana", ocupado: false, detalle: null };
   const horaMx = (ts) => ts ? new Intl.DateTimeFormat("en-GB", { timeZone: "America/Mexico_City", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ts)) : "";
   const durTxt = (min) => min > 0 && min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
   const metrosTxt = (m) => m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`;
@@ -3892,17 +3896,28 @@
     if (!user || esAdmin() || che.ocupado) return;
     const { data, error } = await db.rpc("mi_checador");
     if (!error) che.mio = data; else if (/schema cache/i.test(error.message)) che.mio = null;
+    che.listo = true; che.falla = error && !che.mio ? "No se pudo revisar tu checador. Revisa tu internet y toca el botón otra vez." : "";
     pintarChecador();
   }
-  // En Inicio sale siempre; en las demás secciones, solo cuando le falta checar
+  // Por qué no puede checar todavía ("" = sí puede)
+  const noChecaPor = () => che.falla || (!che.mio ? "Tu cuenta no está ligada a un barbero activo. Dile a Alejandro que lo revise en Equipo."
+    : !che.mio.activo ? "El checador está apagado. Dile a Alejandro que lo encienda en Equipo, en Asistencia." : "");
+  // El barbero lo ve siempre, en todas las secciones: completo en Inicio o si le falta checar, y chico en las demás
   function pintarChecador() {
     const caja = $("checaBarra"), m = che.mio;
     if (che.ocupado) return;
-    if (!m?.activo) return caja.classList.add("hidden");
-    if (m.fecha !== hoyISO()) { che.mio = null; caja.classList.add("hidden"); return void cargarMiChecador(); }   // empezó otro día
+    if (!user || !rol || esAdmin() || !che.listo) return caja.classList.add("hidden");
+    const pon = (h) => { if (caja.dataset.h !== h) { caja.dataset.h = h; caja.innerHTML = h; } };
+    caja.classList.remove("hidden");
+    const no = noChecaPor();
+    if (no) {
+      caja.classList.remove("urge"); caja.classList.toggle("corta", !visible("inicio"));
+      return pon(`<div class="txt"><h2>Tu entrada y salida</h2><p class="muted small">${no}</p></div><div class="acc"><button type="button" class="primary" data-checar-no>Checar entrada</button></div>`);
+    }
+    if (m.fecha !== hoyISO()) { che.mio = null; che.listo = false; caja.classList.add("hidden"); return void cargarMiChecador(); }   // empezó otro día
     const ahora = ahoraMin(), de = m.entra ? aMin(m.entra) : null, ds = m.sale ? aMin(m.sale) : null;
     const faltaE = !m.entrada && m.trabaja && ahora >= de - 30 && ahora < ds, faltaS = !!m.entrada && !m.salida && ds != null && ahora >= ds;
-    caja.classList.toggle("hidden", !visible("inicio") && !faltaE && !faltaS);
+    caja.classList.toggle("corta", !visible("inicio") && !faltaE && !faltaS);
     const tarde = faltaE && ahora > de + m.tolerancia;
     caja.classList.toggle("urge", tarde || faltaS);
     const turno = m.trabaja ? `Tu turno: ${hhmm(m.entra)} a ${hhmm(m.sale)}` : "Hoy no tienes turno";
@@ -3913,7 +3928,7 @@
       : ["Listo por hoy ✓", `Entraste a las ${horaMx(m.entrada)} y saliste a las ${horaMx(m.salida)}${raro(m.entrada_rev) || raro(m.salida_rev)}`, null];
     const h = `<div class="txt"><h2>${titulo}</h2><p class="muted small">${txt}</p></div>
       <div class="acc">${boton ? `<button type="button" class="${boton[2] ? "primary" : ""}" data-checar="${boton[0]}">${boton[1]}</button>` : ""}<button type="button" class="ghost small" data-mis-checadas>Mis checadas</button></div>`;
-    if (caja.dataset.h !== h) { caja.dataset.h = h; caja.innerHTML = h; }
+    pon(h);
   }
   async function checar(tipo, btn) {
     const m = che.mio; if (!m || che.ocupado) return;
@@ -3932,7 +3947,12 @@
       }
     } finally { che.ocupado = false; delete $("checaBarra").dataset.h; pintarChecador(); cargarMiChecador(); }
   }
-  $("checaBarra").addEventListener("click", (e) => {
+  $("checaBarra").addEventListener("click", async (e) => {
+    const n = e.target.closest("[data-checar-no]");
+    if (n) {   // quizá ya lo arreglaron: se revisa otra vez y, si no, se dice por qué
+      n.disabled = true; await cargarMiChecador(); n.disabled = false;
+      const no = noChecaPor(); return toast(no || "Ya puedes checar. Toca el botón otra vez.", no ? { tipo: "error" } : {});
+    }
     const b = e.target.closest("[data-checar]"); if (b) return checar(b.dataset.checar, b);
     if (e.target.closest("[data-mis-checadas]")) abrirMisChecadas();
   });
@@ -4142,7 +4162,7 @@
       if (error) return;
       che.instalado = true; che.config = data;
       if (data?.activo && visible("inicio")) cargarInicio();
-    } else { await cargarMiChecador(); if (!che.mio) return; }
+    } else await cargarMiChecador();
     canalChecador = db.channel("panel-checador").on("postgres_changes", { event: "*", schema: "public", table: "checadas" }, () => pronto("checador", () => {
       if (!esAdmin()) return cargarMiChecador();
       if (visible("equipo")) cargarAsistencia(); if (visible("inicio")) cargarInicio();
