@@ -17,3 +17,21 @@ a.nv-oro.nv-oro:hover { background: #dcae70; } a.nv-oro.nv-oro[aria-current] { b
 @media (max-width: 760px) { a.nv-oro.nv-oro { padding: 0 14px; } }
 @media (max-width: 350px) { a.nv-oro.nv-oro { padding: 0 9px; font-size: .875rem; } .nv-menu.nv-menu { width: 44px; } .nv-menu i { left: 11px; right: 11px; } .n-cab.n-cab .n-logo b { font-size: 1.1875rem; } #vistaLogin.login-lujo .ll-cab a.ll-marca { font-size: 1.1875rem; } }
 @media (prefers-reduced-motion: reduce) { .nv.nv, .nv-menu i { transition: none; } }
+
+/* Retroceder y avanzar */
+.nv-pasos { display: flex; gap: 6px; }
+.n-cab .n-logo:has(+ .nv-pasos), #vistaLogin.login-lujo .ll-cab a.ll-marca:has(+ .nv-pasos) { margin-right: 0; } .n-logo + .nv-pasos, .ll-marca + .nv-pasos { margin: 0 auto 0 8px; }
+.nv-pasos.nv-pasos button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid rgba(241, 236, 227, .28); border-radius: 4px; background: transparent; box-shadow: none; font: 500 .9375rem/1.2 inherit; font-family: inherit; color: #f1ece3; cursor: pointer; transition: background .15s, border-color .15s; }
+.nv-pasos.nv-pasos button:hover { background: rgba(241, 236, 227, .08); border-color: #cb9a5a; } .nv-pasos.nv-pasos button:disabled { opacity: .35; background: transparent; border-color: rgba(241, 236, 227, .28); cursor: default; }
+.nv-pasos svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .nv-pasos button span { display: none; }
+.nv-pasos button:focus-visible { outline: 2px solid #e8c896; outline-offset: 2px; }
+@media (max-width: 960px) {
+  .nv-pasos { position: fixed; z-index: 19; left: 0; right: 0; bottom: 0; gap: 0; padding-bottom: env(safe-area-inset-bottom); background: #14110f; border-top: 1px solid rgba(241, 236, 227, .16); }
+  .nv-pasos.nv-pasos button { flex: 1; width: auto; min-height: 50px; padding: 0 var(--lado, 20px); border: 0; border-radius: 0; font-size: .9375rem; } .nv-pasos button span { display: inline; }
+  .nv-pasos.nv-pasos button:first-child { justify-content: flex-start; } .nv-pasos.nv-pasos button:last-child { justify-content: flex-end; border-left: 1px solid rgba(241, 236, 227, .16); } .nv-pasos.nv-pasos button:disabled { border-color: rgba(241, 236, 227, .16); }
+  #vistaLogin.login-lujo .nv-pasos { position: fixed; z-index: 19; } #vistaLogin.login-lujo .nv-pasos button { border-width: 0; border-radius: 0; white-space: nowrap; } #vistaLogin.login-lujo .nv-pasos button:last-child { border-left-width: 1px; }
+  body.noche { padding-bottom: calc(50px + env(safe-area-inset-bottom)); } #vistaLogin.login-lujo { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .noche .portada { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  body:has(:is(input, textarea, select):focus) .nv-pasos { display: none; }   /* con el teclado abierto estorban */
+}
+@media (max-width: 350px) { .noche .figura { flex-basis: 100px; min-height: 100px; } .noche .lema h1 { font-size: 1.625rem; } .noche .lema > p { margin-top: 8px; font-size: 1rem; } .noche .lema .n-precio { margin-top: 10px; font-size: .9375rem; } .noche .lema .n-precio b { font-size: 2.25rem; } .noche .n-botones { margin-top: 12px; } }
