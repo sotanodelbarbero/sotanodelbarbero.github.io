@@ -856,7 +856,7 @@
         <button class="primary big" type="submit">Entrar</button>
         <div id="loginError" class="error" role="alert"></div>
       </form>
-      <p class="ll-registro" id="loginRegistro">¿Eres dueño y aún no tienes cuenta? <a href="registro.html">Abre tu barbería</a></p>
+      <p class="ll-registro" id="loginRegistro">¿Eres dueño y aún no tienes cuenta? <a href="crear.html">Abre tu barbería</a></p>
     </section>
   </main>
 
@@ -2117,7 +2117,7 @@
     $("vistaApp").classList.toggle("hidden", !user || pendiente);
     document.body.classList.toggle("con-tabbar", !!rol);
     if (pendiente) {
-      // Una cuenta que no es de ninguna barbería puede abrir la suya (registro.html)
+      // Una cuenta que no es de ninguna barbería puede abrir la suya (crear.html)
       $("pendienteCorreo").textContent = user.email;
       $("pendienteAbrir").classList.toggle("hidden", !sinNegocio);
       $("pendienteAyuda").textContent = sinNegocio ? "Si trabajas en una barbería, pídele a su administrador que te dé acceso." : "Tu acceso a la barbería está pausado. Pídele al administrador que te lo vuelva a dar.";
@@ -2206,7 +2206,7 @@
     };
     el.classList.remove("hidden");
   }
-  $("irRegistro").onclick = () => { location.href = "registro.html"; };
+  $("irRegistro").onclick = () => { location.href = "crear.html"; };
 
   // ---------- Avisos al celular (notificaciones push, aunque el panel esté cerrado) ----------
   // Necesitan supabase/15_notificaciones.sql y la función «avisos». En iPhone solo funcionan

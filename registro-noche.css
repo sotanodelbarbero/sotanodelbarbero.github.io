@@ -92,6 +92,10 @@ body[data-paso]:not([data-paso="pasoCuenta"]) .n-abrir { grid-template-columns: 
 .noche .pie { margin: 18px 0 0; text-align: center; font-size: .9375rem; color: var(--muted); } .noche .card { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; } .noche .card p { margin: 0 0 10px; text-align: left; }
 .noche .copiar { display: flex; gap: 8px; margin-top: 8px; } .noche .copiar code { flex: 1; padding: 12px 14px; border-radius: 5px; background: #0d0b0a; color: var(--oro-1); font-size: .9375rem; overflow-wrap: anywhere; } .noche .lista { margin: 8px 0 0; padding-left: 20px; } .noche .lista li { margin: 6px 0; }
 
+/* En la principal solo van los pasos y el botón; la cuenta se crea en crear.html */
+.n-empieza { padding-bottom: clamp(72px, 12vh, 128px); } .n-empieza .n-pasos { max-width: 46rem; }
+@media (max-width: 760px) { .crear .n-abrir { padding-top: 96px; } .crear .n-pasos { order: 2; } }
+
 /* ---------- Pie ---------- */
 .n-pie { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; padding: 44px var(--lado) 56px; border-top: 1px solid var(--line); } .n-pie .n-logo { display: inline-block; font-size: 2rem; } .n-pie div > b:not(.n-logo) { display: block; margin-bottom: 10px; font-size: 1rem; } .n-pie a { display: block; padding: 6px 0; color: var(--muted); text-decoration: none; } .n-pie a:hover { color: var(--text); }
 

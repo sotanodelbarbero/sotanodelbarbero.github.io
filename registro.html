@@ -6,6 +6,10 @@
   <title>Software para Barberos</title>
   <meta name="description" content="Agenda, fila, caja y clientes de tu barbería en un solo lugar.">
   <meta name="theme-color" content="#0b0a09">
+  <script>
+    // Quien vuelve del enlace del correo, o trae el enlace viejo a "Abre tu barbería", sigue en crear.html
+    if (/[#&?](access_token|error|error_code|code|token_hash)=/.test(location.hash + location.search) || location.hash === "#abrir") location.replace("crear.html" + location.search + (location.hash === "#abrir" ? "" : location.hash));
+  </script>
   <link rel="icon" href="icono-192.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,11 +21,11 @@
 <header class="n-cab">
   <a class="n-logo" href="registro.html"><b id="marcaApp"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></a>
   <nav><a class="solo-inicio" href="#probar">Apartar una cita</a><a class="solo-inicio" href="#panel">El panel</a><a href="panel.html">Entrar</a></nav>
-  <a class="n-oro solo-inicio" href="#abrir">Crear mi barbería</a>
+  <a class="n-oro" href="crear.html">Crear mi barbería</a>
 </header>
 
 <!-- Portada: la pieza cambia al ir bajando (registro-portada.js) -->
-<section class="escena solo-inicio" id="escena">
+<section class="escena" id="escena">
   <div class="fijo">
     <div class="lineas" aria-hidden="true"></div>
     <div class="figura" aria-hidden="true"><img src="pieza-1.webp" alt="" width="760" height="820"><canvas id="lienzo"></canvas></div>
@@ -29,7 +33,7 @@
       <article class="etapa" data-n="0">
         <h2>Las citas, la fila y la caja de tu barbería en un solo lugar</h2>
         <p>Tus clientes apartan desde su celular. Tú ves quién sigue, cobras y sabes cuánto ganaste.</p>
-        <div class="n-botones"><a class="n-oro" href="#abrir">Crear mi barbería</a><a class="n-linea" href="#probar">Probar cómo se aparta</a></div>
+        <div class="n-botones"><a class="n-oro" href="crear.html">Crear mi barbería</a><a class="n-linea" href="#probar">Probar cómo se aparta</a></div>
         <p class="n-chico"><span class="plan-precio">Un solo plan</span>, con todo incluido.</p>
       </article>
       <article class="etapa" data-n="1">
@@ -46,7 +50,7 @@
 </section>
 
 <!-- Un ejemplo que sí se puede usar -->
-<section class="n-sec solo-inicio" id="probar">
+<section class="n-sec" id="probar">
   <div class="n-tit"><h2>Aparta una cita, como lo hará tu cliente</h2><p>Pícale. Es un ejemplo y no se guarda nada.</p></div>
   <div class="reserva" id="reserva">
     <div class="r-col"><h3>Servicio</h3><div id="rServ" class="r-lista"></div></div>
@@ -57,7 +61,7 @@
 </section>
 
 <!-- Las pantallas del panel -->
-<section class="n-sec solo-inicio" id="panel">
+<section class="n-sec" id="panel">
   <div class="n-tit"><h2>Y esto es lo que ves tú</h2><p>El panel se abre en el celular o en la compu. Los nombres y las cantidades son de ejemplo.</p></div>
   <div class="ventanas">
       <figure class="vent v-agenda"><figcaption><b>Agenda</b><span>Viernes</span></figcaption>
@@ -87,9 +91,9 @@
   </dl>
 </section>
 
-<!-- Crear la cuenta -->
-<section class="n-abrir" id="abrir">
-  <div class="n-pasos solo-inicio">
+<!-- Los pasos; la cuenta se crea aparte, en crear.html -->
+<section class="n-sec n-empieza" id="abrir">
+  <div class="n-pasos">
     <h2>Empieza hoy</h2>
     <ol>
       <li><b>Crea tu cuenta</b> con el nombre de tu barbería.</li>
@@ -98,258 +102,24 @@
       <li><b>Comparte tu enlace</b> por WhatsApp o Instagram, y empieza a recibir citas.</li>
     </ol>
     <p>Pagas los meses que quieras y no se vuelve a cobrar solo. No hay que instalar nada.</p>
+    <div class="n-botones"><a class="n-oro" href="crear.html">Crear mi barbería</a><a class="n-linea" href="panel.html">Ya tengo cuenta</a></div>
   </div>
-  <main class="rl-caja">
-    <header class="rl-cab">
-      <h1 id="titulo">Abre tu barbería</h1>
-      <p id="subtitulo">Crea tu cuenta y en el siguiente paso pagas tu plan<span class="plan-coma"></span>.</p>
-    </header>
-
-    <!-- 1 · Crear la cuenta y la barbería -->
-    <section id="pasoCuenta" class="paso hidden">
-      <form id="formCuenta" novalidate>
-        <div class="grupo">
-          <div class="campo"><label for="nNombre">Barbería</label>
-            <input id="nNombre" maxlength="60" autocomplete="organization" required placeholder="Nombre de tu barbería"></div>
-          <div class="campo"><label for="nEnlace">Enlace</label>
-            <input id="nEnlace" maxlength="40" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="se llena solo"></div>
-        </div>
-        <p class="enlace" id="enlaceCuenta" aria-live="polite"></p>
-        <div class="grupo" style="margin-top:18px">
-          <div class="campo"><label for="nCorreo">Tu correo</label>
-            <input id="nCorreo" type="email" autocomplete="email" required placeholder="correo@ejemplo.com"></div>
-          <div class="campo"><label for="nPass">Contraseña</label>
-            <input id="nPass" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 letras o números"></div>
-        </div>
-        <label class="acepto"><input type="checkbox" id="nAcepto"> <span>Acepto el <a href="privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a>.</span></label>
-        <button class="primary big" type="submit" id="btnCrear">Crear mi barbería</button>
-        <div id="errCuenta" class="error" role="alert"></div>
-      </form>
-      <p class="pie">¿Ya tienes cuenta? <a href="panel.html">Entrar al panel</a></p>
-    </section>
-
-    <!-- 2 · Confirmar el correo -->
-    <section id="pasoCorreo" class="paso hidden">
-      <div class="card" style="text-align:center">
-        <p><b>Revisa tu correo</b></p>
-        <p class="muted">Te mandamos un enlace a <b id="correoEnviado"></b>. Ábrelo desde este mismo teléfono o computadora y aquí terminamos de abrir tu barbería.</p>
-        <p class="muted small">¿No llega? Busca en «Spam» o «Promociones».</p>
-        <button class="big" id="btnReenviar">Mandarlo otra vez</button>
-        <button class="ghost" id="btnOtroCorreo" style="margin-top:8px">Usar otro correo</button>
-        <div id="errCorreo" class="error" role="status"></div>
-      </div>
-    </section>
-
-    <!-- 3 · Ya tiene cuenta pero no barbería (volvió del correo, o entró al panel sin barbería) -->
-    <section id="pasoNombre" class="paso hidden">
-      <form id="formNombre" novalidate>
-        <p class="muted" style="text-align:center;margin:0 0 14px">Entraste como <b id="correoSesion"></b></p>
-        <div class="grupo">
-          <div class="campo"><label for="bNombre">Barbería</label>
-            <input id="bNombre" maxlength="60" autocomplete="organization" required placeholder="Nombre de tu barbería"></div>
-          <div class="campo"><label for="bEnlace">Enlace</label>
-            <input id="bEnlace" maxlength="40" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="se llena solo"></div>
-        </div>
-        <p class="enlace" id="enlaceNombre" aria-live="polite"></p>
-        <button class="primary big" type="submit" id="btnAbrir">Abrir mi barbería</button>
-        <div id="errNombre" class="error" role="alert"></div>
-      </form>
-      <p class="pie">¿No eres tú? <a href="#" id="salir">Salir</a></p>
-    </section>
-
-    <!-- 4 · Listo -->
-    <section id="pasoListo" class="paso hidden">
-      <div class="card">
-        <p style="text-align:center"><b id="listoNombre"></b> ya está abierta.</p>
-        <p class="muted small" style="margin:14px 0 0">El enlace para tus clientes:</p>
-        <div class="copiar"><code id="listoEnlace"></code><button id="btnCopiar">Copiar</button></div>
-        <p class="muted small" style="margin:16px 0 4px">Lo primero en tu panel:</p>
-        <ol class="lista">
-          <li>Tus <b>precios</b> y servicios.</li>
-          <li>Tu <b>horario</b>.</li>
-          <li>Tu <b>ubicación</b>, para que sepan llegar.</li>
-          <li>Tu <b>equipo</b>: da de alta a tus barberos.</li>
-        </ol>
-        <button class="primary big" id="btnPanel">Ir a mi panel</button>
-      </div>
-    </section>
-
-    <div id="cargando" class="muted" style="text-align:center">Cargando…</div>
-  </main>
 </section>
 
 <footer class="n-pie">
   <div><b class="n-logo"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></div>
-  <div class="solo-inicio"><b>Conoce</b><a href="#probar">Apartar una cita</a><a href="#panel">El panel</a></div>
-  <div><b>Tu cuenta</b><a href="#abrir">Crear mi barbería</a><a href="panel.html">Entrar al panel</a></div>
+  <div><b>Conoce</b><a href="#probar">Apartar una cita</a><a href="#panel">El panel</a></div>
+  <div><b>Tu cuenta</b><a href="crear.html">Crear mi barbería</a><a href="panel.html">Entrar al panel</a></div>
   <div><b>Legal</b><a href="privacidad.html">Aviso de privacidad</a></div>
 </footer>
 
   <script src="config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="conexion.js"></script>
   <script>
-  const cfg = window.BARBERIA;
-  const APP = cfg.app?.nombre || "Software para Barberos";   // nombre del producto: se cambia en config.js
-  const db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { global: { fetch: (u, o) => window.conexion(u, o) } });
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const GUARDADO = "registro";   // lo que escribió antes de confirmar su correo
-  const guardado = () => { try { return JSON.parse(localStorage.getItem(GUARDADO) || "null") || {}; } catch { return {}; } };
-  const guardar = (x) => { try { x ? localStorage.setItem(GUARDADO, JSON.stringify(x)) : localStorage.removeItem(GUARDADO); } catch {} };
-  const enlaceDe = (slug) => `${location.host}/${slug}`;
-  document.title = `Abre tu barbería en ${APP}`;
-  if (APP !== "Software para Barberos") $("marcaApp").textContent = APP;   // el logo dibujado es de ese nombre
-  // El ejemplo de abajo lleva el nombre que van tecleando
-  const letrero = (v) => { const t = String(v || "").trim() || "Tu barbería"; document.querySelectorAll(".nombre-vivo").forEach((x) => (x.textContent = t)); };
-  for (const id of ["nNombre", "bNombre"]) $(id).addEventListener("input", (e) => letrero(e.target.value));
-
-  function mostrar(paso) {
-    document.body.dataset.paso = paso;   // la explicación solo sale mientras se registra
-    for (const id of ["pasoCuenta", "pasoCorreo", "pasoNombre", "pasoListo", "cargando"]) $(id).classList.toggle("hidden", id !== paso);
-    if (paso !== "pasoCuenta") scrollTo(0, 0);   // lo demás se esconde: que quede a la vista
-    const f = { pasoNombre: "bNombre" }[paso];
-    if (f && !$(f).value && matchMedia("(pointer:fine)").matches) $(f).focus();
-  }
-
-  // Mensajes de error claros (los de Supabase vienen en inglés)
-  function claro(e) {
-    const m = String(e?.message || e || "");
-    if (/already registered|already exists|User already/i.test(m)) return "Ese correo ya tiene cuenta. Entra al panel con él.";
-    if (/Password should be|at least 6|weak/i.test(m)) return "Usa una contraseña más larga (mínimo 8).";
-    if (/rate limit|too many|security purposes/i.test(m)) return "Espera un minuto y vuelve a intentar.";
-    if (/invalid.*email|email.*invalid/i.test(m)) return "Revisa tu correo, parece que tiene un error.";
-    if (/Failed to fetch|NetworkError|tardó|abort/i.test(m)) return "Sin conexión. Revisa tu internet y vuelve a intentar.";
-    if (/signups not allowed|Signups not allowed/i.test(m)) return "Por ahora el registro está cerrado.";
-    return m || "No se pudo. Intenta otra vez.";
-  }
-
-  // ---------- El enlace: se llena solo con el nombre y avisa si ya está ocupado ----------
-  function enlaceVivo(nombre, enlace, aviso) {
-    let tocado = !!enlace.value, n = 0, timer = null;
-    const estado = { slug: "", libre: null };
-    const pintar = () => {
-      if (!estado.slug) { aviso.innerHTML = ""; return; }
-      const marca = estado.libre === true ? ` <span class="ok">(está libre)</span>` : estado.libre === false ? ` <span class="mal">Ese ya lo usa otra barbería.</span>` : "";
-      aviso.innerHTML = `Tus clientes entrarán en <b>${esc(enlaceDe(estado.slug))}</b>${marca}`;
-    };
-    const revisar = () => {
-      clearTimeout(timer);
-      const texto = (tocado ? enlace.value : nombre.value).trim();
-      if (texto.length < 2) { estado.slug = ""; estado.libre = null; pintar(); return; }
-      timer = setTimeout(async () => {
-        const mio = ++n;
-        const { data, error } = await db.rpc("enlace_libre", { p_txt: texto });
-        if (mio !== n || error || !data) return;   // ya escribió otra cosa
-        estado.slug = data.slug; estado.libre = data.libre;
-        if (!tocado) enlace.value = data.slug;
-        pintar();
-      }, 300);
-    };
-    nombre.addEventListener("input", revisar);
-    enlace.addEventListener("input", () => { tocado = enlace.value.trim() !== ""; revisar(); });
-    revisar();
-    return { estado, slug: () => (tocado ? enlace.value.trim() : "") || estado.slug, revisar };
-  }
-
-  async function abrirBarberia(nombre, slug, err, btn) {
-    btn.disabled = true; err.textContent = "";
-    const { data, error } = await db.rpc("crear_negocio", { p_nombre: nombre, p_slug: slug || null });
-    btn.disabled = false;
-    if (error) {
-      if (/ya es de una barbería/.test(error.message)) { guardar(null); location.href = "panel.html"; return; }
-      err.textContent = claro(error); return;
-    }
-    guardar(null);
-    // Primero se paga (35_pago_primero.sql): sin acceso todavía, lo que sigue es su plan
-    const { data: plan } = await db.rpc("mi_plan");
-    if (plan && !plan.vigente) { location.href = plan.tarjeta ? "pagar.html" : "panel.html"; return; }
-    $("listoNombre").textContent = data.nombre; letrero(data.nombre);
-    $("listoEnlace").textContent = enlaceDe(data.slug);
-    $("titulo").textContent = "¡Bienvenido!";
-    $("subtitulo").textContent = `Ya tienes ${APP}.`;
-    mostrar("pasoListo");
-  }
-
-  // ---------- 1 · Cuenta nueva ----------
-  const vivoCuenta = enlaceVivo($("nNombre"), $("nEnlace"), $("enlaceCuenta"));
-  $("formCuenta").addEventListener("input", () => { $("errCuenta").textContent = ""; });
-  $("formCuenta").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const err = $("errCuenta"); err.textContent = "";
-    const nombre = $("nNombre").value.trim(), correo = $("nCorreo").value.trim().toLowerCase(), pass = $("nPass").value;
-    if (nombre.length < 2) { err.textContent = "Escribe el nombre de tu barbería."; $("nNombre").focus(); return; }
-    if (vivoCuenta.estado.libre === false) { err.textContent = "Ese enlace ya lo usa otra barbería. Cámbialo."; $("nEnlace").focus(); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) { err.textContent = "Escribe un correo válido."; $("nCorreo").focus(); return; }
-    if (pass.length < 8) { err.textContent = "La contraseña debe tener al menos 8 caracteres."; $("nPass").focus(); return; }
-    if (!$("nAcepto").checked) { err.textContent = "Para seguir, acepta el aviso de privacidad."; return; }
-    const slug = vivoCuenta.slug();
-    guardar({ nombre, slug, correo });
-    $("btnCrear").disabled = true;
-    const { data, error } = await db.auth.signUp({ email: correo, password: pass,
-      options: { emailRedirectTo: location.origin + location.pathname, data: { negocio: nombre, enlace: slug } } });
-    $("btnCrear").disabled = false;
-    if (error) { err.textContent = claro(error); return; }
-    // Con confirmación de correo, un correo que ya existe regresa sin error pero sin identidades
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { err.textContent = claro("already registered"); return; }
-    if (data.session) return abrirBarberia(nombre, slug, err, $("btnCrear"));
-    $("correoEnviado").textContent = correo;
-    mostrar("pasoCorreo");
-  });
-
-  // ---------- 2 · Esperando el correo ----------
-  $("btnReenviar").onclick = async () => {
-    const { correo } = guardado(); if (!correo) return mostrar("pasoCuenta");
-    $("btnReenviar").disabled = true;
-    const { error } = await db.auth.resend({ type: "signup", email: correo, options: { emailRedirectTo: location.origin + location.pathname } });
-    $("errCorreo").textContent = error ? claro(error) : "Listo, te lo mandamos otra vez.";
-    setTimeout(() => { $("btnReenviar").disabled = false; }, 30000);
-  };
-  $("btnOtroCorreo").onclick = () => { $("nCorreo").value = ""; mostrar("pasoCuenta"); };
-
-  // ---------- 3 · Con sesión, sin barbería ----------
-  let vivoNombre = null;
-  $("formNombre").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const nombre = $("bNombre").value.trim(), err = $("errNombre");
-    if (nombre.length < 2) { err.textContent = "Escribe el nombre de tu barbería."; return; }
-    if (vivoNombre.estado.libre === false) { err.textContent = "Ese enlace ya lo usa otra barbería. Cámbialo."; return; }
-    abrirBarberia(nombre, vivoNombre.slug(), err, $("btnAbrir"));
-  });
-  $("salir").onclick = async (e) => { e.preventDefault(); try { await db.auth.signOut(); } catch {} guardar(null); location.replace(location.pathname); };
-
-  // ---------- 4 · Listo ----------
-  $("btnCopiar").onclick = async () => {
-    try { await navigator.clipboard.writeText("https://" + $("listoEnlace").textContent); $("btnCopiar").textContent = "Copiado ✓"; }
-    catch { $("btnCopiar").textContent = "Cópialo a mano"; }
-  };
-  $("btnPanel").onclick = () => { location.href = "panel.html"; };
-
-  db.rpc("precio_plan").then(({ data }) => {
-    if (!data) return;
-    const p = "$" + Number(data).toLocaleString("es-MX") + " al mes";
-    document.querySelectorAll(".plan-precio").forEach((x) => (x.textContent = p)); document.querySelectorAll(".plan-coma").forEach((x) => (x.textContent = ", " + p));
-  });
-
-  // ---------- Al abrir la página ----------
-  (async () => {
-    const { data } = await db.auth.getSession();   // si viene del enlace del correo, aquí ya trae la sesión
-    const user = data.session?.user;
-    if (!user) {
-      const g = guardado();
-      if (g.nombre) { $("nNombre").value = g.nombre; letrero(g.nombre); $("nEnlace").value = g.slug && g.slug !== "" ? g.slug : ""; vivoCuenta.revisar(); }
-      if (g.correo) $("nCorreo").value = g.correo;
-      return mostrar("pasoCuenta");
-    }
-    const { data: perfil } = await db.from("perfiles").select("rol,negocio_id").eq("user_id", user.id).maybeSingle();
-    if (perfil?.negocio_id) { guardar(null); location.replace("panel.html"); return; }
-    const g = guardado(), meta = user.user_metadata || {};
-    $("correoSesion").textContent = user.email || "";
-    $("bNombre").value = g.nombre || meta.negocio || ""; letrero($("bNombre").value);
-    $("bEnlace").value = g.slug || meta.enlace || "";
-    vivoNombre = enlaceVivo($("bNombre"), $("bEnlace"), $("enlaceNombre"));
-    mostrar("pasoNombre");
-  })().catch((e) => { $("cargando").textContent = claro(e); });
+  const cfg = window.BARBERIA, APP = cfg.app?.nombre || "Software para Barberos";
+  if (APP !== "Software para Barberos") document.getElementById("marcaApp").textContent = document.title = APP;   // el logo dibujado es de ese nombre
+  // El precio lo pone el dueño del sistema en Cobros (35_pago_primero.sql)
+  fetch(cfg.supabaseUrl + "/rest/v1/rpc/precio_plan", { method: "POST", headers: { apikey: cfg.supabaseKey, "Content-Type": "application/json" }, body: "{}" })
+    .then((r) => (r.ok ? r.json() : null)).then((n) => { if (n) document.querySelectorAll(".plan-precio").forEach((x) => (x.textContent = "$" + Number(n).toLocaleString("es-MX") + " al mes")); }).catch(() => {});
   </script>
   <script src="registro-3d.js"></script>
   <script src="registro-portada.js"></script>
