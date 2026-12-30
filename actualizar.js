@@ -4,7 +4,9 @@
   const CADA = 5 * 60000, MINIMO = 30000;
   const archivos = () => [location.href.split("#")[0], ...[...document.querySelectorAll('script[src], link[rel="stylesheet"][href]')]
     .map((x) => x.src || x.href).filter((u) => new URL(u).origin === location.origin)];
-  const leer = async (u, cache) => { const r = await fetch(u, { cache }); if (!r.ok) throw new Error(r.status); return r.text(); };
+  // Cloudflare le agrega su código de estadísticas a la página al abrirla: eso no es un cambio nuestro
+  const limpio = (t) => t.replace(/<!--[^>]*Cloudflare[^>]*-->|<script[^>]*cloudflareinsights[^>]*>\s*<\/script>/gi, "").replace(/\s+/g, " ");
+  const leer = async (u, cache) => { const r = await fetch(u, { cache }); if (!r.ok) throw new Error(r.status); return limpio(await r.text()); };
   let base = null, ultima = 0, ocupado = false;
 
   // force-cache: la copia guardada, que es la que está abierta, aunque sea vieja
