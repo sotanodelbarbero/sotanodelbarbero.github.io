@@ -32,6 +32,8 @@ a.nv-oro.nv-oro:hover { background: #dcae70; } a.nv-oro.nv-oro[aria-current] { b
   #vistaLogin.login-lujo .nv-pasos { position: fixed; z-index: 19; } #vistaLogin.login-lujo .nv-pasos button { border-width: 0; border-radius: 0; white-space: nowrap; } #vistaLogin.login-lujo .nv-pasos button:last-child { border-left-width: 1px; }
   body.noche { padding-bottom: calc(50px + env(safe-area-inset-bottom)); } #vistaLogin.login-lujo { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
   .noche .portada { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-  body:has(:is(input, textarea, select):focus) .nv-pasos { display: none; }   /* con el teclado abierto estorban */
+  /* Con el teclado abierto estorban. Regresan con retraso: si vuelven al instante, tapan el botón que se está tocando y el toque se pierde */
+  .nv-pasos { transition: visibility 0s .5s; }
+  body:has(:is(input, textarea, select):focus, form button:active) .nv-pasos { visibility: hidden; transition: none; }
 }
 @media (max-width: 350px) { .noche .figura { flex-basis: 100px; min-height: 100px; } .noche .lema h1 { font-size: 1.625rem; } .noche .lema > p { margin-top: 8px; font-size: 1rem; } .noche .lema .n-precio { margin-top: 10px; font-size: .9375rem; } .noche .lema .n-precio b { font-size: 2.25rem; } .noche .n-botones { margin-top: 12px; } }

@@ -265,20 +265,28 @@
       && (!q || [n.nombre, n.slug, n.admin].some((x) => String(x || "").toLowerCase().includes(q))));
     $("lista").innerHTML = lista.length ? lista.map((n) => {
       const e = estado(n);
-      return `<button type="button" class="neg" data-id="${n.id}" ${n.id === elegida ? `aria-current="true"` : ""}>
+      return `<div class="neg-f"><button type="button" class="neg" data-id="${n.id}" ${n.id === elegida ? `aria-current="true"` : ""}>
         <span class="neg-t"><b>${esc(n.nombre)}</b><small>${esc(n.admin || "Sin administrador")}</small></span>
-        <span class="neg-e e-${e.k}"><span class="estado">${esc(e.t)}</span>${barra(n)}</span></button>`;
+        <span class="neg-e e-${e.k}"><span class="estado">${esc(e.t)}</span>${barra(n)}</span></button>${bajas ? `<button type="button" class="danger neg-x" data-x="${n.id}" title="Eliminar" aria-label="Eliminar «${esc(n.nombre)}» o sus cuentas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 10.5v5.8M13.8 10.5v5.8"/></svg></button>` : ""}</div>`;
     }).join("") : `<p class="vacio">${negocios.length ? "No hay barberías aquí." : "Todavía no se registra ninguna barbería."}</p>`;
   }
   $("resumen").addEventListener("click", (e) => { const k = e.target.closest("button[data-f]")?.dataset.f; if (!k) return; filtro = k; pintar(); $("resumen").querySelector(`[data-f=${k}]`).focus(); });
   $("buscar").addEventListener("input", pintar);
   $("lista").addEventListener("click", (e) => {
+    const x = Number(e.target.closest(".neg-x")?.dataset.x); if (x) return abrirNeg(x, true);
     const id = Number(e.target.closest(".neg")?.dataset.id); if (id) abrirNeg(id);
   });
-  function abrirNeg(id) {
-    elegida = id; pintar(); pintarDetalle();
+  // «borrar»: al terminar de cargar baja solo hasta las cuentas y «Eliminar barbería». Aquí todavía no se borra nada.
+  let bajar = false;
+  function abrirNeg(id, borrar = false) {
+    elegida = id; bajar = borrar; pintar(); pintarDetalle();
     if (angosto.matches) { history.pushState({ neg: id }, ""); hoja(true); $("detalle").scrollTop = 0; $("detalle").querySelector(".volver").focus(); }
     else $("lista").querySelector(`[data-id="${id}"]`)?.focus();
+  }
+
+  function irAEliminar() {
+    const t = $("dCuentas").querySelector("h3"); bajar = !t; if (!t) return;
+    t.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); t.focus({ preventScroll: true });
   }
 
   // En celular la barbería se abre en pantalla completa; «Volver» y el botón de regresar del teléfono la cierran
@@ -295,6 +303,7 @@
     caja.innerHTML = `<button type="button" class="volver">Volver a la lista</button>
       <h2>${esc(n.nombre)}</h2>
       <p class="info"><a href="${esc(liga(n))}" target="_blank" rel="noopener">${esc(liga(n).replace(/^https?:\/\//, ""))}</a><button type="button" class="copiar" data-a="copiar">Copiar</button></p>
+      ${bajas ? `<button type="button" class="danger det-x" data-a="ir-eliminar">Eliminar cuentas o barbería</button>` : ""}
       <div class="det-dias e-${e.k}"><strong>${grande}</strong>${barra(n)}<p>${chico}</p></div>
       <form class="forma det-tiempo" id="fTiempo">
         <h3>Agregar tiempo</h3>
@@ -357,8 +366,9 @@
     $("dPagos").innerHTML = pagos.error ? `<p class="error">${esc(pagos.error.message)}</p>` : pagos.data.length
       ? `<ul class="historial">${pagos.data.map((p) => `<li><span>${esc(fecha(p.creado_en))}<small>${plural(p.dias, "día", "días")}${p.nota ? ". " + esc(p.nota) : ""}</small></span><b>${Number(p.monto) ? dinero(p.monto) : "Gratis"}</b></li>`).join("")}</ul>`
       : `<p class="info">Todavía no hay pagos.</p>`;
-    const x = det.data; if (!x) return;
-    $("dCuentas").innerHTML = `<h3>Cuentas</h3>
+    const x = det.data;
+    if (!x) { if (det.error) $("dCuentas").innerHTML = `<h3 tabindex="-1">Cuentas</h3><p class="error">${esc(det.error.message)}</p>`; if (bajar) irAEliminar(); return; }
+    $("dCuentas").innerHTML = `<h3 tabindex="-1">Cuentas</h3>
       <ul class="historial cuentas">${x.cuentas.map((c) => `<li><span>${esc(c.correo)}<small>${c.rol === "admin" ? "Administrador" : "Barbero" + (c.barbero ? ", " + esc(c.barbero) : "")}. ${c.ultima ? "Entró el " + fecha(c.ultima) : "Nunca ha entrado"}</small></span>
         ${c.dueno ? "<em>Dueño del sistema</em>" : c.unico ? "<em>Único administrador</em>" : `<button type="button" class="danger" data-a="cuenta" data-u="${esc(c.id)}">Eliminar</button>`}</li>`).join("") || `<li><span>No tiene cuentas.</span></li>`}</ul>
       <div class="fin"><h3>Eliminar barbería</h3>
@@ -372,6 +382,7 @@
       } else if (await preguntar({ titulo: `¿Eliminar «${n.nombre}»?`, boton: "Eliminar para siempre", peligro: true, escribir: n.nombre,
         texto: [`Se borran ${plural(x.cuentas.length, "cuenta", "cuentas")}, ${plural(x.citas, "cita", "citas")}, ${plural(x.visitas, "corte o visita", "cortes y visitas")}, su página, sus fotos y su historial.`, "No se puede deshacer. Si solo quieres que no entre, mejor apaga «Cuenta activa»."] })) eliminar(n);
     };
+    if (bajar) irAEliminar();
   }
 
   async function eliminar(n) {
@@ -388,6 +399,7 @@
 
   $("detalle").addEventListener("click", async (e) => {
     if (e.target.closest(".volver")) return cerrarHoja();
+    if (e.target.closest("[data-a=ir-eliminar]")) return irAEliminar();
     if (!e.target.closest("[data-a=copiar]")) return;
     const n = negocios.find((x) => x.id === elegida);
     try { await navigator.clipboard.writeText(liga(n)); toastSimple("Enlace copiado"); } catch { toastSimple("No se pudo copiar", true); }
