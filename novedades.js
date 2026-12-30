@@ -106,7 +106,7 @@
     const url = `${SITIO}cita.html?amigo=${r.data.codigo}`;
     const texto = `Te recomiendo ${cfg.nombre || "mi barbería"} 💈 Agenda aquí y cuando vayas los dos ganamos un sello para corte gratis 👉 ${url}`;
     if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e?.name === "AbortError") return; } }
-    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
   }
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-recomendar]")) { e.preventDefault(); recomendar(); }

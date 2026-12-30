@@ -2214,7 +2214,7 @@
     if (plan.datos_pago) caja.insertAdjacentHTML("beforeend", `<p class="datos">${esc(plan.datos_pago)}</p>`);
     if (plan.whatsapp) {
       const msj = `Hola, quiero pagar el plan de mi barbería «${plan.nombre}» (${plan.slug}).`;
-      caja.insertAdjacentHTML("beforeend", `<a class="boton-enlace big" href="https://wa.me/${esc(plan.whatsapp)}?text=${encodeURIComponent(msj)}" target="_blank" rel="noopener">Mandar comprobante por WhatsApp</a>`);
+      caja.insertAdjacentHTML("beforeend", `<a class="boton-enlace big" href="https://api.whatsapp.com/send?phone=${esc(plan.whatsapp)}&text=${encodeURIComponent(msj)}" target="_blank" rel="noopener">Mandar comprobante por WhatsApp</a>`);
     }
     return caja;
   }
@@ -2623,7 +2623,7 @@
     const n = tel10(v.telefono); if (!n) return "";
     const ya = leerLocal("resena-" + v.id) === "1";
     const msg = `¡Gracias por venir a ${cfg.nombre}, ${v.cliente_nombre.split(" ")[0]}! 💈 Si te gustó tu corte, ¿nos regalas una reseña en Google? Nos ayuda muchísimo y te toma 30 segundos 🙏\n\n⭐ ${cfg.resenas}`;
-    return `<a class="boton ghost" data-resena="${v.id}" href="https://wa.me/52${n}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" title="Pedir reseña por WhatsApp">${ya ? "Reseña ✓" : "⭐ Reseña"}</a>`;
+    return `<a class="boton ghost" data-resena="${v.id}" href="https://api.whatsapp.com/send?phone=52${n}&text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" title="Pedir reseña por WhatsApp">${ya ? "Reseña ✓" : "⭐ Reseña"}</a>`;
   }
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-resena]"); if (!a) return;
@@ -2635,7 +2635,7 @@
     const pr = progresoDe(c);
     const extra = pr == null ? "" : pr >= lealtad.cada ? ` Además ya juntaste tus sellos: ¡te toca ${lealtad.premio.toLowerCase()}! 🎁` : pr > 0 ? ` Llevas ${pr} de ${lealtad.cada} sellos en tu tarjeta.` : "";
     const msg = `Hola ${c.nombre.split(" ")[0]} 👋 Ya van ${sem >= 2 ? sem + " semanas" : dias + " días"} desde tu último corte en ${cfg.nombre}.${extra} ¿Te apartamos lugar? Agenda aquí 👉 ${enlaceCliente("cita.html")}`;
-    return `https://wa.me/52${n}?text=${encodeURIComponent(msg)}`;
+    return `https://api.whatsapp.com/send?phone=52${n}&text=${encodeURIComponent(msg)}`;
   }
   function pintarRegreso(falta) {
     if (falta) { $("listaRegreso").innerHTML = `<p class="muted small" style="margin:6px 0 0">Falta ejecutar <b>17_regreso_lealtad.sql</b> en Supabase.</p>`; return; }
@@ -2686,7 +2686,7 @@
           ${prop && p.motivo ? `<div class="muted small" style="margin-top:4px">${esc(p.motivo)}</div>` : ""}</div>
         <div class="acc">${prop
           ? `<button class="primary" data-promo="aceptar" data-id="${p.id}">Aceptar</button><button data-promo="editar" data-id="${p.id}">Cambiar</button><button class="ghost" data-promo="rechazar" data-id="${p.id}">No, gracias</button>`
-          : `<a class="boton" href="https://wa.me/?text=${encodeURIComponent(textoCompartirPromo(p))}" target="_blank" rel="noopener">Compartir</a><button data-promo="editar" data-id="${p.id}">Cambiar</button><button class="ghost danger" data-promo="quitar" data-id="${p.id}">Quitar</button>`}</div>
+          : `<a class="boton" href="https://api.whatsapp.com/send?text=${encodeURIComponent(textoCompartirPromo(p))}" target="_blank" rel="noopener">Compartir</a><button data-promo="editar" data-id="${p.id}">Cambiar</button><button class="ghost danger" data-promo="quitar" data-id="${p.id}">Quitar</button>`}</div>
       </div>`;
     }).join("") : `<p class="muted small" style="margin:8px 0 0">No hay promos por ahora. Cuando detecte un día flojo te aviso al celular (si tienes los avisos activados) y aparece aquí.</p>`;
   }
@@ -3775,7 +3775,7 @@
     if (!n) return "";
     if (n.length === 10) n = "52" + n; // número mexicano sin lada de país
     const msg = `Hola ${c.nombre.split(" ")[0]}, ¡te esperamos en ${cfg.nombre}! ✂️`;
-    return `<a class="boton" href="https://wa.me/${n}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>`;
+    return `<a class="boton" href="https://api.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>`;
   }
 
   function pintarClientes() {
@@ -4337,7 +4337,7 @@
           <span class="small">${d.pedido_items.map((i) => `${i.cantidad} ${esc(i.nombre)}`).join(", ")}</span><br><span class="muted small">Pedido ${d.id}, ${esc(fechaLarga(diaMx(d.creado_en), { day: "numeric", month: "short" }))}. ${pagoTxt}.${d.nota ? ` Nota: ${esc(d.nota)}` : ""}</span></div>
         ${d.estado === "listo" ? '<span class="badge cobrado">Listo</span>' : ""}
         <div class="fila" style="flex:0 0 auto;gap:6px;flex-wrap:wrap">${d.estado === "nuevo" ? `<button data-ped="listo" data-id="${d.id}">Listo</button>` : ""}<button class="primary" data-ped="entregado" data-id="${d.id}">Entregar</button>
-          <a class="boton ghost" target="_blank" rel="noopener" href="https://wa.me/${telWa(d.telefono)}?text=${encodeURIComponent(`Hola ${d.cliente_nombre.split(" ")[0]}, ${d.estado === "listo" ? "tu pedido ya está listo para que pases por él" : "te escribimos por tu pedido"}. ${cfg.nombre}`)}">WhatsApp</a>
+          <a class="boton ghost" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${telWa(d.telefono)}&text=${encodeURIComponent(`Hola ${d.cliente_nombre.split(" ")[0]}, ${d.estado === "listo" ? "tu pedido ya está listo para que pases por él" : "te escribimos por tu pedido"}. ${cfg.nombre}`)}">WhatsApp</a>
           <button class="ghost danger" data-ped="cancelado" data-id="${d.id}">Cancelar</button></div></div>`;
     }).join("");
   }
@@ -4930,7 +4930,7 @@
     $("dcCuerpo").innerHTML = `<p class="muted small" style="margin:0 0 8px">Compártele estos datos. Por seguridad no se vuelven a mostrar.</p>
       <div class="credenciales">${esc(url)}<br>Correo: <b>${esc(email)}</b><br>Contraseña: <b>${esc(password)}</b></div>`;
     $("dcAcciones").innerHTML = `<button class="primary" id="accCopiar">Copiar</button>
-      <a class="boton" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a>`;
+      <a class="boton" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a>`;
     $("dcAcciones").onclick = async (e) => {
       if (e.target.id !== "accCopiar") return;
       try { await navigator.clipboard.writeText(txt); toast("Copiado"); } catch { toast("No se pudo copiar"); }
@@ -5500,7 +5500,7 @@
       : tipo === "reprogramar"
       ? `Hola ${nombre}, te escribimos de ${cfg.nombre}. Tuvimos un cambio y no podremos atenderte ${dia} a las ${hhmm(c.hora)}. ¿Te acomoda otro horario? Disculpa la molestia.`
       : `Hola ${nombre}, te recordamos tu cita en ${cfg.nombre} ${dia} a las ${hhmm(c.hora)} (${s?.nombre || "servicio"}${b ? " con " + b.nombre : ""}).${c.token ? `\n\nConfirma tu asistencia o cancela aquí 👉 ${paginaCliente("cita.html?c=" + c.token)}` : " Si no puedes venir, avísanos por aquí."}\n\n¡Te esperamos!`;
-    return `https://wa.me/${telWa(c.telefono)}?text=${encodeURIComponent(txt)}`;
+    return `https://api.whatsapp.com/send?phone=${telWa(c.telefono)}&text=${encodeURIComponent(txt)}`;
   }
 
   function filaCita(c) {
@@ -5554,7 +5554,7 @@
     const txt = `Hola ${nombre}, te escribimos de ${cfg.nombre}. Una disculpa 🙏 vamos con unos ${min} minutos de retraso, así que tu cita de las ${hhmm(c.hora)} empezaría cerca de las ${deMin(aMin(c.hora) + min)}.`
       + (c.token ? `\n\nSi te queda mejor otro horario, dinos por aquí o cámbiala aquí 👉 ${paginaCliente("cita.html?c=" + c.token)}` : " Si te queda mejor otro horario, dinos por aquí.")
       + "\n\n¡Gracias por la paciencia!";
-    return `https://wa.me/${telWa(c.telefono)}?text=${encodeURIComponent(txt)}`;
+    return `https://api.whatsapp.com/send?phone=${telWa(c.telefono)}&text=${encodeURIComponent(txt)}`;
   }
 
   // Aviso solo al celular de quien lo activó: el panel lo manda en cuanto detecta el retraso
@@ -7938,7 +7938,7 @@
     const puedeCompartir = !!(navigator.canShare && navigator.canShare({ files: [horarioListo.archivo] }));
     $("dcAcciones").innerHTML = `
       ${puedeCompartir ? `<button class="ancho wa-btn" id="phCompartir">Compartir en WhatsApp</button>`
-        : `<a class="boton ancho wa-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(horarioListo.texto)}">Mandar texto por WhatsApp</a>`}
+        : `<a class="boton ancho wa-btn" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(horarioListo.texto)}">Mandar texto por WhatsApp</a>`}
       <a class="boton" href="${horarioListo.url}" download="${horarioListo.nombre}" style="color:var(--text);border-color:var(--line)">Descargar imagen</a>
       <button id="phCopiar">Copiar texto</button>
       <p class="aviso-form ancho" style="text-align:center">${puedeCompartir ? "Elige WhatsApp y luego «Mi estado», un grupo o tu lista de difusión." : "En la computadora: descarga la imagen y súbela a tu Estado desde el celular."}</p>

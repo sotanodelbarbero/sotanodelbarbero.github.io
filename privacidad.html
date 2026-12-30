@@ -99,7 +99,7 @@
     if (cfg.direccion) { document.getElementById("direccion").textContent = cfg.direccion; document.getElementById("pDireccion").hidden = false; }
     const d = String(cfg.whatsapp || "").replace(/\D/g, ""), num = d.length === 10 ? "52" + d : d;
     const wa = document.getElementById("btnWa");
-    if (num) { wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent("Hola, quiero hacer una solicitud sobre mis datos personales (aviso de privacidad)."); wa.classList.remove("hidden"); }
+    if (num) { wa.href = "https://api.whatsapp.com/send?phone=" + num + "&text=" + encodeURIComponent("Hola, quiero hacer una solicitud sobre mis datos personales (aviso de privacidad)."); wa.classList.remove("hidden"); }
     else document.getElementById("sinWa").hidden = false;
   </script>
   <style>.hidden { display: none !important; }</style>

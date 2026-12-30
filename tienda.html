@@ -240,7 +240,7 @@
         <div class="linea total"><span>Total</span><b>${peso(d.total)}</b></div>
         ${cfg.direccion ? `<p class="muted small" style="margin:0">Recoge en: ${esc(cfg.direccion)}</p>` : ""}</div>`;
       const wa = numWa();
-      $("acciones").innerHTML = `${wa ? `<a class="btn-wa big" style="display:flex;align-items:center;justify-content:center;min-height:52px;text-decoration:none;background:#25d366;color:#062b14" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(`Hola, escribo por mi pedido ${d.numero} a nombre de ${d.nombre}.`)}">Escribir por WhatsApp</a>` : ""}
+      $("acciones").innerHTML = `${wa ? `<a class="btn-wa big" style="display:flex;align-items:center;justify-content:center;min-height:52px;text-decoration:none;background:#25d366;color:#062b14" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?phone=${wa}&text=${encodeURIComponent(`Hola, escribo por mi pedido ${d.numero} a nombre de ${d.nombre}.`)}">Escribir por WhatsApp</a>` : ""}
         <button type="button" class="big" id="btnSeguir">Volver a la tienda</button>`;
       $("btnSeguir").onclick = () => { history.pushState(null, "", "tienda.html"); abrirTienda(); scrollTo(0, 0); };
       if (["entregado", "cancelado"].includes(d.estado)) guardar("pedidos", (leer("pedidos") || []).filter((x) => x.token !== token));
