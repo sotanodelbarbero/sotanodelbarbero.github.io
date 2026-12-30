@@ -112,9 +112,7 @@
 
 <footer class="n-pie">
   <div><b class="n-logo"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></div>
-  <div><b>Conoce</b><a href="registro.html#probar">Apartar una cita</a><a href="registro.html#panel">El panel</a></div>
-  <div><b>Tu cuenta</b><a href="panel.html">Entrar al panel</a></div>
-  <div><b>Legal</b><a href="privacidad.html">Aviso de privacidad</a></div>
+  <div><a href="probar.html">Probar cómo se aparta</a><a href="panel.html">Entrar al panel</a><a href="privacidad.html">Aviso de privacidad</a></div>
 </footer>
 
   <script src="config.js"></script>
@@ -256,11 +254,12 @@
   };
   $("btnPanel").onclick = () => { location.href = "panel.html"; };
 
-  db.rpc("precio_plan").then(({ data }) => {
+  const ponPrecio = (data) => {   // el que se cobra es el de Cobros; mientras responde sale el de config.js
     if (!data) return;
     const p = "$" + Number(data).toLocaleString("es-MX") + " al mes";
-    document.querySelectorAll(".plan-precio").forEach((x) => (x.textContent = p)); document.querySelectorAll(".plan-coma").forEach((x) => (x.textContent = ", " + p));
-  });
+    document.querySelectorAll(".plan-coma").forEach((x) => (x.textContent = ", " + p));
+  };
+  ponPrecio(cfg.app?.precio); db.rpc("precio_plan").then(({ data }) => ponPrecio(data));
 
   // ---------- Al abrir la página ----------
   (async () => {

@@ -29,21 +29,14 @@ body[data-paso]:not([data-paso="pasoCuenta"]) .solo-inicio { display: none !impo
 .noche a:focus-visible, .noche button:focus-visible, .ba div:focus-visible { outline: 2px solid var(--oro-1); outline-offset: 3px; }
 
 /* ---------- Portada ---------- */
-.fijo { position: relative; overflow: hidden; }
-.lineas { position: absolute; inset: 0 var(--lado); background: repeating-linear-gradient(90deg, rgba(241, 236, 227, .08) 0 1px, transparent 1px 25%); border-right: 1px solid rgba(241, 236, 227, .08); }
-.fijo::before { content: ""; position: absolute; right: -6%; top: 4%; width: 72%; height: 96%; background: radial-gradient(closest-side, rgba(150, 98, 44, .34), rgba(96, 60, 26, .14) 55%, transparent); }
-.figura { position: absolute; right: 0; top: 78px; width: 60%; height: calc(100svh - 78px); } .figura img, .figura canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .figura img { object-fit: contain; transition: opacity .5s; } .figura canvas { opacity: 0; transition: opacity .7s; }
+.portada { position: relative; box-sizing: border-box; display: flex; align-items: center; min-height: min(100svh, 860px); padding: 96px var(--lado) 48px; overflow: hidden; }
+.portada::before { content: ""; position: absolute; right: -6%; top: 4%; width: 72%; height: 96%; background: radial-gradient(closest-side, rgba(150, 98, 44, .34), rgba(96, 60, 26, .14) 55%, transparent); }
+.figura { position: absolute; right: 2%; top: 78px; bottom: 0; width: 50%; } .figura img, .figura canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .figura img { object-fit: contain; transition: opacity .5s; } .figura canvas { opacity: 0; transition: opacity .7s; }
 .con-3d .figura img { opacity: 0; } .con-3d .figura canvas { opacity: 1; }
-.etapas { position: relative; padding: 120px var(--lado) 60px; }
-.etapa { box-sizing: border-box; max-width: 38rem; } .etapa + .etapa { margin-top: 72px; }
-.etapa h2 { font-size: clamp(2.375rem, 4.5vw, 4.5rem); } .etapa > p { max-width: 30rem; margin: 24px 0 0; font-size: 1.1875rem; line-height: 1.55; color: #cfc7ba; } .etapa .n-chico { margin-top: 18px; font-size: 1rem; color: var(--muted); }
-.n-botones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-.etapa dl { max-width: 27rem; margin: 34px 0 0; } .etapa dl div + div { margin-top: 24px; } .etapa dt { font-family: var(--titulo); font-size: 1.375rem; color: var(--oro-1); } .etapa dd { margin: 6px 0 0; font-size: 1.0625rem; line-height: 1.5; color: #cfc7ba; }
-.indice { display: none; }
-.con-recorrido .escena { height: 340vh; } .con-recorrido .fijo { position: sticky; top: 0; height: 100vh; height: 100svh; }
-.con-recorrido .etapas { position: absolute; inset: 0; padding: 0; } .con-recorrido .etapa { position: absolute; left: var(--lado); top: 76px; bottom: 0; width: 44%; margin: 0; display: flex; flex-direction: column; justify-content: center; will-change: transform, opacity; } .con-recorrido .etapa:not([data-n="0"]) { opacity: 0; visibility: hidden; } .con-recorrido .etapa:not([data-n="0"]) h2 { font-size: clamp(2rem, 3.4vw, 3.375rem); }
-.con-recorrido .indice { position: absolute; left: calc(var(--lado) - 68px); top: 50%; transform: translateY(-50%); display: grid; gap: 2px; }
-.noche .indice button { display: block; width: 44px; height: 28px; min-height: 0; padding: 0; border: 0; background: none; } .indice button::before { content: ""; display: block; width: 12px; height: 2px; background: rgba(241, 236, 227, .45); transition: width .3s, background .3s; } .indice button[aria-current="true"]::before { width: 34px; background: var(--oro); }
+.lema { position: relative; width: min(50%, 40rem); } .lema h1 { margin: 0; font-family: var(--titulo); font-weight: 400; font-size: clamp(2.25rem, 4.3vw, 4.125rem); line-height: 1.08; letter-spacing: -.02em; color: var(--text); text-wrap: balance; }
+.lema > p { max-width: 30rem; margin: 22px 0 0; font-size: 1.1875rem; line-height: 1.5; color: #cfc7ba; }
+.noche .n-precio { margin: 30px 0 0; font-size: 1.1875rem; line-height: 1.2; color: var(--text); } .n-precio b { margin-right: 4px; font-family: var(--titulo); font-weight: 400; font-size: 3.25rem; line-height: 1; letter-spacing: -.02em; color: var(--oro-1); font-variant-numeric: lining-nums; }
+.n-botones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 
 /* ---------- Secciones ---------- */
 .n-sec { box-sizing: border-box; max-width: 1560px; margin: 0 auto; padding: clamp(72px, 12vh, 128px) var(--lado) 0; }
@@ -74,7 +67,6 @@ body[data-paso]:not([data-paso="pasoCuenta"]) .solo-inicio { display: none !impo
 .ta { width: 100%; border-collapse: collapse; font-size: 1rem; } .ta th, .ta td { padding: 12px 20px; text-align: right; border: 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; } .ta th { padding-block: 10px; font-size: .875rem; font-weight: 500; color: var(--muted); text-transform: none; letter-spacing: 0; background: none; } .ta th:first-child, .ta td:first-child { text-align: left; } .ta tr:last-child td { border-bottom: 0; } .v-clientes .ta { font-size: .9375rem; } .v-clientes .ta :is(th, td) { padding-inline: 16px; }
 .ba { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: 212px; padding: 20px 20px 14px; box-sizing: border-box; } .ba div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; border-radius: 4px; } .ba i { display: block; width: 60%; max-width: 34px; height: calc(var(--h) * .68); flex: none; border-radius: 4px 4px 0 0; background: #8a673a; transition: background .15s; } .ba span { margin-top: 8px; font-size: .875rem; color: var(--muted); } .ba b { margin-bottom: 6px; font-size: .8125rem; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .15s; } .ba div:last-child b, .ba div:hover b, .ba div:focus b { opacity: 1; } .ba div:last-child i, .ba div:hover i, .ba div:focus i { background: var(--oro); }
 .se { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 24px 20px; } .se i { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid #5d5346; border-radius: 50%; font-style: normal; font-size: .6875rem; font-weight: 600; color: var(--oro-1); } .se .si { border-color: var(--oro); background: radial-gradient(circle, transparent 0 26%, #17100a 27% 34%, transparent 35%), var(--oro); } .se .premio { border: 1px dashed var(--oro); }
-.tambien { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; margin: clamp(44px, 7vh, 72px) 0 0; } .tambien dt { font-family: var(--titulo); font-size: 1.25rem; line-height: 1.25; } .tambien dd { margin: 8px 0 0; font-size: 1rem; line-height: 1.5; color: var(--muted); }
 
 /* ---------- Registro ---------- */
 .n-abrir { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: clamp(40px, 8vw, 140px); align-items: center; max-width: 1560px; margin: 0 auto; padding: clamp(88px, 14vh, 150px) var(--lado) clamp(72px, 12vh, 120px); }
@@ -92,33 +84,34 @@ body[data-paso]:not([data-paso="pasoCuenta"]) .n-abrir { grid-template-columns: 
 .noche .pie { margin: 18px 0 0; text-align: center; font-size: .9375rem; color: var(--muted); } .noche .card { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; } .noche .card p { margin: 0 0 10px; text-align: left; }
 .noche .copiar { display: flex; gap: 8px; margin-top: 8px; } .noche .copiar code { flex: 1; padding: 12px 14px; border-radius: 5px; background: #0d0b0a; color: var(--oro-1); font-size: .9375rem; overflow-wrap: anywhere; } .noche .lista { margin: 8px 0 0; padding-left: 20px; } .noche .lista li { margin: 6px 0; }
 
-/* En la principal solo van los pasos y el botón; la cuenta se crea en crear.html */
-.n-empieza { padding-bottom: clamp(72px, 12vh, 128px); } .n-empieza .n-pasos { max-width: 46rem; }
+/* El precio y lo que incluye */
+.plan { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(36px, 7vw, 120px); align-items: center; padding-bottom: clamp(72px, 12vh, 128px); }
+.plan-pago h2 { font-size: clamp(2rem, 3.6vw, 3.25rem); } .plan-pago .n-precio b { font-size: clamp(4rem, 7vw, 6rem); } .plan-pago .n-oro { margin-top: 28px; min-width: 240px; } .plan-pago .n-chico { max-width: 24rem; margin: 16px 0 0; line-height: 1.5; color: var(--muted); }
+.plan-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; margin: 0; padding: 0; list-style: none; } .plan-lista li { padding: 17px 0; border-top: 1px solid var(--line); font-size: 1.0625rem; line-height: 1.4; }
+.prueba .n-tit h1 { margin: 0; font-family: var(--titulo); font-weight: 400; font-size: clamp(2rem, 3.6vw, 3.25rem); line-height: 1.08; letter-spacing: -.02em; } .prueba .n-sec { padding-top: 128px; padding-bottom: 88px; }
 @media (max-width: 760px) { .crear .n-abrir { padding-top: 96px; } .crear .n-pasos { order: 2; } }
 
 /* ---------- Pie ---------- */
-.n-pie { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; padding: 44px var(--lado) 56px; border-top: 1px solid var(--line); } .n-pie .n-logo { display: inline-block; font-size: 2rem; } .n-pie div > b:not(.n-logo) { display: block; margin-bottom: 10px; font-size: 1rem; } .n-pie a { display: block; padding: 6px 0; color: var(--muted); text-decoration: none; } .n-pie a:hover { color: var(--text); }
+.n-pie { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px 32px; padding: 44px var(--lado) 56px; border-top: 1px solid var(--line); } .n-pie .n-logo { display: inline-block; font-size: 2rem; } .n-pie div > b:not(.n-logo) { display: block; margin-bottom: 10px; font-size: 1rem; } .n-pie a { display: block; padding: 6px 0; color: var(--muted); text-decoration: none; } .n-pie a:hover { color: var(--text); }
 
 /* ---------- Pantallas ---------- */
 @media (max-width: 1180px) {
   .reserva { grid-template-columns: 1fr 1fr; } .r-col:nth-child(3) { border-left: 0; } .r-col:nth-child(n+3) { border-top: 1px solid var(--line); }
-  .v-agenda, .v-cobro, .v-equipo, .v-semana, .v-clientes, .v-sellos { grid-row: auto; } .v-agenda { grid-column: 1 / -1; } .v-cobro, .v-clientes { grid-column: 1 / span 6; } .v-equipo, .v-sellos { grid-column: 7 / span 6; } .v-semana { grid-column: 1 / -1; } .tambien { grid-template-columns: 1fr 1fr; } .con-recorrido .indice { display: none; } .se { max-width: 320px; }
+  .v-agenda, .v-cobro, .v-equipo, .v-semana, .v-clientes, .v-sellos { grid-row: auto; } .v-agenda { grid-column: 1 / -1; } .v-cobro, .v-clientes { grid-column: 1 / span 6; } .v-equipo, .v-sellos { grid-column: 7 / span 6; } .v-semana { grid-column: 1 / -1; } .se { max-width: 320px; }
 }
 @media (max-width: 760px) {
   .n-cab { gap: 16px; padding-block: 8px; } .n-cab nav .solo-inicio { display: none; } .n-cab .n-oro { padding: 0 14px; } .n-logo b { font-size: 1.375rem; }
-  .lineas { background: repeating-linear-gradient(90deg, rgba(241, 236, 227, .08) 0 1px, transparent 1px 50%); }
-  .figura { width: 100%; height: clamp(170px, calc(100svh - 456px), 56svh); top: 62px; } .fijo::before { right: -20%; width: 140%; height: 60%; }
-  .etapas { padding: calc(50svh + 64px) var(--lado) 40px; } .con-recorrido .etapas { padding: 0; } .con-recorrido .etapa { left: var(--lado); right: var(--lado); top: auto; bottom: 26px; width: auto; display: block; } .etapa h2, .con-recorrido .etapa:not([data-n="0"]) h2 { font-size: clamp(1.75rem, 7.6vw, 2.25rem); } .etapa > p { margin-top: 14px; font-size: 1.0625rem; } .n-botones { margin-top: 20px; } .n-botones > a { flex: 1 1 100%; } .etapa .n-chico { margin-top: 12px; } .etapa dl { margin-top: 16px; } .etapa dl div + div { margin-top: 12px; } .etapa dt { font-size: 1.125rem; } .etapa dd { margin-top: 2px; font-size: .9375rem; line-height: 1.4; }
+  .portada { flex-direction: column; justify-content: flex-end; align-items: stretch; min-height: min(100svh, 900px); padding: 66px var(--lado) 26px; } .portada::before { right: -20%; width: 140%; height: 60%; }
+  .figura { position: relative; inset: auto; width: 100%; flex: 1 1 150px; min-height: 150px; } .lema { width: auto; } .lema h1 { font-size: clamp(1.875rem, 8.4vw, 2.375rem); } .lema > p { margin-top: 12px; font-size: 1.0625rem; } .noche .n-precio { margin-top: 18px; font-size: 1.0625rem; } .lema .n-precio b { font-size: 2.75rem; } .n-botones { margin-top: 18px; } .n-botones > a { flex: 1 1 100%; }
+  .plan { grid-template-columns: minmax(0, 1fr); } .plan-pago .n-oro { width: 100%; } .plan-lista { grid-template-columns: 1fr; } .plan-lista li { padding: 14px 0; }
   .reserva { grid-template-columns: minmax(0, 1fr); } .r-col { padding: 22px 18px; } .r-col + .r-col { border-left: 0; border-top: 1px solid var(--line); } .r-col:nth-child(2) .r-lista { grid-template-columns: 1fr 1fr; } .r-res .n-oro { margin-top: 6px; }
   .ventanas { gap: 14px; } .ventanas .vent { grid-column: 1 / -1; } .ag { padding-inline: 12px; } .ag-n, .ag-g { grid-template-columns: 40px repeat(3, minmax(0, 1fr)); column-gap: 5px; } .ag-g i { padding: 4px 7px; font-size: 0; } .ag-g i b { margin: 0; } .ba { padding-inline: 12px; } .ta th, .ta td { padding-inline: 14px; }
-  .tambien { grid-template-columns: 1fr; gap: 22px; } .n-abrir { grid-template-columns: minmax(0, 1fr); gap: 40px; } .rl-caja { padding: 28px 20px 24px; } .n-pie { grid-template-columns: 1fr 1fr; } .n-pie > :first-child { grid-column: 1 / -1; }
+  .n-abrir { grid-template-columns: minmax(0, 1fr); gap: 40px; } .rl-caja { padding: 28px 20px 24px; }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 @media (forced-colors: active) { .ba i, .se .si { background: CanvasText; } }
 /* Celular acostado o ventana muy baja: todo más compacto para que quepa */
 @media (min-width: 561px) and (max-height: 600px) {
-  .n-cab { padding-block: 4px; } .n-logo b { font-size: 1.25rem; } .figura { top: 56px; width: 48%; height: calc(100svh - 56px); }
-  .con-recorrido .etapa { left: var(--lado); right: auto; top: 56px; bottom: 0; width: 48%; display: flex; }
-  .etapa h2, .con-recorrido .etapa:not([data-n="0"]) h2 { font-size: 1.625rem; } .etapa > p { margin-top: 10px; font-size: 1rem; line-height: 1.4; } .n-botones { margin-top: 14px; gap: 8px; } .n-botones > a { flex: 0 0 auto; min-height: 42px; padding: 0 14px; font-size: .9375rem; } .etapa .n-chico { margin-top: 10px; font-size: .9375rem; }
-  .etapa dl { margin-top: 12px; } .etapa dl div + div { margin-top: 8px; } .etapa dt { font-size: 1.0625rem; } .etapa dd { margin-top: 0; font-size: .9375rem; line-height: 1.35; }
+  .n-cab { padding-block: 4px; } .n-logo b { font-size: 1.25rem; } .portada { flex-direction: row; align-items: center; min-height: 100svh; padding: 60px var(--lado) 16px; } .figura { position: absolute; inset: 56px 0 0 auto; width: 46%; min-height: 0; }
+  .lema { width: 52%; } .lema h1 { font-size: 1.625rem; } .lema > p { margin-top: 8px; font-size: 1rem; } .noche .n-precio { margin-top: 10px; } .lema .n-precio b { font-size: 2rem; } .n-botones { margin-top: 12px; gap: 8px; } .n-botones > a { flex: 0 0 auto; min-height: 44px; padding: 0 14px; font-size: .9375rem; }
 }

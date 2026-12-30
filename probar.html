@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Probar cómo se aparta en Software para Barberos</title>
+  <meta name="description" content="Agenda, fila, caja y clientes de tu barbería en un solo lugar.">
+  <meta name="theme-color" content="#0b0a09">
+  <link rel="icon" href="icono-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Pirata+One&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="registro-noche.css">
+</head>
+<body class="registro noche prueba">
+<header class="n-cab">
+  <a class="n-logo" href="registro.html"><b><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></a>
+  <nav><a href="registro.html">Inicio</a></nav>
+  <a class="n-oro" href="crear.html">Crear mi barbería</a>
+</header>
+
+<!-- Un ejemplo que sí se puede usar -->
+<section class="n-sec" id="probar">
+  <div class="n-tit"><h1>Aparta una cita, como lo hará tu cliente</h1><p>Pícale. Es un ejemplo y no se guarda nada.</p></div>
+  <div class="reserva" id="reserva">
+    <div class="r-col"><h3>Servicio</h3><div id="rServ" class="r-lista"></div></div>
+    <div class="r-col"><h3>Barbero</h3><div id="rBarb" class="r-lista"></div></div>
+    <div class="r-col r-fecha"><div class="r-mes"><h3 id="rMes"></h3><button type="button" id="rAntes" aria-label="Mes anterior">‹</button><button type="button" id="rDesp" aria-label="Mes siguiente">›</button></div><div id="rCal" class="r-cal"></div><div id="rHoras" class="r-horas"></div></div>
+    <div class="r-col r-res" aria-live="polite" id="rRes"></div>
+  </div>
+</section>
+
+<footer class="n-pie">
+  <div><b class="n-logo"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></div>
+  <div><a href="crear.html">Crear mi barbería</a><a href="panel.html">Entrar al panel</a><a href="privacidad.html">Aviso de privacidad</a></div>
+</footer>
+
+  <script src="probar.js"></script>
+  <script src="actualizar.js" defer></script>
+</body>
+</html>

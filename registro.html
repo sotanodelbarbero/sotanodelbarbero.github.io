@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Software para Barberos</title>
-  <meta name="description" content="Agenda, fila, caja y clientes de tu barbería en un solo lugar.">
+  <meta name="description" content="Tus clientes apartan solos y tú te dedicas a cortar. Citas, fila, caja y comisiones de tu barbería en un solo lugar.">
   <meta name="theme-color" content="#0b0a09">
   <script>
     // Quien vuelve del enlace del correo, o trae el enlace viejo a "Abre tu barbería", sigue en crear.html
     if (/[#&?](access_token|error|error_code|code|token_hash)=/.test(location.hash + location.search) || location.hash === "#abrir") location.replace("crear.html" + location.search + (location.hash === "#abrir" ? "" : location.hash));
   </script>
+  <script>if (location.hash === "#probar") location.replace("probar.html");</script>
   <link rel="icon" href="icono-192.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,49 +21,24 @@
 <body class="registro noche">
 <header class="n-cab">
   <a class="n-logo" href="registro.html"><b id="marcaApp"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></a>
-  <nav><a class="solo-inicio" href="#probar">Apartar una cita</a><a class="solo-inicio" href="#panel">El panel</a><a href="panel.html">Entrar</a></nav>
+  <nav><a href="panel.html">Entrar</a></nav>
   <a class="n-oro" href="crear.html">Crear mi barbería</a>
 </header>
 
-<!-- Portada: la pieza cambia al ir bajando (registro-portada.js) -->
-<section class="escena" id="escena">
-  <div class="fijo">
-    <div class="lineas" aria-hidden="true"></div>
-    <div class="figura" aria-hidden="true"><img src="pieza-1.webp" alt="" width="760" height="820"><canvas id="lienzo"></canvas></div>
-    <div class="etapas">
-      <article class="etapa" data-n="0">
-        <h2>Las citas, la fila y la caja de tu barbería en un solo lugar</h2>
-        <p>Tus clientes apartan desde su celular. Tú ves quién sigue, cobras y sabes cuánto ganaste.</p>
-        <div class="n-botones"><a class="n-oro" href="crear.html">Crear mi barbería</a><a class="n-linea" href="#probar">Probar cómo se aparta</a></div>
-        <p class="n-chico"><span class="plan-precio">Un solo plan</span>, con todo incluido.</p>
-      </article>
-      <article class="etapa" data-n="1">
-        <h2>Apartan solos, aunque tengas cerrado</h2>
-        <dl><div><dt>Día, hora y barbero</dt><dd>El cliente escoge desde su celular y solo ve las horas libres.</dd></div><div><dt>Recordatorio por WhatsApp</dt><dd>El mensaje ya viene escrito. Solo tienes que enviarlo.</dd></div><div><dt>Si no puede ir</dt><dd>Cancela desde su enlace y esa hora se vuelve a abrir.</dd></div></dl>
-      </article>
-      <article class="etapa" data-n="2">
-        <h2>Tu local en orden, de la fila a la caja</h2>
-        <dl><div><dt>Fila con QR</dt><dd>Lo escanean en la entrada, toman turno y ven cuánto les falta.</dd></div><div><dt>Caja del día</dt><dd>Cada cobro queda anotado. Al cerrar ya sabes cuánto entró.</dd></div><div><dt>Comisiones</dt><dd>Se calcula solo lo que le toca a cada barbero.</dd></div></dl>
-      </article>
-    </div>
-    <div class="indice" aria-label="Partes de la portada"><button type="button" aria-label="Todo en un lugar"></button><button type="button" aria-label="Las citas"></button><button type="button" aria-label="El local"></button></div>
-  </div>
-</section>
-
-<!-- Un ejemplo que sí se puede usar -->
-<section class="n-sec" id="probar">
-  <div class="n-tit"><h2>Aparta una cita, como lo hará tu cliente</h2><p>Pícale. Es un ejemplo y no se guarda nada.</p></div>
-  <div class="reserva" id="reserva">
-    <div class="r-col"><h3>Servicio</h3><div id="rServ" class="r-lista"></div></div>
-    <div class="r-col"><h3>Barbero</h3><div id="rBarb" class="r-lista"></div></div>
-    <div class="r-col r-fecha"><div class="r-mes"><h3 id="rMes"></h3><button type="button" id="rAntes" aria-label="Mes anterior">‹</button><button type="button" id="rDesp" aria-label="Mes siguiente">›</button></div><div id="rCal" class="r-cal"></div><div id="rHoras" class="r-horas"></div></div>
-    <div class="r-col r-res" aria-live="polite" id="rRes"></div>
+<!-- Portada: qué es, cuánto cuesta y el botón -->
+<section class="portada" id="escena">
+  <div class="figura" aria-hidden="true"><img src="pieza-1.webp" alt="" width="760" height="820"><canvas id="lienzo"></canvas></div>
+  <div class="lema">
+    <h1>Tus clientes apartan solos y tú te dedicas a cortar</h1>
+    <p>Las citas, la fila, la caja y las comisiones de tu barbería en un solo lugar.</p>
+    <p class="n-precio"><b class="plan-num">$299</b> al mes, todo incluido</p>
+    <div class="n-botones"><a class="n-oro" href="crear.html">Crear mi barbería</a><a class="n-linea" href="probar.html">Probar cómo se aparta</a></div>
   </div>
 </section>
 
 <!-- Las pantallas del panel -->
 <section class="n-sec" id="panel">
-  <div class="n-tit"><h2>Y esto es lo que ves tú</h2><p>El panel se abre en el celular o en la compu. Los nombres y las cantidades son de ejemplo.</p></div>
+  <div class="n-tit"><h2>Abres el panel y ya sabes cómo va el día</h2><p>En tu celular o en la compu. Los nombres y las cantidades son de ejemplo.</p></div>
   <div class="ventanas">
       <figure class="vent v-agenda"><figcaption><b>Agenda</b><span>Viernes</span></figcaption>
         <div class="ag"><div class="ag-n"><span></span><span>Juan</span><span>Luis</span><span>Toño</span></div><div class="ag-g"><time style="grid-row:1">10:00</time><time style="grid-row:3">11:00</time><time style="grid-row:5">12:00</time><time style="grid-row:7">1:00</time><time style="grid-row:9">2:00</time><i class="ya" style="grid-column:2;grid-row:1/span 2"><b>Marco</b>Corte y barba</i><i class="" style="grid-column:2;grid-row:4/span 1"><b>Diego</b>Corte</i><i class="" style="grid-column:2;grid-row:6/span 2"><b>Iván</b>Corte y barba</i><i class="ya" style="grid-column:3;grid-row:2/span 1"><b>Raúl</b>Barba</i><i class="silla" style="grid-column:3;grid-row:3/span 1"><b>Beto</b>Corte</i><i class="" style="grid-column:3;grid-row:7/span 1"><b>Saúl</b>Corte</i><i class="ya" style="grid-column:4;grid-row:1/span 1"><b>Hugo</b>Corte</i><i class="silla" style="grid-column:4;grid-row:3/span 2"><b>Emilio</b>Corte y barba</i><i class="" style="grid-column:4;grid-row:6/span 1"><b>Leo</b>Ceja</i><i class="" style="grid-column:4;grid-row:9/span 1"><b>Óscar</b>Corte</i></div><p class="ag-c"><span class="ya">Cobrado</span><span class="silla">En la silla</span><span>Por llegar</span></p></div>
@@ -73,53 +49,43 @@
       <figure class="vent v-equipo"><figcaption><b>Comisiones</b><span>Esta semana</span></figcaption>
         <table class="ta"><thead><tr><th>Barbero</th><th>Cortes</th><th>Le toca</th></tr></thead><tbody><tr><td>Juan</td><td>38</td><td>$3,420</td></tr><tr><td>Luis</td><td>31</td><td>$2,790</td></tr><tr><td>Toño</td><td>27</td><td>$2,260</td></tr></tbody></table>
       </figure>
-      <figure class="vent v-semana"><figcaption><b>Lo que entró</b><span>$16,940 en la semana</span></figcaption>
-        <div class="ba" role="img" aria-label="Lo que entró por día: Lun $1,850, Mar $2,100, Mié $1,720, Jue $2,640, Vie $3,980, Sáb $4,650"><div tabindex="0" style="--h:39.8%"><b>$1,850</b><i></i><span>Lun</span></div><div tabindex="0" style="--h:45.2%"><b>$2,100</b><i></i><span>Mar</span></div><div tabindex="0" style="--h:37.0%"><b>$1,720</b><i></i><span>Mié</span></div><div tabindex="0" style="--h:56.8%"><b>$2,640</b><i></i><span>Jue</span></div><div tabindex="0" style="--h:85.6%"><b>$3,980</b><i></i><span>Vie</span></div><div tabindex="0" style="--h:100.0%"><b>$4,650</b><i></i><span>Sáb</span></div></div>
-      </figure>
-      <figure class="vent v-clientes"><figcaption><b>Clientes</b><span>Los que más vienen</span></figcaption>
-        <table class="ta"><thead><tr><th>Cliente</th><th>Visitas</th><th>Última</th></tr></thead><tbody><tr><td>Marco Ruiz</td><td>14</td><td>Hoy</td></tr><tr><td>Emilio Sosa</td><td>11</td><td>Hoy</td></tr><tr><td>Raúl Peña</td><td>9</td><td>Hace 6 días</td></tr></tbody></table>
-      </figure>
-      <figure class="vent v-sellos"><figcaption><b>Tarjeta de sellos</b><span>Emilio lleva 7 de 10</span></figcaption>
-        <div class="se" aria-hidden="true"><i class="si"></i><i class="si"></i><i class="si"></i><i class="si"></i><i class="si"></i><i class="si"></i><i class="si"></i><i class=""></i><i class=""></i><i class="premio">Gratis</i></div>
-      </figure>
   </div>
-  <dl class="tambien">
-    <div><dt>Tu propia página</dt><dd>Con tus precios, tu horario y fotos de tus cortes.</dd></div>
-    <div><dt>Cómo llegar</dt><dd>Pones tu ubicación y el cliente ve la ruta en el mapa.</dd></div>
-    <div><dt>Productos</dt><dd>Vende ceras y pomadas, y mira cuántas te quedan.</dd></div>
-    <div><dt>Varias sucursales</dt><dd>Cada una con su agenda, su equipo y su caja.</dd></div>
-  </dl>
 </section>
 
-<!-- Los pasos; la cuenta se crea aparte, en crear.html -->
-<section class="n-sec n-empieza" id="abrir">
-  <div class="n-pasos">
-    <h2>Empieza hoy</h2>
-    <ol>
-      <li><b>Crea tu cuenta</b> con el nombre de tu barbería.</li>
-      <li><b>Paga tu plan.</b> En cuanto pasa el pago, tu barbería se abre.</li>
-      <li><b>Pon tus precios y tu horario</b> en el panel.</li>
-      <li><b>Comparte tu enlace</b> por WhatsApp o Instagram, y empieza a recibir citas.</li>
-    </ol>
-    <p>Pagas los meses que quieras y no se vuelve a cobrar solo. No hay que instalar nada.</p>
-    <div class="n-botones"><a class="n-oro" href="crear.html">Crear mi barbería</a><a class="n-linea" href="panel.html">Ya tengo cuenta</a></div>
+<!-- El precio y lo que incluye; la cuenta se crea aparte, en crear.html -->
+<section class="n-sec plan" id="abrir">
+  <div class="plan-pago">
+    <h2>Un solo precio</h2>
+    <p class="n-precio"><b class="plan-num">$299</b> al mes</p>
+    <a class="n-oro" href="crear.html">Crear mi barbería</a>
+    <p class="n-chico">Pagas los meses que quieras y no se vuelve a cobrar solo.</p>
   </div>
+  <ul class="plan-lista">
+    <li>Citas por internet, a cualquier hora</li>
+    <li>Fila con código QR en tu entrada</li>
+    <li>Caja del día y corte</li>
+    <li>Comisiones de cada barbero</li>
+    <li>Tu propia página con precios y fotos</li>
+    <li>Recordatorios listos para WhatsApp</li>
+    <li>Tarjeta de sellos para tus clientes</li>
+    <li>Productos y varias sucursales</li>
+  </ul>
 </section>
 
 <footer class="n-pie">
   <div><b class="n-logo"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></div>
-  <div><b>Conoce</b><a href="#probar">Apartar una cita</a><a href="#panel">El panel</a></div>
-  <div><b>Tu cuenta</b><a href="crear.html">Crear mi barbería</a><a href="panel.html">Entrar al panel</a></div>
-  <div><b>Legal</b><a href="privacidad.html">Aviso de privacidad</a></div>
+  <div><a href="probar.html">Probar cómo se aparta</a><a href="panel.html">Entrar al panel</a><a href="privacidad.html">Aviso de privacidad</a></div>
 </footer>
 
   <script src="config.js"></script>
   <script>
   const cfg = window.BARBERIA, APP = cfg.app?.nombre || "Software para Barberos";
   if (APP !== "Software para Barberos") document.getElementById("marcaApp").textContent = document.title = APP;   // el logo dibujado es de ese nombre
-  // El precio lo pone el dueño del sistema en Cobros (35_pago_primero.sql)
+  // El precio que se cobra es el de Cobros (35_pago_primero.sql); mientras responde sale el de config.js
+  const ponPrecio = (n) => { if (n) document.querySelectorAll(".plan-num").forEach((x) => (x.textContent = "$" + Number(n).toLocaleString("es-MX"))); };
+  ponPrecio(cfg.app?.precio);
   fetch(cfg.supabaseUrl + "/rest/v1/rpc/precio_plan", { method: "POST", headers: { apikey: cfg.supabaseKey, "Content-Type": "application/json" }, body: "{}" })
-    .then((r) => (r.ok ? r.json() : null)).then((n) => { if (n) document.querySelectorAll(".plan-precio").forEach((x) => (x.textContent = "$" + Number(n).toLocaleString("es-MX") + " al mes")); }).catch(() => {});
+    .then((r) => (r.ok ? r.json() : null)).then(ponPrecio).catch(() => {});
   </script>
   <script src="registro-3d.js"></script>
   <script src="registro-portada.js"></script>
