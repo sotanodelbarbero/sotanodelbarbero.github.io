@@ -21,11 +21,10 @@ body[data-paso]:not([data-paso="pasoCuenta"]) .solo-inicio { display: none !impo
 .n-logo { text-decoration: none; } a.n-logo { margin-right: auto; }
 .n-logo, .n-logo b { font-family: "UnifrakturCook", serif; font-weight: 700; font-size: 1.625rem; line-height: .86; text-align: center; color: var(--text); } .n-logo b { display: block; }
 .n-logo span { display: block; } .n-logo span:first-child { font-size: .8em; } .n-logo i { display: block; font-family: "Pirata One", serif; font-weight: 400; font-size: .68em; line-height: 1; transform: skewX(-9deg); color: var(--oro-1); }
-.n-cab nav { display: flex; gap: clamp(18px, 2.6vw, 40px); } .n-cab nav a { padding: 8px 0; font-size: .9375rem; font-weight: 500; text-decoration: none; color: #d8d1c5; } .n-cab nav a:hover { color: #fff; }
 .n-oro, .n-linea, .noche button.primary.big { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 4px; font: 600 1rem/1.2 var(--sans); text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
 .noche .n-oro, .noche button.primary.big { border: 0; background: var(--oro); color: #17100a; } .noche .n-oro:hover, .noche button.primary.big:hover { background: #dcae70; color: #17100a; filter: none; }
 .noche .n-linea { border: 1px solid rgba(241, 236, 227, .38); background: transparent; color: var(--text); } .noche .n-linea:hover { border-color: var(--text); color: var(--text); }
-.n-oro:active, .n-linea:active { transform: scale(.98); } .n-cab .n-oro { min-height: 42px; padding: 0 20px; font-size: .9375rem; }
+.n-oro:active, .n-linea:active { transform: scale(.98); }
 .noche a:focus-visible, .noche button:focus-visible, .ba div:focus-visible { outline: 2px solid var(--oro-1); outline-offset: 3px; }
 
 /* ---------- Portada ---------- */
@@ -116,7 +115,7 @@ body[data-paso]:not([data-paso="pasoCuenta"]) .n-abrir { grid-template-columns: 
   .v-agenda, .v-cobro, .v-equipo, .v-semana, .v-clientes, .v-sellos { grid-row: auto; } .v-agenda { grid-column: 1 / -1; } .v-cobro, .v-clientes { grid-column: 1 / span 6; } .v-equipo, .v-sellos { grid-column: 7 / span 6; } .v-semana { grid-column: 1 / -1; } .se { max-width: 320px; }
 }
 @media (max-width: 760px) {
-  .n-cab { gap: 16px; padding-block: 8px; } .n-cab nav .solo-inicio { display: none; } .n-cab .n-oro { padding: 0 14px; } .n-logo b { font-size: 1.375rem; }
+  .n-cab { gap: 12px; padding-block: 8px; } .n-logo b { font-size: 1.375rem; }
   .portada { flex-direction: column; justify-content: flex-end; align-items: stretch; min-height: min(100svh, 900px); padding: 66px var(--lado) 26px; } .portada::before { right: -20%; width: 140%; height: 60%; }
   .figura { position: relative; inset: auto; width: 100%; flex: 1 1 150px; min-height: 150px; } .lema { width: auto; } .lema h1 { font-size: clamp(1.875rem, 8.4vw, 2.375rem); } .lema > p { margin-top: 12px; font-size: 1.0625rem; } .noche .n-precio { margin-top: 18px; font-size: 1.0625rem; } .lema .n-precio b { font-size: 2.75rem; } .n-botones { margin-top: 18px; } .n-botones > a { flex: 1 1 100%; }
   .plan { grid-template-columns: minmax(0, 1fr); } .plan-pago .n-oro { width: 100%; } .plan-lista { grid-template-columns: 1fr; } .plan-lista li { padding: 14px 0; }

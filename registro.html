@@ -17,15 +17,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Pirata+One&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="registro-noche.css">
+  <link rel="stylesheet" href="navega.css">
 </head>
 <body class="registro noche">
 <header class="n-cab">
   <a class="n-logo" href="registro.html"><b id="marcaApp"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></a>
-  <nav><a href="panel.html">Entrar</a></nav>
-  <a class="n-oro" href="crear.html">Crear mi barbería</a>
+  <nav class="nv" id="nvMenu" aria-label="Páginas"><a href="#inicio" aria-current="page">Inicio</a><a href="#panel">El panel</a><a href="#precio">Precio</a><a href="probar.html">Probar</a><a href="panel.html">Entrar</a></nav>
+  <a class="nv-oro" href="crear.html">Crear mi barbería</a>
+  <button class="nv-menu" type="button" aria-label="Abrir el menú" aria-expanded="false" aria-controls="nvMenu"><i></i><i></i></button>
 </header>
 
 <!-- Al bajar, las tijeras cortan la portada a la mitad y detrás está el panel (registro-portada.js) -->
+<span id="inicio"></span>
 <div class="corte" id="corte">
 <div class="telon" id="telon">
 <!-- Portada: qué es, cuánto cuesta y el botón -->
@@ -61,7 +64,7 @@
 </div>
 
 <!-- El precio y lo que incluye; la cuenta se crea aparte, en crear.html -->
-<section class="n-sec plan" id="abrir">
+<section class="n-sec plan" id="precio">
   <div class="plan-pago">
     <h2>Un solo precio</h2>
     <p class="n-precio"><b class="plan-num">$299</b> al mes</p>
@@ -85,6 +88,7 @@
   <div><a href="probar.html">Probar cómo se aparta</a><a href="panel.html">Entrar al panel</a><a href="privacidad.html">Aviso de privacidad</a></div>
 </footer>
 
+  <script src="navega.js"></script>
   <script src="config.js"></script>
   <script>
   const cfg = window.BARBERIA, APP = cfg.app?.nombre || "Software para Barberos";

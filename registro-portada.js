@@ -62,7 +62,14 @@
   }
   const pedir = () => { if (!pedido) { if (p === meta) antes = performance.now(); pedido = requestAnimationFrame(cuadro); } };
   const leer = () => { if (cabe) { const n = entre(-corte.getBoundingClientRect().top / tramo); if (n !== meta) { pedir(); meta = n; pedir(); } } };
-  medir(); if (cabe) { leer(); p = meta; pintar(); addEventListener("scroll", leer, { passive: true }); }
+  medir();
+  // «El panel» del menú: esa parte está fija detrás de la portada, así que se llega bajando todo el corte
+  const irPanel = (behavior) => scrollTo({ top: corte.getBoundingClientRect().top + scrollY + tramo, behavior });
+  if (cabe) {
+    document.querySelector('.nv a[href="#panel"]').addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", "#panel"); irPanel("smooth"); });
+    if (location.hash === "#panel") { irPanel("instant"); addEventListener("load", () => irPanel("instant"), { once: true }); }
+  }
+  if (cabe) { leer(); p = meta; pintar(); addEventListener("scroll", leer, { passive: true }); }
   new ResizeObserver(() => { medir(); leer(); pintar(); }).observe(telon);
   if (!cabe) new IntersectionObserver(([e]) => { viendo = e.isIntersecting; pintar(); }).observe(telon);
 

@@ -12,12 +12,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Pirata+One&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="registro-noche.css">
+  <link rel="stylesheet" href="navega.css">
 </head>
 <body class="registro noche prueba">
 <header class="n-cab">
   <a class="n-logo" href="registro.html"><b><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></a>
-  <nav><a href="registro.html">Inicio</a></nav>
-  <a class="n-oro" href="crear.html">Crear mi barbería</a>
+  <nav class="nv" id="nvMenu" aria-label="Páginas"><a href="registro.html">Inicio</a><a href="registro.html#panel">El panel</a><a href="registro.html#precio">Precio</a><a href="probar.html" aria-current="page">Probar</a><a href="panel.html">Entrar</a></nav>
+  <a class="nv-oro" href="crear.html">Crear mi barbería</a>
+  <button class="nv-menu" type="button" aria-label="Abrir el menú" aria-expanded="false" aria-controls="nvMenu"><i></i><i></i></button>
 </header>
 
 <!-- Un ejemplo que sí se puede usar -->
@@ -38,5 +40,6 @@
 
   <script src="probar.js"></script>
   <script src="actualizar.js" defer></script>
+  <script src="navega.js"></script>
 </body>
 </html>

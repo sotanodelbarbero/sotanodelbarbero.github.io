@@ -12,11 +12,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Pirata+One&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="registro-noche.css">
+  <link rel="stylesheet" href="navega.css">
 </head>
 <body class="registro noche crear">
 <header class="n-cab">
   <a class="n-logo" href="registro.html"><b id="marcaApp"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></b></a>
-  <nav><a href="registro.html">Inicio</a><a href="panel.html">Entrar</a></nav>
+  <nav class="nv" id="nvMenu" aria-label="Páginas"><a href="registro.html">Inicio</a><a href="registro.html#panel">El panel</a><a href="registro.html#precio">Precio</a><a href="probar.html">Probar</a><a href="panel.html">Entrar</a></nav>
+  <a class="nv-oro" href="crear.html" aria-current="page">Crear mi barbería</a>
+  <button class="nv-menu" type="button" aria-label="Abrir el menú" aria-expanded="false" aria-controls="nvMenu"><i></i><i></i></button>
 </header>
 
 <!-- Crear la cuenta -->
@@ -114,6 +117,7 @@
   <div><a href="probar.html">Probar cómo se aparta</a><a href="panel.html">Entrar al panel</a><a href="privacidad.html">Aviso de privacidad</a></div>
 </footer>
 
+  <script src="navega.js"></script>
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="conexion.js"></script>

@@ -829,6 +829,7 @@
   <link rel="stylesheet" href="panel-premium.css">
   <link rel="stylesheet" href="menu.css">
   <link rel="stylesheet" href="entrar.css">
+  <link rel="stylesheet" href="navega.css">
   <link rel="stylesheet" href="diseno.css">
   <script src="pagina.js"></script>
   <script src="movimiento.js" defer></script>
@@ -838,7 +839,13 @@
   <main id="vistaLogin" class="login-lujo sin-negocio hidden">
     <div class="ll-foto" id="loginFoto" aria-hidden="true"></div>
     <div class="ll-lineas" aria-hidden="true"></div>
-    <div class="ll-marca" role="img" aria-label="Software para Barberos"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></div>
+    <header class="ll-cab">
+      <a class="ll-marca" href="registro.html" aria-label="Software para Barberos"><span>SOFTWARE</span> <i>para</i> <span>Barberos</span></a>
+      <nav class="nv" id="nvMenu" aria-label="Páginas"><a href="registro.html">Inicio</a><a href="registro.html#panel">El panel</a><a href="registro.html#precio">Precio</a><a href="probar.html">Probar</a><a href="panel.html" aria-current="page">Entrar</a></nav>
+      <a class="nv-oro" href="crear.html">Crear mi barbería</a>
+      <button class="nv-menu" type="button" aria-label="Abrir el menú" aria-expanded="false" aria-controls="nvMenu"><i></i><i></i></button>
+    </header>
+    <script src="navega.js" defer></script>
     <section class="ll-vidrio">
       <img class="logo-negocio ll-logo" src="logo-generico.svg" alt="">
       <h1 id="loginNegocio">Entra a tu barbería</h1>
