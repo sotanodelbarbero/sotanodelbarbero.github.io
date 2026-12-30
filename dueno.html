@@ -137,7 +137,7 @@
   const angosto = matchMedia("(max-width: 1100px)");
   const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`;
 
-  // Creó su cuenta y nunca ha pagado ni le has dado días (35_pago_primero.sql)
+  // Sin acceso desde que creó su cuenta: nunca ha pagado ni ha tenido días
   const nueva = (n) => !n.pagos && !!n.pagado_hasta && new Date(n.pagado_hasta) - new Date(n.creado_en) <= 6e4;
   function estado(n) {
     if (!n.activo) return { k: "pausada", t: "Sin acceso" };

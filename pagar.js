@@ -97,7 +97,7 @@
     if (!plan.activo) return avisar("Tu barbería está pausada", "Escríbenos antes de pagar.");
     if (d.error !== undefined || !plan.tarjeta) return avisar("El pago con tarjeta no está disponible", d.error || "Vuelve a tu panel para ver las otras formas de pago.");
     if (!plan.pagado_hasta && !datos.prueba) return avisar("No necesitas pagar", "Tu barbería tiene acceso sin fecha de vencimiento.");
-    $("deQuien").textContent = plan.nuevo ? `Tu cuenta ya está creada. Al pagar, se abre ${plan.nombre}.` : plan.nombre; if (plan.nuevo) $("pTitulo").textContent = "Falta pagar tu plan";
+    $("deQuien").textContent = plan.prueba && plan.vigente ? `${plan.nombre}. El mes empieza cuando terminen tus días gratis.` : plan.nombre;
     $("otras").hidden = !(plan.datos_pago || plan.whatsapp); $("esPrueba").hidden = !datos.prueba;
     pintarMeses(); pintarCuenta(); $("vAviso").hidden = true; $("vPagar").hidden = false;
     try { await cargarSDK(); stripe = window.Stripe(datos.publica, { locale: "es-419" }); ponerForma(); } catch { sinForma(); }

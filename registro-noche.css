@@ -91,6 +91,11 @@ body[data-paso]:not([data-paso="pasoCuenta"]) .n-abrir { grid-template-columns: 
 .prueba .n-tit h1 { margin: 0; font-family: var(--titulo); font-weight: 400; font-size: clamp(2rem, 3.6vw, 3.25rem); line-height: 1.08; letter-spacing: -.02em; } .prueba .n-sec { padding-top: 128px; padding-bottom: 88px; }
 @media (max-width: 760px) { .crear .n-abrir { padding-top: 96px; } .crear .n-pasos { order: 2; } }
 
+/* Al crear la barbería: pagar el mes o probar gratis */
+.empezar-con { padding: 24px 0; border-top: 1px solid var(--line); } .empezar-con h2 { font-size: 1.375rem; } .empezar-con p { margin: 10px 0 0; line-height: 1.5; color: #cfc7ba; }
+.noche .empezar-con .n-precio { margin-top: 12px; font-size: 1rem; } .empezar-con .n-precio b { font-size: 2.5rem; } .noche .empezar-con .n-oro, .noche .empezar-con .n-linea { width: 100%; margin-top: 18px; } .noche .empezar-con .n-oro.hidden { display: none; }
+.noche .rl-caja .empezar-con a.n-oro { color: #17100a; } .noche #pasoListo .enlace { margin: 0; padding-top: 18px; border-top: 1px solid var(--line); }
+
 /* ---------- Pie ---------- */
 .n-pie { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px 32px; padding: 44px var(--lado) 56px; border-top: 1px solid var(--line); } .n-pie .n-logo { display: inline-block; font-size: 2rem; } .n-pie div > b:not(.n-logo) { display: block; margin-bottom: 10px; font-size: 1rem; } .n-pie a { display: block; padding: 6px 0; color: var(--muted); text-decoration: none; } .n-pie a:hover { color: var(--text); }
 

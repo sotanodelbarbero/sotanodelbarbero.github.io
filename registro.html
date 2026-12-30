@@ -31,7 +31,7 @@
   <div class="lema">
     <h1>Tus clientes apartan solos y tú te dedicas a cortar</h1>
     <p>Las citas, la fila, la caja y las comisiones de tu barbería en un solo lugar.</p>
-    <p class="n-precio"><b class="plan-num">$299</b> al mes, todo incluido</p>
+    <p class="n-precio"><b class="plan-num">$299</b> al mes, con 15 días gratis</p>
     <div class="n-botones"><a class="n-oro" href="crear.html">Crear mi barbería</a><a class="n-linea" href="probar.html">Probar cómo se aparta</a></div>
   </div>
 </section>
@@ -58,7 +58,7 @@
     <h2>Un solo precio</h2>
     <p class="n-precio"><b class="plan-num">$299</b> al mes</p>
     <a class="n-oro" href="crear.html">Crear mi barbería</a>
-    <p class="n-chico">Pagas los meses que quieras y no se vuelve a cobrar solo.</p>
+    <p class="n-chico">Empiezas con 15 días gratis, sin tarjeta. Luego pagas los meses que quieras y no se vuelve a cobrar solo.</p>
   </div>
   <ul class="plan-lista">
     <li>Citas por internet, a cualquier hora</li>
@@ -81,7 +81,7 @@
   <script>
   const cfg = window.BARBERIA, APP = cfg.app?.nombre || "Software para Barberos";
   if (APP !== "Software para Barberos") document.getElementById("marcaApp").textContent = document.title = APP;   // el logo dibujado es de ese nombre
-  // El precio que se cobra es el de Cobros (35_pago_primero.sql); mientras responde sale el de config.js
+  // El precio que se cobra es el de Cobros (35_precio.sql); mientras responde sale el de config.js
   const ponPrecio = (n) => { if (n) document.querySelectorAll(".plan-num").forEach((x) => (x.textContent = "$" + Number(n).toLocaleString("es-MX"))); };
   ponPrecio(cfg.app?.precio);
   fetch(cfg.supabaseUrl + "/rest/v1/rpc/precio_plan", { method: "POST", headers: { apikey: cfg.supabaseKey, "Content-Type": "application/json" }, body: "{}" })

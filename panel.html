@@ -2183,12 +2183,10 @@
   }
   function pintarPlanVencido(plan) {
     const suspendida = !plan.activo;
-    $("planTitulo").textContent = suspendida ? "Tu barbería está pausada" : plan.nuevo ? "Falta pagar tu plan" : plan.prueba ? "Terminaron tus días gratis" : "Tu plan terminó";
+    $("planTitulo").textContent = suspendida ? "Tu barbería está pausada" : plan.prueba ? "Terminaron tus días gratis" : "Tu plan terminó";
     $("planTexto").textContent = suspendida
       ? "Por ahora tus clientes no pueden ver tu página. Escríbenos para reactivarla."
-      : plan.nuevo ? "Tu cuenta ya está creada. En cuanto pagues, se abre tu barbería y pones tus precios, tu horario y tu equipo."
       : "Tus clientes ya no pueden agendar ni tomar turno. Renueva para seguir usando tu barbería en línea.";
-    $("planNota").classList.toggle("hidden", !!plan.nuevo);
     const caja = $("planPago"); caja.textContent = "";
     if (esAdmin()) caja.append(botonesPago(plan));
     else caja.innerHTML = '<p class="muted">Avísale al administrador de tu barbería.</p>';

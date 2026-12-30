@@ -25,7 +25,7 @@
     <h2>Empieza hoy</h2>
     <ol>
       <li><b>Crea tu cuenta</b> con el nombre de tu barbería.</li>
-      <li><b>Paga tu plan.</b> En cuanto pasa el pago, tu barbería se abre.</li>
+      <li><b>Escoge cómo empezar:</b> 15 días gratis o pagar el mes de una vez.</li>
       <li><b>Pon tus precios y tu horario</b> en el panel.</li>
       <li><b>Comparte tu enlace</b> por WhatsApp o Instagram, y empieza a recibir citas.</li>
     </ol>
@@ -34,7 +34,7 @@
   <main class="rl-caja">
     <header class="rl-cab">
       <h1 id="titulo">Abre tu barbería</h1>
-      <p id="subtitulo">Crea tu cuenta y en el siguiente paso pagas tu plan<span class="plan-coma"></span>.</p>
+      <p id="subtitulo">15 días gratis. Después, <span class="plan-coma">un pago al mes</span>.</p>
     </header>
 
     <!-- 1 · Crear la cuenta y la barbería -->
@@ -89,21 +89,20 @@
       <p class="pie">¿No eres tú? <a href="#" id="salir">Salir</a></p>
     </section>
 
-    <!-- 4 · Listo -->
+    <!-- 4 · Ya está creada: prueba gratis o pagar de una vez -->
     <section id="pasoListo" class="paso hidden">
-      <div class="card">
-        <p style="text-align:center"><b id="listoNombre"></b> ya está abierta.</p>
-        <p class="muted small" style="margin:14px 0 0">El enlace para tus clientes:</p>
-        <div class="copiar"><code id="listoEnlace"></code><button id="btnCopiar">Copiar</button></div>
-        <p class="muted small" style="margin:16px 0 4px">Lo primero en tu panel:</p>
-        <ol class="lista">
-          <li>Tus <b>precios</b> y servicios.</li>
-          <li>Tu <b>horario</b>.</li>
-          <li>Tu <b>ubicación</b>, para que sepan llegar.</li>
-          <li>Tu <b>equipo</b>: da de alta a tus barberos.</li>
-        </ol>
-        <button class="primary big" id="btnPanel">Ir a mi panel</button>
+      <div class="empezar-con" id="opPagar">
+        <h2>Pagar el mes</h2>
+        <p class="n-precio"><b class="plan-num"></b> al mes</p>
+        <p id="opPagarTexto"></p>
+        <a class="n-oro" id="btnPagarMes" href="pagar.html">Pagar con tarjeta</a>
       </div>
+      <div class="empezar-con">
+        <h2>Probar gratis</h2>
+        <p id="opPruebaTexto"></p>
+        <button type="button" class="n-linea" id="btnPrueba">Usar mi prueba gratis</button>
+      </div>
+      <p class="enlace">El enlace para tus clientes es <b id="listoEnlace"></b></p>
     </section>
 
     <div id="cargando" class="muted" style="text-align:center">Cargando…</div>
@@ -190,13 +189,24 @@
       err.textContent = claro(error); return;
     }
     guardar(null);
-    // Primero se paga (35_pago_primero.sql): sin acceso todavía, lo que sigue es su plan
-    const { data: plan } = await db.rpc("mi_plan");
-    if (plan && !plan.vigente) { location.href = plan.tarjeta ? "pagar.html" : "panel.html"; return; }
-    $("listoNombre").textContent = data.nombre;
-    $("listoEnlace").textContent = enlaceDe(data.slug);
-    $("titulo").textContent = "¡Bienvenido!";
-    $("subtitulo").textContent = `Ya tienes ${APP}.`;
+    guardar({ elegir: true });   // si recarga o regresa de pagar, vuelve a ver las dos opciones
+    escoger((await db.rpc("mi_plan")).data);
+  }
+
+  // ---------- 4 · Prueba gratis o pagar el mes ----------
+  function escoger(plan) {
+    // Sin fecha de vencimiento no hay nada que escoger; sin acceso, lo que sigue es pagar
+    if (!plan || !plan.pagado_hasta) { guardar(null); location.href = "panel.html"; return; }
+    if (!plan.vigente) { location.href = plan.tarjeta ? "pagar.html" : "panel.html"; return; }
+    const dias = `${plan.dias} ${plan.dias === 1 ? "día" : "días"}`;
+    ponPrecio(plan.precio);
+    $("titulo").textContent = `${plan.nombre} ya está abierta`;
+    $("subtitulo").textContent = "¿Cómo quieres empezar?";
+    $("opPagarTexto").textContent = plan.tarjeta ? `Un solo pago, no se vuelve a cobrar solo. Conservas tus ${dias} gratis: el mes empieza después.` : "El pago con tarjeta todavía no está activo. Empieza con tu prueba y paga después desde tu panel.";
+    $("btnPagarMes").classList.toggle("hidden", !plan.tarjeta);
+    $("opPruebaTexto").textContent = `${dias} con todo incluido. No pedimos tarjeta, y si no pagas no se te cobra nada.`;
+    $("btnPrueba").textContent = `Usar mis ${dias} gratis`; $("btnPrueba").className = plan.tarjeta ? "n-linea" : "n-oro";
+    $("listoEnlace").textContent = enlaceDe(plan.slug);
     mostrar("pasoListo");
   }
 
@@ -247,17 +257,12 @@
   });
   $("salir").onclick = async (e) => { e.preventDefault(); try { await db.auth.signOut(); } catch {} guardar(null); location.replace(location.pathname); };
 
-  // ---------- 4 · Listo ----------
-  $("btnCopiar").onclick = async () => {
-    try { await navigator.clipboard.writeText("https://" + $("listoEnlace").textContent); $("btnCopiar").textContent = "Copiado ✓"; }
-    catch { $("btnCopiar").textContent = "Cópialo a mano"; }
-  };
-  $("btnPanel").onclick = () => { location.href = "panel.html"; };
+  $("btnPrueba").onclick = () => { guardar(null); location.href = "panel.html"; };
 
   const ponPrecio = (data) => {   // el que se cobra es el de Cobros; mientras responde sale el de config.js
     if (!data) return;
     const p = "$" + Number(data).toLocaleString("es-MX") + " al mes";
-    document.querySelectorAll(".plan-coma").forEach((x) => (x.textContent = ", " + p));
+    document.querySelectorAll(".plan-coma").forEach((x) => (x.textContent = p)); document.querySelectorAll(".plan-num").forEach((x) => (x.textContent = p.replace(" al mes", "")));
   };
   ponPrecio(cfg.app?.precio); db.rpc("precio_plan").then(({ data }) => ponPrecio(data));
 
@@ -272,7 +277,11 @@
       return mostrar("pasoCuenta");
     }
     const { data: perfil } = await db.from("perfiles").select("rol,negocio_id").eq("user_id", user.id).maybeSingle();
-    if (perfil?.negocio_id) { guardar(null); location.replace("panel.html"); return; }
+    if (perfil?.negocio_id) {
+      const { data: plan } = guardado().elegir ? await db.rpc("mi_plan") : {};
+      if (plan?.prueba && plan.vigente) return escoger(plan);   // todavía no escoge
+      guardar(null); location.replace("panel.html"); return;
+    }
     const g = guardado(), meta = user.user_metadata || {};
     $("correoSesion").textContent = user.email || "";
     $("bNombre").value = g.nombre || meta.negocio || "";

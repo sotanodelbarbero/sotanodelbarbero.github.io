@@ -3,7 +3,7 @@
 --  Pegar todo en Supabase > SQL Editor > Run (después de 30_permisos_api.sql).
 --  Se puede volver a ejecutar sin problema.
 --
---  - Cada barbería nueva tiene 15 días gratis (pagado_hasta = hoy + 15), hasta que se ejecute 35_pago_primero.sql.
+--  - Cada barbería nueva tiene 15 días gratis (pagado_hasta = hoy + 15).
 --  - Las que ya existían quedan SIN LÍMITE (pagado_hasta vacío).
 --  - Cuando se vence o la suspenden:
 --      · sus clientes ya no ven su página (ni agendan ni toman turno),
@@ -26,9 +26,7 @@ end $$;
 
 -- ---------- Hasta cuándo tiene acceso cada barbería ----------
 alter table public.negocios add column if not exists pagado_hasta timestamptz;   -- vacío = sin límite
-do $$ begin   -- si ya se ejecutó 35_pago_primero.sql, no se regresan los días gratis
-  if to_regprocedure('public.precio_plan()') is null then alter table public.negocios alter column pagado_hasta set default (now() + interval '15 days'); end if;
-end $$;
+alter table public.negocios alter column pagado_hasta set default (now() + interval '15 days');
 
 -- ---------- Los dueños de la plataforma ----------
 create table if not exists public.plataforma_duenos (
