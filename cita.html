@@ -561,7 +561,7 @@
       // "guardar": para mandárselo uno mismo
       return [`Mi cita en ${cfg.nombre} 💈`, "", ...datos, cfg.direccion ? `📍 ${cfg.direccion}` : "", "", `Ver o cancelar: ${enlaceCita()}`].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
     }
-    const enlaceWa = (numero, texto) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+    const enlaceWa = (numero, texto) => `https://api.whatsapp.com/send?phone=${numero}&text=${encodeURIComponent(texto)}`;
     // Enlace personal: abre ESTA cita en cualquier teléfono (lleva el código secreto de la cita)
     function enlaceCita() {
       const c = leer("cita"), u = new URL("cita.html", location.href);

@@ -64,7 +64,7 @@ window.MENSAJES = (() => {
           <button type="button" class="big primary" data-a="fin">Listo</button>${x.hechos.length ? `<button type="button" class="big" data-a="atras">El último no se envió</button>` : ""}`;
         q(".mj-quien").textContent = `Le escribiste a ${cuantos(x.hechos.length)}`;
       } else {
-        const url = `https://wa.me/52${tel10(c.telefono)}?text=${encodeURIComponent(personal(x.texto, c.nombre))}`;
+        const url = `https://api.whatsapp.com/send?phone=52${tel10(c.telefono)}&text=${encodeURIComponent(personal(x.texto, c.nombre))}`;
         d.innerHTML = `<h2 id="mjTitulo">Llevas ${x.hechos.length}, faltan ${faltan.length}</h2><div class="mj-barra"><i style="width:${Math.round((total - faltan.length) / total * 100)}%"></i></div>
           <p class="mj-quien"></p><div class="mj-ver"></div>
           <button type="button" class="big primary" data-a="abrir">Abrir su WhatsApp</button>
