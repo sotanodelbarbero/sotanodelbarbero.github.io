@@ -129,19 +129,30 @@ Deno.serve(async (req) => {
       if (!(await rpc("_plat_es_dueno", { p_user: yo.id }))) return responder({ error: "Solo los dueños del sistema." }, 403);
       const publica = String(cuerpo.publica || "").trim(), secreta = String(cuerpo.secreta || "").trim();
       if (!/^pk_(test|live)_[A-Za-z0-9]{10,250}$/.test(publica)) return responder({ error: "Esa clave publicable no es válida. Empieza con pk_; cópiala completa." }, 400);
-      if (!/^sk_(test|live)_[A-Za-z0-9]{10,250}$/.test(secreta)) return responder({ error: "Esa clave secreta no es válida. Empieza con sk_; cópiala completa." }, 400);
-      const prueba = secreta.startsWith("sk_test_");
+      // rk_ es la clave limitada de Stripe: cobra, pero no puede sacar dinero de la cuenta
+      if (!/^[sr]k_(test|live)_[A-Za-z0-9]{10,250}$/.test(secreta)) return responder({ error: "Esa clave secreta no es válida. Empieza con sk_ o rk_; cópiala completa." }, 400);
+      const prueba = /^[sr]k_test_/.test(secreta), sinPermiso = (e: unknown) => e instanceof ErrorStripe && e.estado === 403;
       if (publica.startsWith("pk_test_") !== prueba) return responder({ error: "Una clave es de prueba y la otra no. Copia las dos de la misma pantalla." }, 400);
-      let cuenta;
+      let cuenta: { charges_enabled?: boolean } = {};
       try { cuenta = await stripe(secreta, "GET", "account"); } catch (e) {
-        if (e instanceof ErrorStripe && [400, 401, 403].includes(e.estado)) return responder({ error: "Stripe no reconoce esa clave secreta. Cópiala otra vez." }, 400);
-        throw e;
+        // Una clave limitada puede no tener permiso de ver la cuenta; los permisos que sí hacen falta se prueban abajo
+        if (!(secreta.startsWith("rk_") && sinPermiso(e))) {
+          if (e instanceof ErrorStripe && [400, 401, 403].includes(e.estado)) return responder({ error: "Stripe no reconoce esa clave secreta. Cópiala otra vez." }, 400);
+          throw e;
+        }
       }
       if (!prueba && cuenta.charges_enabled === false) return responder({ error: "Stripe todavía no activa tu cuenta para cobrar. Termina de llenar tus datos en Stripe y vuelve." }, 400);
       // Los avisos de pago llegan aquí. Los anteriores con esta misma dirección son de una conexión vieja y se quitan.
       const aqui = `${Deno.env.get("SUPABASE_URL")}/functions/v1/mensualidad`;
-      const viejos = ((await stripe(secreta, "GET", "webhook_endpoints?limit=100")).data || []).filter((x: { url: string }) => x.url === aqui);
-      const aviso = await stripe(secreta, "POST", "webhook_endpoints", { url: aqui, enabled_events: AVISOS, api_version: VERSION, description: "Mensualidad de Software para Barberos" });
+      let viejos: { id: string; url: string }[], aviso;
+      try {
+        await stripe(secreta, "GET", "payment_intents?limit=1");
+        viejos = ((await stripe(secreta, "GET", "webhook_endpoints?limit=100")).data || []).filter((x: { url: string }) => x.url === aqui);
+        aviso = await stripe(secreta, "POST", "webhook_endpoints", { url: aqui, enabled_events: AVISOS, api_version: VERSION, description: "Mensualidad de Software para Barberos" });
+      } catch (e) {
+        if (sinPermiso(e)) return responder({ error: "A esa clave le faltan permisos. En Stripe crea otra con «Acceso total, excepto operaciones confidenciales»." }, 400);
+        throw e;
+      }
       await rpc("_plat_stripe_guardar", { p_publica: publica, p_secreta: secreta, p_firma: aviso.secret, p_prueba: prueba });
       for (const v of viejos) await stripe(secreta, "DELETE", `webhook_endpoints/${v.id}`).catch(() => {});
       // Apple Pay, Google Pay y Link piden registrar el dominio. Sin esto la tarjeta funciona igual.

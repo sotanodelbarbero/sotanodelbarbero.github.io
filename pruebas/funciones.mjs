@@ -262,6 +262,15 @@ console.log("\nMENSUALIDAD: LAS BARBERÍAS NOS PAGAN CON TARJETA");
   prueba("…y con ella ninguna barbería puede «pagar»", (await plan("beto")).tarjeta === false && (await pagar("beto")).estado === 503 && cobrados.length === 0);
   const pAle = await uno(`select count(*)::int from plataforma_pagos`);
   r = await pagar("ale"); prueba("…el dueño sí la prueba, sin sumar días ni dinero", r.estado === "pagado" && (await uno(`select count(*)::int from plataforma_pagos`)) === pAle && (await uno(`select pagado_hasta from negocios where id = 1`)) === null, r);
+  // Clave limitada (rk_): cobra, pero no puede sacar dinero de la cuenta
+  const RK = { ...LL, secreta: "rk_live_cccccccccccckkkk" }, normal = contesta;
+  contesta = (x) => x.url.includes("/webhook_endpoints") ? { __estado: 403 } : normal(x);
+  prueba("Una clave limitada sin permisos se rechaza y dice cuál crear", (await men({ accion: "conectar", ...RK }, yo("ale"))).error?.includes("confidenciales"));
+  contesta = normal; cuenta = { __estado: 403 }; r = await men({ accion: "conectar", ...RK }, yo("ale"));
+  prueba("Una clave limitada con permisos queda conectada, aunque no pueda ver la cuenta", r.listo && !r.prueba && r.termina === "kkkk" && (await plan("beto")).tarjeta === true, r);
+  prueba("Una clave secreta normal que Stripe no deja usar se rechaza", (await men({ accion: "conectar", ...LL }, yo("ale"))).error?.includes("no reconoce"));
+  prueba("Una clave limitada de prueba no se mezcla con una real", (await men({ accion: "conectar", ...LL, secreta: "rk_test_cccccccccccckkkk" }, yo("ale"))).error?.includes("prueba"));
+  cuenta = { charges_enabled: true };
   avisosSt.push({ id: "we_ajeno", url: "https://otra.com" }); limpiar(); r = await men({ accion: "conectar", ...LL }, { cab: { ...yo("ale").cab, Origin: "https://miapp.mx" } });
   prueba("Da de alta los avisos de pago y el dominio, y solo quita su aviso viejo", avisosSt.length === 2 && avisosSt.some((a) => a.id === "we_ajeno") && avisosSt.some((a) => a.url === "https://proy.supabase.co/functions/v1/mensualidad") && salio.some((x) => x.url.endsWith("payment_method_domains") && x.cuerpo === "domain_name=miapp.mx"), avisosSt);
   prueba("La cuenta real queda conectada", r.listo && !r.prueba && r.termina === "zzzz" && (await plan("beto")).tarjeta === true, r);
