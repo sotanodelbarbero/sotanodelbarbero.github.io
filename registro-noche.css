@@ -36,7 +36,7 @@ body[data-paso]:not([data-paso="pasoCuenta"]) .solo-inicio { display: none !impo
 /* El corte: la portada (el telón) se queda fija mientras bajas, las tijeras la parten y detrás está el panel */
 .telon { position: relative; } #lienzo { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .7s; } .con-3d #lienzo { opacity: 1; }
 .filo { display: none; }
-.con-corte::after { content: ""; display: block; height: 130svh; }
+.con-corte::after { content: ""; display: block; height: 220svh; }
 .con-corte .telon { position: sticky; z-index: 2; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; overflow: hidden; pointer-events: none; }
 .con-corte .mitad { position: absolute; inset: 0; will-change: transform; } .con-corte .hoja { height: 135%; background: #0b0a09; pointer-events: auto; } .con-corte .portada { min-height: 100svh; }
 .con-corte .mitad + .mitad { display: none; } .cortando .mitad + .mitad { display: block; }

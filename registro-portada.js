@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (quieto) return;   // quien pide menos movimiento ve la portada y el panel, uno debajo del otro
   const corte = $("corte"), telon = $("telon"), panel = $("panel"), figura = corte.querySelector(".figura"), primera = corte.querySelector(".mitad");
-  const entre = (x) => Math.min(1, Math.max(0, x)), suave = (x) => { x = entre(x); return x * x * (3 - 2 * x); }, mezcla = (a, b, k) => a + (b - a) * k;
+  const entre = (x) => Math.min(1, Math.max(0, x)), suave = (x) => { x = entre(x); return x * x * x * (x * (x * 6 - 15) + 10); }, mezcla = (a, b, k) => a + (b - a) * k;
 
   // ---------- El corte ----------
   // Si la portada no cabe completa en la pantalla (celular acostado) no se corta: hay que poder leerla
@@ -25,10 +25,10 @@
   }
 
   // Dónde van las tijeras: de su lugar suben al centro, bajan a tijeretazos y salen por abajo
-  const CORTES = 4, INICIO = .2, FIN = .72;
+  const CORTES = 4, INICIO = .2, FIN = .7;
   function tijeras() {
     const u = Math.min(sitio.u * 1.15, alto / 10.5), q = entre((p - INICIO) / (FIN - INICIO)), onda = Math.PI * 2 * CORTES * q;
-    const y = mezcla(-u * .6, alto + u * 3.5, q + Math.sin(onda) / (Math.PI * 2 * CORTES) * .7);
+    const y = mezcla(-u * .6, alto + u * 3.5, q + Math.sin(onda) / (Math.PI * 2 * CORTES) * .45);
     return { u, q, y, abre: .24 - Math.sin(onda) * .17 };
   }
   function guion(t) {
@@ -41,7 +41,7 @@
   }
 
   function pintar() {
-    const c = tijeras(), corta = p > INICIO, b = suave((p - .62) / .38), x = ancho / 2, punta = Math.min(alto, Math.max(0, c.y + c.u * 1.7));
+    const c = tijeras(), corta = p > INICIO, b = suave((p - .58) / .42), x = ancho / 2, punta = Math.min(alto, Math.max(0, c.y + c.u * 1.7));
     corte.classList.toggle("cortando", corta); telon.style.visibility = p > .998 ? "hidden" : "";
     panel.style.setProperty("--abre", b.toFixed(4));
     mitades.forEach((m, i) => {
@@ -56,7 +56,8 @@
   }
   function cuadro(ahora) {
     pedido = 0; const dt = Math.min(.05, (ahora - antes) / 1000 || .016); antes = ahora;
-    p += (meta - p) * (1 - Math.exp(-dt * 11)); if (Math.abs(meta - p) < .0006) p = meta;
+    // Sigue al dedo con calma y con tope de velocidad: aunque bajes de golpe, el corte se alcanza a ver
+    const paso = (meta - p) * (1 - Math.exp(-dt * 5)), tope = dt * .5; p += Math.max(-tope, Math.min(tope, paso)); if (Math.abs(meta - p) < .0006) p = meta;
     pintar(); if (p !== meta) pedir();
   }
   const pedir = () => { if (!pedido) { if (p === meta) antes = performance.now(); pedido = requestAnimationFrame(cuadro); } };
