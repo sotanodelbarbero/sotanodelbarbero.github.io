@@ -1219,7 +1219,10 @@
 
     <!-- Clientes (solo admin) -->
     <section id="tab-clientes" class="hidden">
-      <h1 class="page-title">Clientes</h1>
+      <div class="topbar">
+        <h1 class="page-title" style="margin:0">Clientes</h1>
+        <button type="button" id="msjTodos" class="primary">Escribir a todos</button>
+      </div>
       <div class="kpis">
         <div class="kpi"><div class="v" id="clTotal">0</div><div class="l">Clientes registrados</div></div>
         <div class="kpi"><div class="v" id="clNuevos">0</div><div class="l">Nuevos este mes</div></div>
@@ -1795,6 +1798,7 @@
   <script src="config.js"></script>
   <script src="conexion.js"></script>
   <script src="clave.js"></script>
+  <script src="mensajes.js"></script>
   <script src="negocio.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script>
@@ -3809,6 +3813,7 @@
   }
   $("buscarCliente").oninput = pintarClientes;
   $("ordenClientes").onchange = pintarClientes;
+  MENSAJES.montar({ boton: $("msjTodos"), clientes: () => clientes, dias: (c) => diasEntre(c.ultima_visita, hoyISO()), enlace: () => enlaceCliente("cita.html"), negocio: () => cfg.nombre, toast });
 
   // ---------- Reportes (admin) ----------
   let repFilas = [];
@@ -6834,6 +6839,7 @@
     clientes: () => [
       [null, "Clientes", "Todos los que han venido, juntados por su teléfono. Sirve para conocer a tus clientes y traer de vuelta a los que ya no vienen."],
       ["#tab-clientes .kpis", "Tus números", "Cuántos clientes tienes, los nuevos de este mes, los frecuentes (3 visitas o más) y los que llevan más de 30 días sin venir."],
+      ["#msjTodos", "Escribir a todos", "Escribe un solo mensaje y ve abriendo el WhatsApp de cada cliente con el texto ya puesto. Se guarda por quién vas."],
       ["#buscarCliente", "Buscar", "Escribe parte del nombre o del teléfono."],
       ["#ordenClientes", "Ordenar", "Elige «No han vuelto» para ver primero a los que hace tiempo no vienen. «Más gastado» te muestra a tus mejores clientes."],
       ["#listaClientes", "Cada cliente", "Ves cuántas veces vino, cuánto ha gastado y su última visita. Con «WhatsApp» le mandas un mensaje para invitarlo a regresar."],
