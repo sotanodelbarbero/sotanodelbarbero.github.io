@@ -864,6 +864,12 @@
         <div id="loginError" class="error" role="alert"></div>
       </form>
       <p class="ll-registro" id="loginRegistro">¿Eres dueño y aún no tienes cuenta? <a href="crear.html">Abre tu barbería</a></p>
+      <!-- Quien también es dueño del sistema escoge a dónde entra -->
+      <div id="loginDonde" class="ll-donde" hidden>
+        <h2 tabindex="-1">¿A dónde quieres entrar?</h2>
+        <button type="button" id="irADueno"><b>Cuenta de dueño</b><span>Todas las barberías, los cobros y los accesos</span></button>
+        <button type="button" id="irABarberia"><b></b><span>El panel de tu barbería</span></button>
+      </div>
     </section>
   </main>
 
@@ -895,6 +901,7 @@
       <div id="planPago"></div>
       <p class="muted" id="planNota" style="font-size:.8125rem">No se borró nada: al renovar, todo sigue como lo dejaste.</p>
       <button id="planRevisar" class="big">Ya pagué, revisar</button>
+      <a class="boton-enlace big ir-dueno hidden" href="dueno.html">Cuenta de dueño</a>
       <button id="salirPlan" class="ghost big">Cerrar sesión</button>
     </div>
   </main>
@@ -955,6 +962,7 @@
           <span class="lbl">Más</span></button>
       </div>
       <div class="muted small txt-hoy" style="padding:0 12px"></div>
+      <a class="ir-dueno ir-lado hidden" href="dueno.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></svg><span>Cuenta de dueño</span></a>
       <div class="sesion">
         <div class="sesion-quien"><span class="muted small">Sesión iniciada como</span><b class="txt-correo"></b></div>
         <a class="ghost sesion-btn boton-enlace" href="index.html" title="Ir a la página que ven los clientes" aria-label="Página que ven los clientes"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span>Página</span></a>
@@ -980,6 +988,7 @@
         <button class="salir-movil" id="salirMovil" aria-label="Cerrar sesión"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Cerrar sesión</span></button>
       </div>
     </header>
+    <a class="ir-dueno ir-movil no-print hidden" href="dueno.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></svg><span>Cuenta de dueño</span></a>
     <div class="suc-movil no-print"><select class="suc-sel hidden" aria-label="Sucursal que estás viendo"></select></div>
 
     <!-- Días de prueba o de plan que quedan (31_planes.sql) -->
@@ -2092,24 +2101,40 @@
 
   const recuperar = CLAVE.montar({ db, form: $("formLogin"), titulo: $("loginTitulo"), sub: $("loginSub"), correo: $("email"), ocultar: [$("loginRegistro")],
     alListo: () => { toast("Tu contraseña nueva quedó guardada"); iniciar(); } });
+  let recienEntro = false;   // acaba de poner su contraseña (no nada más abrió el panel con la sesión guardada)
+  // Los dueños del sistema (31_planes.sql) entran desde aquí mismo: escogen entre su cuenta de dueño y su barbería
+  const escogerDonde = (nombre) => new Promise((listo) => {
+    const caja = $("loginDonde"), otros = [...caja.parentElement.children].filter((x) => x !== caja && !x.hidden);
+    otros.forEach((x) => (x.hidden = true)); caja.hidden = false;
+    $("irABarberia").querySelector("b").textContent = nombre || "Mi barbería";
+    $("irADueno").onclick = () => { location.href = "dueno.html"; };
+    $("irABarberia").onclick = () => { caja.hidden = true; otros.forEach((x) => (x.hidden = false)); listo(); };
+    caja.querySelector("h2").focus();
+  });
   async function iniciar() {
     const { data } = await db.auth.getSession();
     user = data.session?.user || null;
+    let dueno = false;
     if (recuperar.falta(user)) {   // llegó con el enlace de «Olvidé mi contraseña»
       ["vistaPlan", "vistaPendiente", "vistaApp"].forEach((v) => $(v).classList.add("hidden"));
       $("vistaLogin").classList.remove("hidden");
       return;
     }
     if (user) {
-      const { data: perfil } = await db.from("perfiles").select("rol,barbero_id,negocio_id").eq("user_id", user.id).maybeSingle();
+      const [{ data: perfil }, { data: soy }] = await Promise.all([db.from("perfiles").select("rol,barbero_id,negocio_id").eq("user_id", user.id).maybeSingle(), db.rpc("soy_dueno")]);
+      dueno = soy === true;
       sinNegocio = !perfil?.negocio_id;
       rol = perfil?.rol || null;
       miBarbero = perfil?.barbero_id || null;
     }
+    if (dueno && !rol) { location.replace("dueno.html"); return; }   // no es de ninguna barbería
+    document.querySelectorAll(".ir-dueno").forEach((el) => el.classList.toggle("hidden", !dueno));
     const pendiente = !!user && !rol;
     // El plan de la barbería (31_planes.sql): vencido o suspendido = solo ve cómo pagar
     let plan = null;
     if (rol) { const r = await db.rpc("mi_plan"); if (!r.error) plan = r.data; }
+    if (dueno && recienEntro) await escogerDonde(plan?.nombre);
+    recienEntro = false;
     const bloqueado = !!plan && !plan.vigente;
     $("vistaPlan").classList.add("hidden");
     if (bloqueado) {
@@ -2161,6 +2186,7 @@
     $("loginError").textContent = "";
     const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
     if (error) { $("loginError").textContent = "Correo o contraseña incorrectos."; return; }
+    recienEntro = true;
     iniciar();
   });
   async function cerrarSesion(preguntar = true) {

@@ -72,3 +72,10 @@
 @media (prefers-reduced-motion: reduce) { #vistaLogin.login-lujo * { transition: none; } }
 @media (max-width: 960px) { #vistaLogin.login-lujo .ll-cab .nv { left: calc(var(--lado) * -1); right: calc(var(--lado) * -1); } }
 @media (max-width: 760px) { #vistaLogin.login-lujo .ll-cab .ll-marca { font-size: 1.375rem; } }
+
+/* Dueños del sistema: escoger entre su cuenta de dueño y su barbería */
+#vistaLogin.login-lujo .ll-donde { display: grid; gap: 12px; padding-bottom: 10px; } #vistaLogin.login-lujo .ll-donde h2 { margin-bottom: 14px; outline: none; }
+#vistaLogin.login-lujo .ll-donde button { display: grid; gap: 5px; width: 100%; min-height: 76px; margin: 0; padding: 15px 18px; border: 1px solid rgba(203, 154, 90, .42); border-radius: 6px; background: #100e0c; box-shadow: none; color: var(--l-texto); text-align: left; font-family: var(--l-sans); letter-spacing: 0; text-transform: none; cursor: pointer; transition: border-color .15s, background .15s; }
+#vistaLogin.login-lujo .ll-donde button:hover { border-color: var(--l-oro-1); background: #221c15; } #vistaLogin.login-lujo .ll-donde b { font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; } #vistaLogin.login-lujo .ll-donde span { font-size: .9375rem; font-weight: 400; line-height: 1.4; color: var(--l-gris); }
+.ir-lado, .ir-movil { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: .9375rem; font-weight: 600; text-decoration: none; } .ir-lado { flex: none; margin: 8px 6px; } .ir-lado:hover, .ir-movil:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.ir-movil { margin: 10px 0 0; } @media (max-width: 768px) { .ir-lado { display: none; } } @media (min-width: 769px) { .ir-movil { display: none; } } .ir-dueno.hidden { display: none; }
