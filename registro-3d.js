@@ -6,7 +6,7 @@
 window.Piezas3D = async function (lienzo, opciones = {}) {
   const T = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js");
   const ren = new T.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: !!opciones.foto });
-  ren.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+  ren.setPixelRatio(Math.min(devicePixelRatio || 1, opciones.guion ? 1.5 : 1.75));
   ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
   const escena = new T.Scene(), camara = new T.PerspectiveCamera(28, 1, .1, 60); camara.position.set(0, 0, 17);
 
@@ -94,6 +94,14 @@ window.Piezas3D = async function (lienzo, opciones = {}) {
   function cuadro(ahora) {
     pedido = 0; medir(); const dt = Math.min(.05, (ahora - antes) / 1000 || 0); antes = ahora;
     if (!opciones.quieto) t += dt;
+    if (opciones.guion) {   // la página dice dónde van las tijeras, en pixeles del lienzo
+      const d = opciones.guion(t), px1 = alto / (2 * Math.tan(Math.PI / 180 * 14) * 17), { s, g, x, y } = lista[0];
+      camara.position.z = 17; lista[1].s.visible = lista[2].s.visible = false;
+      px += (mx - px) * (1 - Math.exp(-dt * 7)); py += (my - py) * (1 - Math.exp(-dt * 7));
+      s.position.set((d.x - ancho / 2) / px1, (alto / 2 - d.y) / px1, 0); s.scale.setScalar(d.u / px1);
+      g.rotation.set((x + py * .18) * d.suelta, (y + px * .55 + Math.sin(t * .45) * .16) * d.suelta + (d.vuelta || 0), d.giro); abrir(d.abre);
+      ren.render(escena, camara); if (activo) pedir(); return;
+    }
     const k = opciones.quieto ? 1 : 1 - Math.exp(-dt * 7); avance += (meta - avance) * k; px += (mx - px) * k; py += (my - py) * k;
     lista.forEach(({ s, g, x, y }, i) => {
       const d = i - avance; s.visible = Math.abs(d) < .98; s.position.set(0, -d * 9.5, -Math.abs(d) * 3);

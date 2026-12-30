@@ -25,9 +25,13 @@
   <a class="n-oro" href="crear.html">Crear mi barbería</a>
 </header>
 
+<!-- Al bajar, las tijeras cortan la portada a la mitad y detrás está el panel (registro-portada.js) -->
+<div class="corte" id="corte">
+<div class="telon" id="telon">
 <!-- Portada: qué es, cuánto cuesta y el botón -->
-<section class="portada" id="escena">
-  <div class="figura" aria-hidden="true"><img src="pieza-1.webp" alt="" width="760" height="820"><canvas id="lienzo"></canvas></div>
+<div class="mitad"><div class="hoja">
+<section class="portada">
+  <div class="figura" aria-hidden="true"><img src="pieza-1.webp" alt="" width="760" height="820"></div>
   <div class="lema">
     <h1>Tus clientes apartan solos y tú te dedicas a cortar</h1>
     <p>Las citas, la fila, la caja y las comisiones de tu barbería en un solo lugar.</p>
@@ -35,6 +39,9 @@
     <div class="n-botones"><a class="n-oro" href="crear.html">Crear mi barbería</a><a class="n-linea" href="probar.html">Probar cómo se aparta</a></div>
   </div>
 </section>
+</div></div>
+<canvas id="lienzo" aria-hidden="true"></canvas>
+</div>
 
 <!-- Las pantallas del panel -->
 <section class="n-sec" id="panel">
@@ -51,6 +58,7 @@
       </figure>
   </div>
 </section>
+</div>
 
 <!-- El precio y lo que incluye; la cuenta se crea aparte, en crear.html -->
 <section class="n-sec plan" id="abrir">

@@ -31,8 +31,19 @@ body[data-paso]:not([data-paso="pasoCuenta"]) .solo-inicio { display: none !impo
 /* ---------- Portada ---------- */
 .portada { position: relative; box-sizing: border-box; display: flex; align-items: center; min-height: min(100svh, 860px); padding: 96px var(--lado) 48px; overflow: hidden; }
 .portada::before { content: ""; position: absolute; right: -6%; top: 4%; width: 72%; height: 96%; background: radial-gradient(closest-side, rgba(150, 98, 44, .34), rgba(96, 60, 26, .14) 55%, transparent); }
-.figura { position: absolute; right: 2%; top: 78px; bottom: 0; width: 50%; } .figura img, .figura canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .figura img { object-fit: contain; transition: opacity .5s; } .figura canvas { opacity: 0; transition: opacity .7s; }
-.con-3d .figura img { opacity: 0; } .con-3d .figura canvas { opacity: 1; }
+.figura { position: absolute; right: 2%; top: 78px; bottom: 0; width: 50%; } .figura img { position: absolute; inset: 0; width: 100%; height: 100%; } .figura img { object-fit: contain; transition: opacity .5s; }
+.con-3d .figura img { opacity: 0; }
+/* El corte: la portada (el telón) se queda fija mientras bajas, las tijeras la parten y detrás está el panel */
+.telon { position: relative; } #lienzo { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .7s; } .con-3d #lienzo { opacity: 1; }
+.filo { display: none; }
+.con-corte::after { content: ""; display: block; height: 130svh; }
+.con-corte .telon { position: sticky; z-index: 2; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; overflow: hidden; pointer-events: none; }
+.con-corte .mitad { position: absolute; inset: 0; will-change: transform; } .con-corte .hoja { height: 135%; background: #0b0a09; pointer-events: auto; } .con-corte .portada { min-height: 100svh; }
+.con-corte .mitad + .mitad { display: none; } .cortando .mitad + .mitad { display: block; }
+.cortando .filo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: var(--oro-1); stroke-width: 2; } .filo path:first-child { stroke: rgba(232, 160, 80, .28); stroke-width: 11; }
+.con-corte > .n-sec { position: sticky; top: 0; z-index: 1; min-height: 100vh; }
+.con-corte > .n-sec::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 0; width: 100vw; height: 100vh; margin-left: -50vw; background: radial-gradient(ellipse 70% 75% at 50% 45%, #c98a45, #6b4018 45%, #1b110a 85%); opacity: calc(1 - var(--abre, 0) * .82); -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
+.con-corte .n-tit { transform: translateY(calc((1 - var(--abre, 0)) * 50px)); } .con-corte .vent { transition: none; transform: translateY(calc((1 - var(--abre, 0)) * var(--sube, 90px))) scale(calc(.86 + var(--abre, 0) * .14)); } .con-corte .v-cobro { --sube: 190px; } .con-corte .v-equipo { --sube: 290px; }
 .lema { position: relative; width: min(50%, 40rem); } .lema h1 { margin: 0; font-family: var(--titulo); font-weight: 400; font-size: clamp(2.25rem, 4.3vw, 4.125rem); line-height: 1.08; letter-spacing: -.02em; color: var(--text); text-wrap: balance; }
 .lema > p { max-width: 30rem; margin: 22px 0 0; font-size: 1.1875rem; line-height: 1.5; color: #cfc7ba; }
 .noche .n-precio { margin: 30px 0 0; font-size: 1.1875rem; line-height: 1.2; color: var(--text); } .n-precio b { margin-right: 4px; font-family: var(--titulo); font-weight: 400; font-size: 3.25rem; line-height: 1; letter-spacing: -.02em; color: var(--oro-1); font-variant-numeric: lining-nums; }
