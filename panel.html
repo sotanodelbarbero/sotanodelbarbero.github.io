@@ -5197,6 +5197,31 @@
   setInterval(() => { if (!document.hidden && visible("equipo") && pctPendiente === null) { pintarTarjetas(); if ($("dlgPerfil").open) pintarPerfil(); } }, 30000);
 
   // ---------- Acciones de las tarjetas ----------
+  // "Dar acceso" sin barbero elegido: se elige aquí, o se agrega si todavía no está en la lista
+  function preguntarQuienEs(p, libres) {
+    abrirSimple("¿Qué barbero es?",
+      `<p class="muted small" style="margin:0">Cuenta: <b>${esc(p.email)}</b></p>
+       <label for="aQuien">Barbero</label>
+       <select id="aQuien">${libres.map((o) => `<option value="${esc(o.value)}">${esc(o.text)}</option>`).join("")}<option value="nuevo">Agregar barbero nuevo</option></select>
+       <div id="aNuevo"${libres.length ? ' class="hidden"' : ""}>
+         <label for="aNombre">Nombre</label><input id="aNombre" maxlength="80">
+         <label for="aCom">Comisión sobre servicios (%)</label><input id="aCom" type="number" min="0" max="100" step="1" value="50">
+       </div>`,
+      async () => {
+        let bid = Number($("aQuien").value);
+        if ($("aQuien").value === "nuevo") {
+          const nombre = $("aNombre").value.trim(), com = Number($("aCom").value);
+          if (nombre.length < 2) return "Escribe el nombre.";
+          if (!(com >= 0 && com <= 100)) return "La comisión va de 0 a 100%.";
+          const { data, error } = await db.from("barberos").insert({ nombre, comision_pct: com }).select("id").single();
+          if (error) return "No se pudo agregar: " + error.message;
+          bid = data.id;
+        }
+        await actualizarPerfil(p.user_id, { rol: "barbero", barbero_id: bid }, "Acceso dado");
+        return null;
+      });
+    $("aQuien").onchange = () => $("aNuevo").classList.toggle("hidden", $("aQuien").value !== "nuevo");
+  }
   async function actualizarPerfil(uid, cambios, ok) {
     const { data, error } = await db.from("perfiles").update(cambios).eq("user_id", uid).select("user_id");
     toast(error ? "Error: " + (error.message.includes("administrador") ? "debe quedar al menos un administrador" : error.message) : data?.length ? ok : "No tienes permiso");
@@ -5285,8 +5310,9 @@
     }
 
     if (a === "aprobar" || a === "aprobarAdmin") {
-      const fila = btn.closest("[data-uid]"), sel = fila.querySelector('select[data-f="barbero_id"]');
-      if (a === "aprobar" && !sel.value) { toast("Elige qué barbero es"); sel.focus(); return; }
+      // El botón también lleva data-uid: hay que subir hasta el renglón para encontrar la lista
+      const sel = btn.closest(".visita").querySelector('select[data-f="barbero_id"]');
+      if (a === "aprobar" && !sel.value) { preguntarQuienEs(p, [...sel.options].filter((o) => o.value)); return; }
       actualizarPerfil(uid, { rol: a === "aprobar" ? "barbero" : "admin", barbero_id: sel.value ? Number(sel.value) : null }, "Acceso dado");
     }
 
