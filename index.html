@@ -799,5 +799,6 @@
     try { let vt = null; db?.channel("fila", { config: { private: false } }).on("broadcast", { event: "cambio" }, () => { clearTimeout(vt); vt = setTimeout(cargarCola, 300); }).subscribe(); } catch {}
 
   </script>
+  <script src="actualizar.js" defer></script>
 </body>
 </html>
