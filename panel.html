@@ -2186,6 +2186,7 @@
     $("planTitulo").textContent = suspendida ? "Tu barbería está pausada" : plan.prueba ? "Terminaron tus días gratis" : "Tu plan terminó";
     $("planTexto").textContent = suspendida
       ? "Por ahora tus clientes no pueden ver tu página. Escríbenos para reactivarla."
+      : plan.prueba ? "Tus clientes ya no pueden agendar ni tomar turno. Pasa a Pro para seguir; no se borró nada."
       : "Tus clientes ya no pueden agendar ni tomar turno. Renueva para seguir usando tu barbería en línea.";
     const caja = $("planPago"); caja.textContent = "";
     if (esAdmin()) caja.append(botonesPago(plan));
@@ -2195,12 +2196,16 @@
     const el = $("planAviso");
     if (!plan || plan.dias == null || !esAdmin() || (!plan.prueba && plan.dias > 5)) { el.classList.add("hidden"); return; }
     const d = plan.dias;
-    const cuando = d <= 1 ? "Hoy es tu último día" : `Te quedan <b>${d} días</b>`;
-    el.innerHTML = `<p>${plan.prueba ? "🎁 Prueba gratis · " : ""}${cuando}${plan.prueba ? "" : " de plan"} (hasta el ${esc(fechaPlan(plan.pagado_hasta))}).</p><button class="primary" type="button">${plan.prueba ? "Ver cómo pagar" : "Renovar"}</button>`;
-    el.querySelector("button").onclick = () => {
-      el.querySelector(".plan-pago")?.remove();
-      const caja = botonesPago(plan); caja.style.flexBasis = "100%"; el.append(caja);
-      el.querySelector("button").remove();
+    const cuando = d <= 1 ? "Hoy es tu último día" : `Te quedan <b>${d} días</b>`, hasta = `(hasta el ${esc(fechaPlan(plan.pagado_hasta))})`;
+    const precio = Number(plan.precio) ? ` por $${Number(plan.precio).toLocaleString("es-MX")} al mes` : "";
+    el.innerHTML = plan.prueba
+      ? `<p><b>Estás usando la versión gratis.</b> ${cuando} ${hasta}. ¿Quieres pasar a Pro${precio}?</p><button class="primary" type="button">Pasar a Pro</button>`
+      : `<p>${cuando} de plan ${hasta}.</p><button class="primary" type="button">Renovar</button>`;
+    el.querySelector("button").onclick = (e) => {
+      if (plan.tarjeta) { location.href = "pagar.html"; return; }
+      const caja = botonesPago(plan); caja.style.flexBasis = "100%";
+      if (!plan.link_pago && !plan.datos_pago && !plan.whatsapp) caja.innerHTML = '<p class="muted">El pago todavía no está activo. Por ahora sigue usando tu barbería como hasta hoy.</p>';
+      e.currentTarget.replaceWith(caja);
     };
     el.classList.remove("hidden");
   }
